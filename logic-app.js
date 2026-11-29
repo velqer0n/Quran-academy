@@ -550,6 +550,8 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
         ['bookmarks','bookmarkFolders','learnedSurahs','learnedAyahs','notes','dictionary','hifz','stats','library','libraryFolders','sunnahLog','lastAudio','academyProgress','prayerLoc','customPresets','khatm','sectionProgress','sadaqaLog','groupFolders','dmFolders'].forEach(k => {
           if (saved[k] != null) state[k] = saved[k];
         });
+        try { qaPersistExtra().forEach(function (k) { if (saved[k] != null) state[k] = saved[k]; }); } catch (e) {}
+        try { if (state.prayerLoc && state.prayerLoc.cityKk) setTimeout(function () { geoRemember(state.prayerLoc); }, 0); } catch (e) {}
         if (!Array.isArray(state.groupFolders)) state.groupFolders = [];
         if (!Array.isArray(state.dmFolders)) state.dmFolders = [];
         delete state.streak; // build 6.17: стрик убран
@@ -577,8 +579,10 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
       } catch (e) { console.warn('loadState', e); }
     }
 
+    // 7.95: всё, что должно переживать перезагрузку, кроме старого списка выше. Новое поле state.* — добавлять сюда (тест t-persist это проверяет).
+    function qaPersistExtra() { return ['dhikr', 'course2', 'qs', 'goals', 'goalLog', 'ramadan', 'qwKnow', 'dictFolders', 'storyFavs', 'duaOrder', 'askDrafts', 'mrTab', 'mrMap']; }
     function buildSyncPayload() {
-      return {
+      var out = {
         settings: state.settings,
         bookmarks: state.bookmarks,
         bookmarkFolders: state.bookmarkFolders,
@@ -604,8 +608,13 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
         dmFolders: state.dmFolders || [],
         updatedAt: Date.now()
       };
+      // 7.95: данные новых разделов раньше не попадали в сохранение и пропадали при перезагрузке
+      try { qaPersistExtra().forEach(function (k) { if (state[k] != null) out[k] = state[k]; }); } catch (e) {}
+      return out;
     }
 
+    // 7.95: просим браузер не стирать данные сайта при нехватке места
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist().catch(function () {}); }).catch(function () {}); } catch (e) {}
     function saveState() {
       try {
         const data = buildSyncPayload();
@@ -6377,11 +6386,15 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
     }
     function qaSelTitle(sel) {
       try {
+        // 7.95: текст подписи без вложенного списка вариантов и без мелкого пояснения (раньше склеивалось «ГородМоскваКазань…»)
+        var clean = function (node) { if (!node) return ''; var c = node.cloneNode(true); c.querySelectorAll('select, option, optgroup, small, input, button, textarea, .ayah-translation').forEach(function (x) { x.remove(); }); c.querySelectorAll('br').forEach(function (x) { x.replaceWith(' '); }); return c.textContent; };
         var t = sel.getAttribute('aria-label') || sel.getAttribute('title') || '';
-        if (!t && sel.labels && sel.labels[0]) t = sel.labels[0].textContent;
-        if (!t && sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) t = l.textContent; }
-        if (!t) { var row = sel.closest('.setting-row, label'); var sp = row && row.querySelector(':scope > span'); if (sp) t = sp.textContent; }
-        return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 60) || (isKk() ? 'Таңдаңыз' : 'Выберите');
+        if (!t && sel.labels && sel.labels[0]) t = clean(sel.labels[0]);
+        if (!t && sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) t = clean(l); }
+        if (!t) { var row = sel.closest('.setting-row, label'); var sp = row && row.querySelector(':scope > span'); if (sp) t = clean(sp); }
+        t = String(t || '').replace(/\s+/g, ' ').trim();
+        if (!t || /^(—\s*)?(Выберите|Таңдаңыз)/.test(t)) { var M = { 'study-reciter-select': ['Чтец', 'Қари'], 'tajweed-reciter-select': ['Чтец', 'Қари'], 'home-reciter-select': ['Чтец', 'Қари'], 'setting-reciter': ['Чтец', 'Қари'], 'audio-speed': ['Скорость', 'Жылдамдық'], 'audio-dua-speed': ['Скорость', 'Жылдамдық'], 'audio-speed-bar': ['Скорость', 'Жылдамдық'], 'fp-rate': ['Скорость', 'Жылдамдық'], 'study-surah-select': ['Сура', 'Сүре'], 'hz-s': ['Сура', 'Сүре'], 'pt-country': ['Страна', 'Ел'], 'pt-city': ['Город', 'Қала'], 'pt-method': ['Метод расчёта', 'Есептеу әдісі'], 'pt-dl-month': ['Месяц', 'Ай'], 'mushaf-sel': ['Мусхаф', 'Мұсхаф'] }[sel.id]; if (M) t = isKk() ? M[1] : M[0]; }
+        return t.slice(0, 60) || (isKk() ? 'Таңдаңыз' : 'Выберите');
       } catch (e) { return isKk() ? 'Таңдаңыз' : 'Выберите'; }
     }
     function qaSelPick(sel) {
@@ -22845,12 +22858,25 @@ function renderMistakes() {
       var x = c.x, sess = d.session, fadl = (kk && x.fadlKk) ? x.fadlKk : x.fadl, pct = Math.min(1, c.count / c.goal), R = 46, C = 2 * Math.PI * R;
       var beads = ''; for (var b = 0; b < 9; b++) beads += '<i class="' + (b === 4 ? 'cur' : '') + '"></i>';
       var track = ''; if (sess && sess.steps.length > 1) track = '<div class="dz-track">' + sess.steps.map(function (st, j) { return (j ? '<i>→</i>' : '') + '<span class="' + (j < sess.idx ? 'ok' : j === sess.idx ? 'cur' : '') + '">' + (j < sess.idx ? '✓ ' : j === sess.idx ? '▸ ' : '') + c2EscQ((function (w) { return w.length > 3 ? w.slice(0, 3).join(' ') + '…' : w.join(' '); })(((kk ? st.trKk : st.tr) || '').split(/[,،]/)[0].trim().split(/\s+/))) + ' <b>' + st.target + '</b></span>'; }).join('') + '</div>';
-      var whenT = kk ? x.whenKk : x.when, info = (whenT ? '<div class="dz-winfo">🕐 ' + c2EscQ(whenT) + '</div>' : '') + (x.src ? '<div class="dz-src">📚 ' + c2EscQ(x.src) + '</div>' : '') + (x.a ? '<button type="button" class="btn btn-sm dz-aud" data-dz-aud="' + x.a + '">▶ ' + T('Послушать', 'Тыңдау') + '</button>' : '');
+      var whenT = kk ? x.whenKk : x.when, info = (whenT ? '<div class="dz-winfo">🕐 ' + c2EscQ(whenT) + '</div>' : '') + (x.src ? '<div class="dz-src">📚 ' + c2EscQ(x.src) + '</div>' : '') + (x.a ? '<button type="button" class="btn btn-sm dz-aud' + (_dzAud && _dzAudKey === x.a && !_dzAud.paused ? ' on' : '') + '" data-dz-aud="' + x.a + '">' + (_dzAud && _dzAudKey === x.a && !_dzAud.paused ? '⏸ ' : '▶ ') + T('Послушать', 'Тыңдау') + '</button><span class="dz-aprog"><i></i></span>' : '');
       var vs = dzView(); ov.className = 'dz-ov' + (vs.tr ? '' : ' no-tr') + (vs.mn ? '' : ' no-mn'); ov.style.setProperty('--dz-ar', vs.ar); ov.style.setProperty('--dz-tx', vs.tx);
       ov.innerHTML = '<div class="dz-top"><button type="button" class="dz-x" data-dz-close="1" aria-label="✕">✕</button><div class="dz-tt">' + (sess ? '📿 ' + (kk ? DHIKR_SESSIONS[sess.key].labelKk : DHIKR_SESSIONS[sess.key].label) + ' · ' + (sess.idx + 1) + '/' + sess.steps.length : T('Зикр', 'Зікір')) + '</div>' + '<button type="button" class="dz-x dz-aa" data-dz-aa="1" aria-label="Аа">Аа</button></div>' +
         track + '<div class="dz-text' + (dzIsLong(x) ? ' long' : '') + '"><div class="dz-big" dir="rtl" lang="ar">' + x.ar + '</div><div class="dz-btr">' + c2EscQ(dzTr(x)) + '</div><div class="dz-bmn">' + c2EscQ(dzMean(x)) + '</div>' + (fadl ? '<button type="button" class="dz-why" data-dz-info="1">✨ ' + T('Зачем читать', 'Неге оқу керек') + '</button><div class="dz-fadl" hidden>' + c2EscQ(fadl) + '</div>' : '') + info + '</div>' +
         '<div class="dz-tap" data-dz-tap="1"><div class="dz-beads">' + beads + '</div><div class="dz-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" class="dz-rbg"/><circle cx="50" cy="50" r="' + R + '" class="dz-rfg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg><b data-dz-num>' + c.count + '</b><span>' + T('из ', '/ ') + c.goal + '</span></div><div class="dz-hint">' + T('нажимайте в любом месте', 'кез келген жерді басыңыз') + '</div></div>' +
         '<div class="dz-bar"><button type="button" class="btn btn-sm" data-dz-minus="1">−1</button>' + (sess ? '' : '<button type="button" class="btn btn-sm" data-dz-goalset="1">🎯 ' + T('Цель', 'Мақсат') + ': ' + c.goal + '</button>') + '<button type="button" class="btn btn-sm" data-dz-reset="1">↺ ' + T('Сброс', 'Нөлдеу') + '</button><button type="button" class="btn btn-sm" data-dz-all="1">✓ ' + T('Прочитал целиком', 'Толық оқыдым') + '</button></div>';
+    }
+    // 7.95: звук зикра играет прямо в счётчике (большой плеер не открывается)
+    var _dzAud = null, _dzAudKey = '';
+    function dzAudSync() { var ov = document.getElementById('dz-ov'); if (!ov) return; var btn = ov.querySelector('[data-dz-aud]'), pr = ov.querySelector('.dz-aprog i'); if (!btn) return; var on = _dzAud && _dzAudKey === btn.getAttribute('data-dz-aud') && !_dzAud.paused && !_dzAud.ended; btn.classList.toggle('on', !!on); btn.textContent = (on ? '⏸ ' : '▶ ') + (isKk() ? 'Тыңдау' : 'Послушать'); if (pr) pr.style.width = (_dzAud && _dzAudKey === btn.getAttribute('data-dz-aud') && _dzAud.duration ? Math.min(100, _dzAud.currentTime / _dzAud.duration * 100) : 0) + '%'; }
+    function dzAudStop() { try { if (_dzAud) _dzAud.pause(); } catch (e) {} dzAudSync(); }
+    function dzAudToggle(k) {
+      try { if (typeof audioEl !== 'undefined' && audioEl && !audioEl.paused) audioEl.pause(); } catch (e) {}
+      if (_dzAud && _dzAudKey === k) { if (_dzAud.paused || _dzAud.ended) { var p0 = _dzAud.play(); if (p0 && p0.catch) p0.catch(function () {}); } else _dzAud.pause(); dzAudSync(); return; }
+      try { if (_dzAud) _dzAud.pause(); } catch (e) {}
+      _dzAud = new Audio('audio-hisn/' + k + '.mp3'); _dzAudKey = k;
+      ['play', 'pause', 'ended', 'timeupdate'].forEach(function (ev) { _dzAud.addEventListener(ev, dzAudSync); });
+      _dzAud.addEventListener('error', function () { toast(isKk() ? 'Жазба ашылмады — интернетті тексеріңіз' : 'Запись не открылась — проверьте интернет'); dzAudSync(); });
+      var p = _dzAud.play(); if (p && p.catch) p.catch(function () {}); dzAudSync();
     }
     function dzView() { var st = state.settings || (state.settings = {}), v = st.dzView || (st.dzView = {}); if (v.tr === undefined) v.tr = 1; if (v.mn === undefined) v.mn = 1; v.ar = Math.min(1.8, Math.max(0.7, +v.ar || 1)); v.tx = Math.min(1.6, Math.max(0.8, +v.tx || 1)); return v; }
     function dzAaSheet() { var ov = document.getElementById('dz-ov'); if (!ov) return; var old = ov.querySelector('.dz-rsheet'); if (old) { old.remove(); return; } var kk = isKk(), v = dzView(), T = function (r, k) { return kk ? k : r; }, sh = document.createElement('div'); sh.className = 'dz-rsheet dz-aash';
@@ -22865,7 +22891,7 @@ function renderMistakes() {
       if (d.session) { d.session.steps.forEach(function (st, j) { var left = j < d.session.idx ? 0 : j === d.session.idx ? st.target - d.session.count : st.target; if (left > 0) { dzAddManual(st.ar, left); add += left; } }); var k0 = d.session.key; d.sessionsDone = (d.sessionsDone || 0) + 1; d.session = null; saveState(); dzPaint(k0); }
       else { var left2 = c.goal - c.count; if (left2 > 0) { dzAddManual(c.x.ar, left2); add = left2; } d.cur.count = 0; saveState(); dzPaint(1); }
       try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) {} if (add) toast('+' + add + ' ✓'); }
-    function dzClose() { var ov = document.getElementById('dz-ov'); if (ov) ov.remove(); try { if (_dzWake) _dzWake.release(); } catch (e) {} _dzWake = null; var d = dzS(); d.session = null; saveState(); try { renderDhikr(); } catch (e) {} }
+    function dzClose() { dzAudStop(); var ov = document.getElementById('dz-ov'); if (ov) ov.remove(); try { if (_dzWake) _dzWake.release(); } catch (e) {} _dzWake = null; var d = dzS(); d.session = null; saveState(); try { renderDhikr(); } catch (e) {} }
     function dzCount(delta) {
       var d = dzS(), c = dzCurItem(); if (!c) return; var key = c.x.ar, ds = dzDay();
       if (delta < 0) { if (c.count <= 0) return; if (d.session) d.session.count--; else d.cur.count--; d.log[ds] = Math.max(0, (d.log[ds] || 0) - 1); var b0 = d.byDay[ds] || {}; b0[key] = Math.max(0, (b0[key] || 0) - 1); saveState(); dzPaint(); return; }
@@ -22896,7 +22922,7 @@ function renderMistakes() {
         if (t.closest('[data-dz-all]')) { dzDoneAll(); return; }
         if (t.closest('[data-dz-aa]')) { dzAaSheet(); return; }
         if ((b = t.closest('[data-dz-sz]'))) { var pz = b.getAttribute('data-dz-sz').split(':'), vz = dzView(); vz[pz[0]] = Math.round((vz[pz[0]] + (+pz[1]) * 0.1) * 10) / 10; dzView(); saveState(); var keep = true; dzPaint(); if (keep) dzAaSheet(); return; }
-        if ((b = t.closest('[data-dz-aud]'))) { var aK = b.getAttribute('data-dz-aud'); try { var r = playExtTrack({ kind: 'dz', key: 'dz:' + aK, urls: ['audio-hisn/' + aK + '.mp3'], title: (isKk() ? 'Зікір' : 'Зикр') }); b.textContent = (r === 'toggle' && audioEl && audioEl.paused ? '▶ ' : '⏸ ') + (isKk() ? 'Тыңдау' : 'Послушать'); } catch (e) {} return; }
+        if ((b = t.closest('[data-dz-aud]'))) { dzAudToggle(b.getAttribute('data-dz-aud')); return; }
         if (t.closest('[data-dz-goalset]')) { var c = dzCurItem(); if (!c) return; var opts = [33, 99, 100, 300, 1000], d2 = dzS(); var cur = opts.indexOf(c.goal); var ng = opts[(cur + 1) % opts.length]; d2.goals[c.x.ar] = ng; saveState(); dzPaint(); toast((isKk() ? 'Мақсат: ' : 'Цель: ') + ng); return; }
         if ((b = t.closest('[data-dz-sess]'))) { dzOpen(null, b.getAttribute('data-dz-sess')); return; }
         if (t.closest('[data-dz-tap]')) { dzCount(1); return; }
@@ -30358,6 +30384,7 @@ bKk:
           ['Перевод на казахский', 'Қазақ тіліндегі аударма', 'Издание kk.altai (Al Quran Cloud)', 'kk.altai басылымы (Al Quran Cloud)', U, UK, 'https://alquran.cloud/api'],
           ['Чтецы (озвучка сур и аятов)', 'Қариларды дыбыстау (сүре, аят)', 'Аудио через Al Quran Cloud, запасной источник — EveryAyah.com. Чтецы: ' + rec, 'Аудио Al Quran Cloud арқылы, қосалқы көзі — EveryAyah.com. Қарилар: ' + rec, U, UK, 'https://everyayah.com'],
           ['Пословная озвучка', 'Сөзбе-сөз дыбыстау', 'audio.qurancdn.com (Quran.com / Quran Foundation)', 'audio.qurancdn.com (Quran.com / Quran Foundation)', U, UK, 'https://quran.com'],
+          ['Города мира', 'Әлем қалалары', 'Координаты, пояса и названия городов — GeoNames (geonames.org, CC BY 4.0); казахские названия областей — по официальным написаниям', 'Қалалардың координаттары, белдеулері мен атаулары — GeoNames (geonames.org, CC BY 4.0); облыстардың қазақша атаулары — ресми жазылуы бойынша', U, UK, 'https://www.geonames.org/'],
           ['Частые слова Корана', 'Құранның жиі сөздері', 'Частоты, корни и места слов — морфология Quranic Arabic Corpus (Kais Dukes, Leeds; GNU GPL). Значения на русском и казахском — составлены нами', 'Сөздердің жиілігі, түбірі мен орны — Quranic Arabic Corpus морфологиясы (Kais Dukes, Leeds; GNU GPL). Орысша және қазақша мағыналары — біз құрастырдық', U, UK, 'https://corpus.quran.com'],
           ['Транскрипция', 'Транскрипция', 'Латиница — научная транскрипция корпуса Корана (Quran.com API v4, по словам), запасная — tanzil.net. Русская и казахская строятся по огласовкам арабского текста правилами таджвида; казахская сверена с учебником ДУМК «Құран оқып-үйренейік» и quran.kz', 'Латын әрпі — Құран корпусының ғылыми транскрипциясы (Quran.com API v4, сөзбе-сөз), қосалқысы — tanzil.net. Орысша және қазақша транскрипция араб мәтінінің харакаттары бойынша тәжуид ережелерімен құрылады; қазақшасы ҚМДБ-ның «Құран оқып-үйренейік» оқулығымен және quran.kz-пен салыстырылды', U, UK, 'https://api.quran.com'],
           ['Названия и данные сур', 'Сүре атаулары мен деректері', 'Quran.com API v4 и пакет quran-json 3.1.2 (npm, через jsDelivr)', 'Quran.com API v4 және quran-json 3.1.2 пакеті (npm, jsDelivr арқылы)', U, UK, 'https://api.quran.com'],
@@ -30924,6 +30951,8 @@ bKk:
     // Пояс места: 1) город из списка сайта, 2) ближайший опорный город (≤700 км), 3) пояс устройства, 4) страна, 5) долгота.
     function ptZoneFor(lat, lon, country) {
       lat = +lat; lon = +lon;
+      // пояс из базы городов — только для стран без фиксированного пояса на сайте (в Казахстане с 2024 г. единый UTC+5, старые браузеры этого не знают)
+      try { var LZ = [window._ptWorking, state.prayerLoc]; for (var li = 0; li < LZ.length; li++) { var L = LZ[li]; if (L && L.tz && typeof PRAYER_TZ[L.country] !== 'number' && Math.abs(+L.lat - lat) < 0.01 && Math.abs(+L.lon - lon) < 0.01) return L.tz; } } catch (e) {}
       try {
         for (const k in PRAYER_COUNTRIES) {
           const cs = PRAYER_COUNTRIES[k].cities || [];
@@ -31263,12 +31292,61 @@ bKk:
 
 
     // 7.65: список городов — сверху крупные города и областные центры (в своём порядке), ниже сёла и малые города по алфавиту
+
+    // 7.95: все страны и города мира (GeoNames, CC BY 4.0). Список городов страны грузится только при поиске в этой стране (geo/XX.json).
+    var GEO_CC = 'AD,AE,AF,AG,AI,AL,AM,AO,AR,AS,AT,AU,AW,AX,AZ,BA,BB,BD,BE,BF,BG,BH,BI,BJ,BL,BM,BN,BO,BQ,BR,BS,BT,BW,BY,BZ,CA,CC,CD,CF,CG,CH,CI,CK,CL,CM,CN,CO,CR,CU,CV,CW,CX,CY,CZ,DE,DJ,DK,DM,DO,DZ,EC,EE,EG,EH,ER,ES,ET,FI,FJ,FK,FM,FO,FR,GA,GB,GD,GE,GF,GG,GH,GI,GL,GM,GN,GP,GQ,GR,GS,GT,GU,GW,GY,HK,HN,HR,HT,HU,ID,IE,IL,IM,IN,IO,IQ,IR,IS,IT,JE,JM,JO,JP,KE,KG,KH,KI,KM,KN,KP,KR,KW,KY,KZ,LA,LB,LC,LI,LK,LR,LS,LT,LU,LV,LY,MA,MC,MD,ME,MF,MG,MH,MK,ML,MM,MN,MO,MP,MQ,MR,MS,MT,MU,MV,MW,MX,MY,MZ,NA,NC,NE,NF,NG,NI,NL,NO,NP,NR,NU,NZ,OM,PA,PE,PF,PG,PH,PK,PL,PM,PN,PR,PS,PT,PW,PY,QA,RE,RO,RS,RU,RW,SA,SB,SC,SD,SE,SG,SH,SI,SJ,SK,SL,SM,SN,SO,SR,SS,ST,SV,SX,SY,SZ,TC,TD,TF,TG,TH,TJ,TK,TL,TM,TN,TO,TR,TT,TV,TW,TZ,UA,UG,US,UY,UZ,VA,VC,VE,VG,VI,VN,VU,WF,WS,XK,YE,YT,ZA,ZM,ZW'.split(',');
+    var _geoCache = {};
+    function geoCountryName(cc) { try { if (typeof PRAYER_COUNTRIES !== 'undefined' && PRAYER_COUNTRIES[cc]) return tLabel(PRAYER_COUNTRIES[cc].name); } catch (e) {} var langs = isKk() ? ['kk', 'ru'] : ['ru']; for (var li = 0; li < langs.length; li++) { try { var n = new Intl.DisplayNames([langs[li]], { type: 'region' }).of(cc); if (n && n !== cc && /[А-Яа-яЁёӘәІіҢңҒғҮүҰұҚқӨөҺһ]/.test(n)) return n; } catch (e) {} } return cc; }
+    function geoCountryOptionsHtml(sel) {
+      var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+      var cur = Object.keys(PRAYER_COUNTRIES).filter(function (k) { return k !== 'OTHER'; });
+      var rest = GEO_CC.filter(function (k) { return cur.indexOf(k) < 0; }).map(function (k) { return [k, geoCountryName(k)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], isKk() ? 'kk' : 'ru'); });
+      var o = function (k, n) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; };
+      return cur.map(function (k) { return o(k, geoCountryName(k)); }).join('') + '<optgroup label="' + (isKk() ? 'Барлық елдер' : 'Все страны') + '">' + rest.map(function (r) { return o(r[0], r[1]); }).join('') + '</optgroup>' + (PRAYER_COUNTRIES.OTHER ? o('OTHER', tLabel(PRAYER_COUNTRIES.OTHER.name)) : '');
+    }
+    function geoLoad(cc) { if (_geoCache[cc]) return Promise.resolve(_geoCache[cc]); return fetch('geo/' + cc + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { _geoCache[cc] = d; return d; }); }
+    function geoNorm(x) { return String(x || '').toLowerCase().replace(/ё/g, 'е').normalize('NFD').replace(/[̀-ͯ’'`ʼ\-\s.]/g, ''); }
+    function geoRemember(loc) { try { if (loc && loc.city && loc.cityKk && typeof LABEL_KK !== 'undefined') LABEL_KK[loc.city] = loc.cityKk; } catch (e) {} }
+    // окно поиска города: сверху — города из списка сайта, ниже — все пункты страны по населению; поиск по русскому, казахскому и латинскому названию и области
+    function geoCityPick(cc, onPick) {
+      var kk = isKk(), T = function (r, k) { return kk ? k : r; };
+      var esc = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+      plPop('📍 ' + T('Город', 'Қала') + ' · ' + esc(geoCountryName(cc)), '<input type="search" class="geo-q" placeholder="' + T('Начните вводить название…', 'Атауын жаза бастаңыз…') + '" autocomplete="off"><div class="geo-list"><div class="geo-note">' + T('Загрузка списка…', 'Тізім жүктелуде…') + '</div></div><div class="geo-src">' + T('Города: GeoNames (CC BY 4.0)', 'Қалалар: GeoNames (CC BY 4.0)') + '</div>', function (ov, close) {
+        var q = ov.querySelector('.geo-q'), list = ov.querySelector('.geo-list'), data = null, rows = [];
+        var cur = (PRAYER_COUNTRIES[cc] && PRAYER_COUNTRIES[cc].cities) || [];
+        var draw = function () {
+          var t = geoNorm(q.value), out = [];
+          if (data) {
+            if (!t) out = rows.slice(0, 80);
+            else { var pre = [], mid = []; for (var i = 0; i < rows.length && pre.length < 80; i++) { var r = rows[i]; if (r.k.some(function (x) { return x.indexOf(t) === 0; })) pre.push(r); else if (mid.length < 80 && r.k.some(function (x) { return x.indexOf(t) > 0; })) mid.push(r); } out = pre.concat(mid).slice(0, 80); }
+          }
+          list.innerHTML = out.length ? out.map(function (r, i) { return '<button type="button" class="geo-it" data-geo-i="' + rows.indexOf(r) + '"><b>' + esc(kk && r.kk ? r.kk : r.n) + '</b>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</button>'; }).join('') : '<div class="geo-note">' + (data ? T('Ничего не нашлось. Попробуйте иначе или нажмите «📍 Моё место».', 'Ештеңе табылмады. Басқаша жазып көріңіз немесе «📍 Менің орным» түймесін басыңыз.') : T('Загрузка списка…', 'Тізім жүктелуде…')) + '</div>';
+        };
+        q.addEventListener('input', draw);
+        list.addEventListener('click', function (e) { var b = e.target.closest('[data-geo-i]'); if (!b) return; var r = rows[+b.getAttribute('data-geo-i')]; close(); onPick({ lat: r.lat, lon: r.lon, city: r.n, cityKk: r.kk || '', country: cc, tz: r.tz || '' }); });
+        var build = function (d) {
+          data = d || { a: [], tz: [], c: [] }; rows = [];
+          var near = function (a, b) { return Math.abs(a.lat - b.lat) < 0.06 && Math.abs(a.lon - b.lon) < 0.06; };
+          cur.forEach(function (c) { var n = tLabel(c.n); rows.push({ n: c.n, kk: (n !== c.n ? n : ''), lat: c.lat, lon: c.lon, tz: c.tz || '', sub: '', k: [geoNorm(c.n), geoNorm(n)] }); });
+          (data.c || []).forEach(function (c) { var r = { n: c[0], kk: c[1], lat: c[2], lon: c[3], tz: data.tz[c[4]] || '', sub: c[6] >= 0 && data.a[c[6]] ? (kk && data.a[c[6]][1] ? data.a[c[6]][1] : data.a[c[6]][0]) : '' };
+            if (cur.length && rows.slice(0, cur.length).some(function (x) { if (near(x, r)) { if (!x.tz) x.tz = r.tz; if (!x.sub) x.sub = r.sub; x.k.push(geoNorm(r.n), geoNorm(r.kk), geoNorm(c[7])); return true; } return false; })) return;
+            r.k = [geoNorm(r.n), geoNorm(r.kk), geoNorm(c[7]), geoNorm(r.sub)].filter(Boolean); rows.push(r); });
+          draw();
+        };
+        geoLoad(cc).then(build).catch(function () { build(null); if (!cur.length) list.innerHTML = '<div class="geo-note">' + T('Не удалось загрузить список — нужен интернет. Можно нажать «📍 Моё место».', 'Тізім жүктелмеді — интернет керек. «📍 Менің орным» түймесін басуға болады.') + '</div>'; });
+        setTimeout(function () { try { q.focus(); } catch (e) {} }, 60);
+      });
+    }
+    function geoSearchOpt() { return '<option value="__geo">🔎 ' + (isKk() ? 'Басқа қаланы іздеу…' : 'Найти другой город…') + '</option>'; }
+    // подставить выбранный город в обычный список и вызвать его обработчик
+    function geoApplyToSelect(sel, r) { var v = r.lat + '|' + r.lon + '|' + r.city + '|' + (r.tz || '') + '|' + (r.cityKk || ''); var o = document.createElement('option'); o.value = v; o.textContent = isKk() && r.cityKk ? r.cityKk : r.city; sel.insertBefore(o, sel.children[1] || null); sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
     function ptCityOptionsHtml(country, selName, esc) {
       esc = esc || function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
-      const C = (typeof PRAYER_COUNTRIES !== 'undefined' && PRAYER_COUNTRIES[country]) || null; if (!C) return '';
+      if (country === 'OTHER') return '';
+      const C = (typeof PRAYER_COUNTRIES !== 'undefined' && PRAYER_COUNTRIES[country]) || null; if (!C) return geoSearchOpt();
       const all = C.cities || [], maj = C.major || null;
       const opt = function (c) { return '<option value="' + c.lat + '|' + c.lon + '|' + esc(c.n) + '"' + (selName === c.n ? ' selected' : '') + '>' + esc(tLabel(c.n)) + '</option>'; };
-      if (!maj) return all.map(opt).join('');
+      if (!maj) return all.map(opt).join('') + geoSearchOpt();
       const norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-яәіңғүұқөһ]/g, ''); };
       const mk = {}; maj.forEach(function (n, i) { mk[norm(n)] = i + 1; });
       const top = [], rest = [], seen = {};
@@ -31277,7 +31355,7 @@ bKk:
       rest.sort(function (a, b) { return String(a.n).localeCompare(String(b.n), 'ru'); });
       const kk = isKk();
       return '<optgroup label="' + (kk ? 'Ірі қалалар мен облыс орталықтары' : 'Крупные города и областные центры') + '">' + top.map(opt).join('') + '</optgroup>' +
-        (rest.length ? '<optgroup label="' + (kk ? 'Ауылдар мен шағын қалалар' : 'Сёла и малые города') + '">' + rest.map(opt).join('') + '</optgroup>' : '');
+        (rest.length ? '<optgroup label="' + (kk ? 'Ауылдар мен шағын қалалар' : 'Сёла и малые города') + '">' + rest.map(opt).join('') + '</optgroup>' : '') + geoSearchOpt();
     }
     function fetchMuftyatCities() {
       return fetch('https://api.muftyat.kz/cities/')
@@ -32076,11 +32154,11 @@ bKk:
             '<div class="exp-detail" style="display:none;margin-top:0.5rem">' +
             '<label style="display:block;margin-top:0.35rem;font-size:0.85rem;color:var(--text-muted)">'+tLabel('Страна')+'</label>' +
             '<select id="pt-country" style="width:100%;padding:0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
-            Object.keys(PRAYER_COUNTRIES).map(function(k){ return '<option value="'+k+'" '+(k===country?'selected':'')+'>'+tLabel(PRAYER_COUNTRIES[k].name)+'</option>'; }).join('') +
+            geoCountryOptionsHtml(country) +
             '</select>' +
             '<label style="display:block;margin-top:0.45rem;font-size:0.85rem;color:var(--text-muted)">'+tLabel('Город')+'</label>' +
             '<select id="pt-city" style="width:100%;padding:0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
-            '<option value="">'+tLabel('— Выберите —')+'</option>' +
+            ((loc.city && !cities.some(function (c) { return c.n === loc.city; })) ? '<option value="" selected>' + String(loc.city === 'GPS' ? (isKk() ? 'Менің орным' : 'Моё место') : tLabel(loc.city)).replace(/</g, '&lt;') + '</option>' : '<option value="">'+tLabel('— Выберите —')+'</option>') +
             ptCityOptionsHtml(country, loc.city) +
             '</select>' +
             '<label style="display:block;margin-top:0.45rem;font-size:0.85rem;color:var(--text-muted)">'+tLabel('Метод')+'</label>' +
@@ -32414,8 +32492,9 @@ let body = '';
               var curM = window._ptMethodWorking || methodKey, oldRec = PT_METHOD_REC[oldC] || 'MWL', newRec = PT_METHOD_REC[newC] || 'MWL';
               if (curM === oldRec && newRec !== curM) { window._ptMethodWorking = newRec; toast((isKk() ? 'Әдіс: ' : 'Метод: ') + PRAYER_METHODS[newRec].name + (isKk() ? ' (ұсынылады)' : ' (рекомендуется)')); }
             } catch(er) {}
-            window._ptWorking = Object.assign({}, window._ptWorking || {}, { country: e.target.value, city: '', lat: null, lon: null });
+            window._ptWorking = Object.assign({}, window._ptWorking || {}, { country: e.target.value, city: '', lat: null, lon: null, tz: '', cityKk: '' });
             paint(tab);
+            var ncG = e.target.value; if (ncG !== 'OTHER' && !PRAYER_COUNTRIES[ncG]) setTimeout(function () { var sc = document.getElementById('pt-city'); if (sc) geoCityPick(ncG, function (r) { geoApplyToSelect(sc, r); }); }, 50);
           });
           // 7.63: выбор города/метода применяется сразу (раньше без «Сохранить» главная и уведомления оставались со старым городом)
           const ptApply = function () {
@@ -32430,9 +32509,10 @@ let body = '';
             } catch (e1) {}
           };
           bindSel('pt-city', function(e){
+            if (e.target.value === '__geo') { var selG = e.target; selG.selectedIndex = 0; geoCityPick((window._ptWorking && window._ptWorking.country) || country, function (r) { geoApplyToSelect(selG, r); }); return; }
             const p = (e.target.value || '').split('|');
             if (p.length < 2) return;
-            window._ptWorking = { lat: +p[0], lon: +p[1], city: p[2] || '', country: (window._ptWorking && window._ptWorking.country) || country };
+            window._ptWorking = { lat: +p[0], lon: +p[1], city: p[2] || '', country: (window._ptWorking && window._ptWorking.country) || country, tz: p[3] || '', cityKk: p[4] || '' }; geoRemember(window._ptWorking);
             ptApply();
             try { toast((isKk() ? 'Қала: ' : 'Город: ') + tLabel(p[2] || '')); } catch (e4) {}
             paint(tab);
@@ -33175,7 +33255,7 @@ let body = '';
         { n: 0, id: 'full', label: 'Барлығы (толық сақтық көшірме)', keys: null },
         { n: 1, id: 'bookmarks', label: 'Бетбелгілер', keys: ['bookmarks', 'bookmarkFolders', 'fsItems'] },
         { n: 2, id: 'dict', label: 'Сөздік', keys: ['dictionary', 'dictFolders', 'dictSrs'] },
-        { n: 3, id: 'progress', label: 'Үлгерім (академия, намаз, хатым, рамазан, зікір)', keys: ['academyProgress', 'prayerLog', 'dhikr', 'khatm', 'ramadan'] },
+        { n: 3, id: 'progress', label: 'Үлгерім (академия, намаз, хатым, рамазан, зікір)', keys: ['academyProgress', 'prayerLog', 'dhikr', 'khatm', 'ramadan', 'course2', 'qs', 'goals', 'goalLog', 'qwKnow'] },
         { n: 4, id: 'settings', label: 'Баптаулар', keys: ['settings'] },
         { n: 5, id: 'duas', label: 'Өз дұғаларым', keys: ['customDuas', 'duaOrder'] },
         { n: 6, id: 'ask', label: 'Сұрақ нобайлары', keys: ['askDrafts'] },
@@ -33185,7 +33265,7 @@ let body = '';
         { n: 0, id: 'full', label: 'Всё (полный бэкап)', keys: null },
         { n: 1, id: 'bookmarks', label: 'Закладки', keys: ['bookmarks', 'bookmarkFolders', 'fsItems'] },
         { n: 2, id: 'dict', label: 'Словарь', keys: ['dictionary', 'dictFolders', 'dictSrs'] },
-        { n: 3, id: 'progress', label: 'Прогресс (академия, намаз, хатм, рамадан, зикр)', keys: ['academyProgress', 'prayerLog', 'dhikr', 'khatm', 'ramadan'] },
+        { n: 3, id: 'progress', label: 'Прогресс (академия, намаз, хатм, рамадан, зикр)', keys: ['academyProgress', 'prayerLog', 'dhikr', 'khatm', 'ramadan', 'course2', 'qs', 'goals', 'goalLog', 'qwKnow'] },
         { n: 4, id: 'settings', label: 'Настройки', keys: ['settings'] },
         { n: 5, id: 'duas', label: 'Свои дуа', keys: ['customDuas', 'duaOrder'] },
         { n: 6, id: 'ask', label: 'Черновики вопросов', keys: ['askDrafts'] },
@@ -33239,7 +33319,10 @@ let body = '';
           dictSrs: state.dictSrs || {},
           moreLayout: (typeof getMoreLayout === 'function' ? getMoreLayout() : null),
           moreOrder: (function(){ try { return localStorage.getItem('quran_more_order'); } catch(e){ return null; } })(),
-          notes: state.notes || {}
+          notes: state.notes || {},
+          // 7.95: полный бэкап — и данные новых разделов, и хифз/прочитанное/план
+          course2: state.course2 || null, qs: state.qs || null, goals: state.goals || null, goalLog: state.goalLog || null, qwKnow: state.qwKnow || null, storyFavs: state.storyFavs || null,
+          hifz: state.hifz || null, learnedSurahs: state.learnedSurahs || null, learnedAyahs: state.learnedAyahs || null, stats: state.stats || null, readingPlan: state.readingPlan || null, sectionProgress: state.sectionProgress || null, sadaqaLog: state.sadaqaLog || null
         };
       };
       const collectByNumbers = function(nums) {
@@ -33359,6 +33442,7 @@ let body = '';
           if (data.bookmarkFolders) state.bookmarkFolders = data.bookmarkFolders;
           if (data.fsItems && data.fsItems.length && typeof fsBackupImport === 'function') { try { fsBackupImport(data.fsItems); } catch (e) { console.warn(e); } }
           if (data.duaOrder) state.duaOrder = data.duaOrder;
+          ['course2', 'qs', 'goals', 'goalLog', 'qwKnow', 'storyFavs', 'hifz', 'learnedSurahs', 'learnedAyahs', 'stats', 'readingPlan', 'sectionProgress', 'sadaqaLog'].forEach(function (k) { if (data[k] != null) state[k] = data[k]; });
           if (data.moreLayout) try { localStorage.setItem('quran_more_layout', data.moreLayout); } catch(e){}
           if (data.moreOrder) try { localStorage.setItem('quran_more_order', data.moreOrder); } catch(e){}
           saveState();
@@ -44931,8 +45015,10 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
         var cc = PRAYER_COUNTRIES[cs.value];
         ct.innerHTML = '<option value="">' + tLabel('— Выберите —') + '</option>' + ptCityOptionsHtml(cs.value, '');
         try { ct.focus(); } catch (e) {}
+        if (cs.value !== 'OTHER' && !PRAYER_COUNTRIES[cs.value]) geoCityPick(cs.value, function (r) { geoApplyToSelect(ct, r); });
       });
       ct.addEventListener('change', function() {
+        if (ct.value === '__geo') { ct.selectedIndex = 0; geoCityPick(cs.value, function (r) { geoApplyToSelect(ct, r); }); return; }
         var p = (ct.value || '').split('|');
         if (p.length < 2) return;
         var oldC = (state.prayerLoc && state.prayerLoc.country) || 'KZ', newC = cs.value;
@@ -44940,7 +45026,7 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
           var curM = state.settings.prayerMethod || 'DUMK', oldRec = PT_METHOD_REC[oldC] || 'MWL', newRec = PT_METHOD_REC[newC] || 'MWL';
           if (newC !== oldC && curM === oldRec) state.settings.prayerMethod = newRec;
         } catch (e) {}
-        state.prayerLoc = { lat: +p[0], lon: +p[1], city: p[2] || '', country: newC };
+        state.prayerLoc = { lat: +p[0], lon: +p[1], city: p[2] || '', country: newC, tz: p[3] || '', cityKk: p[4] || '' }; geoRemember(state.prayerLoc);
         window._ptWorking = null; window._ptMethodWorking = null; window._dhPrayerDayOff = 0; state._dhSelectedPrayerKey = null;
         saveState();
         try { if (typeof schedulePrayerNotifications === 'function') schedulePrayerNotifications(); } catch (e) {}
@@ -45090,10 +45176,10 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
               const placeRow = '<div class="qa-place">' +
                 '<svg class="qa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' +
                 '<label class="qa-place-f"><span>' + tLabel('Страна') + '</span><select id="dh-country">' +
-                (typeof PRAYER_COUNTRIES !== 'undefined' ? Object.keys(PRAYER_COUNTRIES).map(function(k){ return '<option value="' + k + '"' + (k === pcKey ? ' selected' : '') + '>' + tLabel(PRAYER_COUNTRIES[k].name) + '</option>'; }).join('') : '') +
+                (typeof PRAYER_COUNTRIES !== 'undefined' ? geoCountryOptionsHtml(pcKey) : '') +
                 '</select></label>' +
                 '<label class="qa-place-f"><span>' + tLabel('Город') + '</span><select id="dh-city">' +
-                (loc.city && !pcCities.some(function(c){ return c.n === loc.city; }) ? '<option value="" selected>' + escC(loc.city === 'GPS' ? (kk ? 'Менің орным' : 'Моё место') : loc.city) + '</option>' : '') +
+                (loc.city && !pcCities.some(function(c){ return c.n === loc.city; }) ? '<option value="" selected>' + escC(loc.city === 'GPS' ? (kk ? 'Менің орным' : 'Моё место') : tLabel(loc.city)) + '</option>' : '') +
                 ptCityOptionsHtml(pcKey, loc.city, escC) +
                 '</select></label>' +
                 '<button type="button" class="qa-place-more" data-go="prayertimes">' + (kk ? 'Толығырақ' : 'Подробнее') + '</button></div>';
@@ -51672,6 +51758,37 @@ function renderLibrary() {
       };
       window.showView = showView;
     })();
+    // 7.95: «окна» поверх экрана — найти верхнее и закрыть (для системной «Назад»)
+    function qaIsLayer(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+      if (el.id === 'pl-pop' || el.id === 'audio-bar' || el.id === 'qa-boot' || el.id === 'lock-screen' || /toast/.test(el.id + ' ' + el.className)) return false;
+      if (el.tagName === 'DIALOG') return el.open;
+      if (el.tagName === 'HEADER' || el.tagName === 'NAV' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return false;
+      var cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return false;
+      var r = el.getBoundingClientRect(); return r.width >= window.innerWidth * 0.8 && r.height >= window.innerHeight * 0.6;
+    }
+    function qaTopLayer() { var kids = Array.prototype.slice.call(document.body.children).filter(qaIsLayer); document.querySelectorAll('dialog[open]').forEach(function (d) { if (kids.indexOf(d) < 0) kids.push(d); }); if (!kids.length) return null; kids.sort(function (a, b) { return (parseInt(getComputedStyle(a).zIndex) || 0) - (parseInt(getComputedStyle(b).zIndex) || 0); }); return kids[kids.length - 1]; }
+    function qaCloseTopLayer() {
+      var dz = document.getElementById('dz-ov');
+      if (dz) { var sh = dz.querySelector('.dz-rsheet'); if (sh) { sh.remove(); return true; } }
+      var el = qaTopLayer(); if (!el) return false;
+      if (el.id === 'dz-ov') { try { dzClose(); } catch (e) { el.remove(); } return true; }
+      if (el.tagName === 'DIALOG') { try { el.close(); } catch (e) {} return true; }
+      var x = el.querySelector('[data-pl-x],[data-qr-x],[data-qg-x],[data-hp-close],[data-dz-close],[aria-label="✕"],[aria-label="Закрыть"],.modal-close,[id$="-close"]');
+      try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } catch (e) {}
+      if (qaIsLayer(el) && x) { try { x.click(); } catch (e) {} }
+      if (qaIsLayer(el)) { if (el.classList.contains('open')) el.classList.remove('open'); else if (/-overlay$/.test(el.id || '')) el.style.display = 'none'; else el.remove(); }
+      return true;
+    }
+    // когда открывается новое окно — шаг в истории, чтобы «Назад» закрыл именно его
+    window._qaLayerPushed = 0;
+    window._qaByBack = false;
+    try { new MutationObserver(function (ms) { ms.forEach(function (m) {
+      Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1 || n.id === 'pl-pop') return; setTimeout(function () { if (qaIsLayer(n) && !n._qaPushed) { try { var lid = 'L' + Date.now() + Math.random().toString(36).slice(2, 6); history.pushState({ view: (typeof viewStack !== 'undefined' && viewStack && viewStack[viewStack.length - 1]) || 'dailyhub', qaLayer: lid }, ''); n._qaPushed = lid; window._qaLayerPushed++; } catch (e) {} } }, 0); });
+      // окно закрыли крестиком/кнопкой — убрать его шаг из истории, чтобы следующий «Назад» не «съедался»
+      Array.prototype.forEach.call(m.removedNodes, function (n) { if (n && n._qaPushed && !window._qaByBack && window._qaLayerPushed > 0) { var lid = n._qaPushed; n._qaPushed = 0; window._qaLayerPushed--; // назад — только если верхний шаг истории именно этого окна (иначе можно случайно уйти с сайта)
+          if (history.state && history.state.qaLayer === lid) { window._qaSkipPop = true; try { history.back(); } catch (e) { window._qaSkipPop = false; } } } });
+    }); }).observe(document.body, { childList: true }); } catch (e) {}
     // Hardware / browser back button
     (function setupHistoryBack() {
       let skip = false;
@@ -51684,6 +51801,8 @@ function renderLibrary() {
         window.addEventListener('popstate', function(ev) {
           if (skip) return;
           if (window._qaSkipPop) { window._qaSkipPop = false; return; }
+          // 7.95: «Назад» сначала закрывает верхнее открытое окно (зикр, статистика, карточки, выбор темы и т. п.)
+          try { window._qaByBack = true; var _closed = !document.getElementById('pl-pop') && qaCloseTopLayer(); setTimeout(function () { window._qaByBack = false; }, 0); if (_closed) { if (window._qaLayerPushed > 0) window._qaLayerPushed--; else { skip = true; history.pushState({ view: (viewStack && viewStack[viewStack.length-1]) || 'dailyhub' }, ''); skip = false; } return; } } catch (eL) {}
           // 7.60: «Назад» сначала закрывает окошко выбора, затем сворачивает открытый плеер — а не закрывает его
           try {
             var _pp = document.getElementById('pl-pop');

@@ -6312,3 +6312,21 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .dz-pray.on{border-color:var(--accent)}
 .dz-pray.on i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .dz-prayf{font-size:0.76rem;color:var(--text-muted);margin-top:0.45rem;text-align:right}
+/* 7.95 счётчик зикра: текст прокручивается, кольцо подстраивается, кнопки всегда видны */
+.dz-ov{overflow:hidden}
+.dz-ov .dz-top,.dz-ov .dz-track,.dz-ov .dz-bar{flex:0 0 auto}
+.dz-ov .dz-text,.dz-ov .dz-text.long{flex:0 1 auto;min-height:3.5rem;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dz-ov .dz-tap{flex:1 1 0;min-height:11.5rem;gap:0.45rem;overflow:hidden;justify-content:center}
+.dz-ov .dz-ring{width:min(12rem,26vh);height:min(12rem,26vh);flex:0 0 auto}
+.dz-ov .dz-ring b{font-size:min(3.4rem,8.5vh)}
+@media (max-height:640px){.dz-ov .dz-beads{display:none}.dz-ov .dz-hint{display:none}}
+.dz-aud.on{background:rgba(134,239,172,0.25)!important}
+.dz-aprog{display:block;height:3px;border-radius:3px;background:rgba(255,255,255,0.15);margin:0.35rem auto 0;max-width:12rem;overflow:hidden}
+.dz-aprog i{display:block;height:100%;width:0;background:#86efac;transition:width .25s linear}
+/* 7.95 поиск города */
+.geo-q{width:100%;box-sizing:border-box;padding:0.7rem 0.85rem;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:1rem;margin-bottom:0.5rem}
+.geo-list{display:flex;flex-direction:column;gap:0.3rem;max-height:55vh;overflow-y:auto;overscroll-behavior:contain}
+.geo-it{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:0.1rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text);border-radius:12px;padding:0.55rem 0.75rem;font:inherit;cursor:pointer}
+.geo-it small{color:var(--text-muted);font-size:0.76rem}
+.geo-note{color:var(--text-muted);font-size:0.85rem;padding:0.6rem 0.2rem}
+.geo-src{color:var(--text-muted);font-size:0.7rem;margin-top:0.5rem;text-align:right}
