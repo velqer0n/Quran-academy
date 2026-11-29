@@ -6992,15 +6992,18 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       // 7.90: фильтры — страна, стиль, формат; сортировка
       var F = plRecFilt(), any = F.c || F.s || F.f || F.o;
       var meta = function (r) { return plRecMeta(r.id); };
-      var list = (q ? all.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : all).filter(function (r) { var m = meta(r); return (!F.c || m.c === F.c) && (!F.s || m.s === F.s) && (!F.f || (F.f === 'whole' ? true : !r.whole) && (F.f !== 'whole' || r.whole || /целиком|толық/.test(r.tags.join(' ')))); });
+      var fmtOk = function (r, f) { if (!f) return true; if (f === 'ayah') return !r.whole; if (f === 'only') return r.whole; return r.whole || /целиком|толық/.test(r.tags.join(' ')); };
+      var pass = function (r, skip) { var m = meta(r); return (skip === 'c' || !F.c || m.c === F.c) && (skip === 's' || !F.s || m.s === F.s) && (skip === 'f' || fmtOk(r, F.f)); };
+      var cnt = function (key, val) { return all.filter(function (r) { if (!pass(r, key)) return false; if (!val) return true; if (key === 'c') return meta(r).c === val; if (key === 's') return meta(r).s === val; return fmtOk(r, val); }).length; };
+      var list = (q ? all.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : all).filter(function (r) { return pass(r); });
       if (F.o === 'az') list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, kk ? 'kk' : 'ru'); });
-      var chipRow = function (key, opts) { return '<div class="prc-frow">' + opts.map(function (o) { return '<button type="button" class="rd-pc' + ((F[key] || '') === o[0] ? ' on' : '') + '" data-prc-f="' + key + ':' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      var chipRow = function (key, opts) { return '<div class="prc-frow">' + opts.map(function (o) { var n = key === 'o' ? -1 : cnt(key, o[0]); return '<button type="button" class="rd-pc prc-chip' + ((F[key] || '') === o[0] ? ' on' : '') + '" data-prc-f="' + key + ':' + o[0] + '"' + (n === 0 ? ' disabled' : '') + '>' + o[1] + (n >= 0 ? ' <span>' + n + '</span>' : '') + '</button>'; }).join('') + '</div>'; };
       var cs = {}; all.forEach(function (r) { var c = meta(r).c; if (c) cs[c] = 1; });
       var h = '<input type="search" id="prc-q" autocomplete="off" placeholder="' + (kk ? 'Қариді іздеу…' : 'Найти чтеца…') + '" value="' + q.replace(/"/g, '') + '">' +
         '<details class="prc-filt"' + (any ? ' open' : '') + '><summary>⚙ ' + (kk ? 'Сүзгілер' : 'Фильтры') + (any ? ' · ' + (kk ? 'қосулы' : 'включены') : '') + '</summary>' +
         '<div class="prc-fl">' + (kk ? 'Елі' : 'Страна') + '</div>' + chipRow('c', [['', kk ? 'Барлығы' : 'Все']].concat(Object.keys(PRC_COUNTRY).filter(function (k) { return cs[k]; }).map(function (k) { return [k, PRC_COUNTRY[k][kk ? 1 : 0]]; }))) +
         '<div class="prc-fl">' + (kk ? 'Стилі' : 'Стиль') + '</div>' + chipRow('s', [['', kk ? 'Барлығы' : 'Все'], ['m', kk ? 'Мураттал' : 'Мураттал'], ['j', kk ? 'Мужәууад' : 'Муджаввад'], ['t', kk ? 'Оқу үшін' : 'Учебный']]) +
-        '<div class="prc-fl">' + (kk ? 'Пішімі' : 'Формат') + '</div>' + chipRow('f', [['', kk ? 'Барлығы' : 'Все'], ['ayah', kk ? 'Аятпен' : 'По аятам'], ['whole', kk ? 'Толық сүре' : 'Целиком']]) +
+        '<div class="prc-fl">' + (kk ? 'Пішімі' : 'Формат') + '</div>' + chipRow('f', [['', kk ? 'Барлығы' : 'Все'], ['ayah', kk ? 'Аятпен' : 'По аятам'], ['whole', kk ? 'Толық бар' : 'Есть целиком'], ['only', kk ? 'Тек толық' : 'Только целиком']]) +
         '<div class="prc-fl">' + (kk ? 'Реті' : 'Порядок') + '</div>' + chipRow('o', [['', kk ? 'Әдеттегі' : 'Обычный'], ['az', 'А–Я']]) + '</details>';
       if (!q && !any) {
         var fr = fav.map(find).filter(Boolean), rr = rec.filter(function(id) { return fav.indexOf(id) < 0; }).map(find).filter(Boolean).slice(0, 4);
@@ -7023,7 +7026,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
     function plRecFilt() { try { return JSON.parse(localStorage.getItem('quran_rec_filt_v1') || '{}') || {}; } catch (e) { return {}; } }
     function plRecOpen() {
       var kk = isKk();
-      plPop('🎙 ' + (kk ? 'Қари' : 'Чтец'), '<div id="prc-body">' + plRecSheetHtml('') + '</div>', function(ov, close) {
+      plPop('🎙 ' + (kk ? 'Қари' : 'Чтец'), '<div id="prc-body" class="prc-body">' + plRecSheetHtml('') + '</div>', function(ov, close) {
         ov.addEventListener('click', function(e) {
           var fb = e.target.closest ? e.target.closest('[data-prc-f]') : null;
           if (fb) { var kv = fb.getAttribute('data-prc-f').split(':'), F = plRecFilt(); F[kv[0]] = kv[1] || ''; try { localStorage.setItem('quran_rec_filt_v1', JSON.stringify(F)); } catch (er) {} var bd0 = ov.querySelector('#prc-body'); if (bd0) bd0.innerHTML = plRecSheetHtml((document.getElementById('prc-q') || {}).value || ''); return; }
@@ -16083,12 +16086,20 @@ function renderMistakes() {
         const jS = jawOf(st), jW = jawOf('wide'), jE = stop ? 0 : jS;
         const JT = function () { if (!animate) return ''; var jv = stop ? [0, jS, jS, 0, 0] : [0, jS, jS]; return '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + D + 's" values="' + jv.map(function (y) { return '0 ' + y; }).join(';') + '" keyTimes="' + kt.join(';') + '" calcMode="spline" keySplines="' + new Array(jv.length - 1).fill('.4 0 .2 1').join(';') + '" data-d="0"/>' +
           (vOn ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jE + ';0 ' + jW + ';0 ' + jW + ';0 ' + jE + '" keyTimes="0;0.22;0.82;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1" additive="replace" data-d="' + _mf(D) + '"/>' : ''); };
+        // 7.91: зубы как в жизни — сверху 2 широких резца, боковые резцы, клыки (с острым кончиком), премоляры в тени; снизу — меньше и чуть позади
+        const fang = function (x, y, w, h, up) { var m = x + w / 2; return up ? '<path d="M' + x + ',' + y + ' h' + w + ' v' + (h * 0.62) + ' Q' + (x + w) + ',' + (y + h * 0.86) + ' ' + m + ',' + (y + h) + ' Q' + x + ',' + (y + h * 0.86) + ' ' + x + ',' + (y + h * 0.62) + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>' : '<path d="M' + x + ',' + (y + h) + ' h' + w + ' v-' + (h * 0.62) + ' Q' + (x + w) + ',' + (y + h * 0.14) + ' ' + m + ',' + y + ' Q' + x + ',' + (y + h * 0.14) + ' ' + x + ',' + (y + h * 0.38) + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>'; };
+        const shade = function (x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.2" fill="#d9dee7" opacity="0.75"/>'; };
         s += '<g clip-path="url(#' + uid + 'o)">' +
-             '<path d="M40,52 Q60,49 80,52 L80,55.4 Q60,53 40,55.4 Z" fill="#e8a0a8"/>' +
-             tw(46.4, 53.6, 4.2, 6.4, 1.4) + tw(50.9, 53.8, 4.4, 7.2, 1.5) + tw(55.6, 54, 4.6, 8.2, 1.7) + tw(60.2, 54, 4.6, 8.2, 1.7) + tw(65, 53.8, 4.4, 7.2, 1.5) + tw(69.6, 53.6, 4.2, 6.4, 1.4) +
+             '<path d="M38,52 Q60,48.6 82,52 L82,55.6 Q60,52.8 38,55.6 Z" fill="#e8a0a8"/>' +
+             shade(38.6, 54.2, 3.6, 5.2) + shade(77.8, 54.2, 3.6, 5.2) + shade(42.2, 54, 3.8, 6) + shade(74, 54, 3.8, 6) +
+             fang(46.1, 53.7, 4.1, 8.2, true) + fang(69.8, 53.7, 4.1, 8.2, true) +
+             tw(50.3, 53.9, 4.2, 7, 1.6) + tw(65.5, 53.9, 4.2, 7, 1.6) + tw(54.6, 54, 5.3, 8.4, 1.8) + tw(60.1, 54, 5.3, 8.4, 1.8) +
+             '<path d="M59.95,54.4 V62" stroke="#cfd6e0" stroke-width="0.35"/>' +
              '<g transform="translate(0,' + jS + ')">' + JT() +
-             twL(49.4, 64.2, 4.2, 5.6, 1.3) + twL(53.8, 63.8, 4.2, 6, 1.3) + twL(58, 63.6, 4.2, 6.2, 1.3) + twL(62.2, 63.8, 4.2, 6, 1.3) + twL(66.4, 64.2, 4.2, 5.6, 1.3) +
-             '<path d="M42,70 Q60,72.6 78,70 L78,74 Q60,76.4 42,74 Z" fill="#e8a0a8"/>' +
+             shade(41.4, 64.6, 3.8, 5) + shade(74.8, 64.6, 3.8, 5) +
+             fang(45.4, 63.4, 3.9, 6.8, false) + fang(70.7, 63.4, 3.9, 6.8, false) +
+             twL(49.6, 64, 5, 5.8, 1.2) + twL(54.8, 63.8, 5.1, 6, 1.2) + twL(60.1, 63.8, 5.1, 6, 1.2) + twL(65.4, 64, 5, 5.8, 1.2) +
+             '<path d="M40,70 Q60,72.8 80,70 L80,74 Q60,76.6 40,74 Z" fill="#e8a0a8"/>' +
              (st === 'wide' ? '<ellipse cx="60" cy="78" rx="15" ry="6" fill="#ef97a6"/>' : '') + '</g>' +
              (st === 'interd' ? '<path d="M50.5,62.5 Q60,58.6 69.5,62.5 Q60,65.6 50.5,62.5 Z" fill="' + MOUTH_CAT_COLOR.tongue + '" stroke="#c2566c" stroke-width="0.4"/>' : '') +
              '</g>';
@@ -22426,6 +22437,9 @@ function renderMistakes() {
         else if (k === 'off') { state.settings.qsAsk = false; saveState(); toast(kk ? 'Енді сұрамаймын. Қайта қосу — Статистикада.' : 'Больше не спрашиваю. Включить — в Статистике.'); }
       });
     }
+    // 7.91: пока открыта клавиатура, окно поднимается наверх — поле видно
+    document.addEventListener('focusin', function (e) { var o = e.target && e.target.closest && e.target.closest('.qs-ov'); if (o && /INPUT|TEXTAREA/.test(e.target.tagName)) o.classList.add('kb'); });
+    document.addEventListener('focusout', function (e) { var o = e.target && e.target.closest && e.target.closest('.qs-ov'); if (o) setTimeout(function () { if (!o.contains(document.activeElement) || !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) o.classList.remove('kb'); }, 50); });
     function c2EscQ(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
     // выбор аятов: касание — отметить/снять, «Готово» — сохранить
     function qsPickSheet(n, pre) {
@@ -22494,15 +22508,16 @@ function renderMistakes() {
       ov.innerHTML = '<div class="qs-sheet"><div class="qs-sh"><b>🎯 ' + (kk ? 'Жаңа мақсат' : 'Новая цель') + '</b><button type="button" class="qs-x" data-qg-x="1">✕</button></div>' +
         '<label class="qg-f">' + (kk ? 'Мәтіні' : 'Текст') + '<input type="text" id="qg-t" maxlength="60" placeholder="' + (kk ? 'Мысалы: Мүлк сүресін оқу' : 'Например: прочитать суру аль-Мульк') + '"></label>' +
         '<label class="qg-f">' + (kk ? 'Сан (қажет болса)' : 'Число (если нужно)') + '<input type="number" id="qg-n" min="0" max="999" inputmode="numeric" placeholder="—"></label>' +
-        '<label class="qg-f">' + (kk ? 'Өзі есептелсін' : 'Считать само') + '<select id="qg-a">' + Object.keys(QG_AUTO).map(function (k) { return '<option value="' + k + '">' + (kk ? QG_AUTO[k][1] : QG_AUTO[k][0]) + '</option>'; }).join('') + '</select></label>' +
+        '<div class="qg-f">' + (kk ? 'Өзі есептелсін' : 'Считать само') + '<div class="qg-chips">' + Object.keys(QG_AUTO).map(function (k) { return '<button type="button" class="rd-pc' + (k === '' ? ' on' : '') + '" data-qg-a="' + k + '">' + (kk ? QG_AUTO[k][1] : QG_AUTO[k][0]) + '</button>'; }).join('') + '</div></div>' +
         '<div class="qg-note">' + (kk ? 'Галочка үшін емес — әдет пен Алланың Кітабын түсіну үшін.' : 'Не ради галочки — ради привычки и понимания Книги Аллаха.') + '</div>' +
         '<div class="qs-sf"><button type="button" class="btn btn-primary" data-qg-save="1">' + (kk ? 'Қосу' : 'Добавить') + '</button></div></div>';
       document.body.appendChild(ov);
       try { ov.querySelector('#qg-t').focus(); } catch (e) {}
       ov.addEventListener('click', function (e) {
         if (e.target === ov || e.target.closest('[data-qg-x]')) { ov.remove(); return; }
+        var ca = e.target.closest('[data-qg-a]'); if (ca) { ov.querySelectorAll('[data-qg-a]').forEach(function (x) { x.classList.toggle('on', x === ca); }); return; }
         if (e.target.closest('[data-qg-save]')) {
-          var t = (ov.querySelector('#qg-t').value || '').trim(), n = Math.max(0, Math.round(+ov.querySelector('#qg-n').value || 0)), a = ov.querySelector('#qg-a').value;
+          var onA = ov.querySelector('[data-qg-a].on'), t = (ov.querySelector('#qg-t').value || '').trim(), n = Math.max(0, Math.round(+ov.querySelector('#qg-n').value || 0)), a = onA ? onA.getAttribute('data-qg-a') : '';
           if (!t && a) t = kk ? QG_AUTO[a][1] : QG_AUTO[a][0];
           if (!t) { ov.querySelector('#qg-t').focus(); return; }
           if (a && !n) n = a === 'lesson' ? 1 : a === 'marked' ? 10 : 10;
@@ -22537,6 +22552,7 @@ function renderMistakes() {
       if (per === 'week') { var wd = (now.getDay() + 6) % 7; for (var i = wd; i >= 0; i--) out.push(rdDay(new Date(now.getTime() - i * 86400000))); }
       else if (per === 'month') { for (var d = 1; d <= now.getDate(); d++) out.push(rdDay(new Date(now.getFullYear(), now.getMonth(), d, 12))); }
       else if (per === 'year') { var st = new Date(now.getFullYear(), 0, 1, 12); for (var t = st.getTime(); t <= now.getTime(); t += 86400000) out.push(rdDay(new Date(t))); }
+      else if (per === 'custom') { var f = new Date(((state.settings && state.settings.qsFrom) || rdDay(new Date(Date.now() - 6 * 86400000))) + 'T12:00:00'), t2 = new Date(((state.settings && state.settings.qsTo) || rdDay()) + 'T12:00:00'); if (t2 < f) { var sw = f; f = t2; t2 = sw; } for (var tt = f.getTime(); tt <= t2.getTime() && out.length < 3700; tt += 86400000) out.push(rdDay(new Date(tt))); }
       else { out = Object.keys(qsS().d).sort(); }
       return out;
     }
@@ -22551,15 +22567,23 @@ function renderMistakes() {
       for (var d = 1; d <= dim; d++) { var x = q.d[rdDay(new Date(y, m, d, 12))]; if (x && x.w > mx) mx = x.w; }
       var wdn = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жк'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
       for (var i = 0; i < pad; i++) cells += '<i class="qc-e"></i>';
-      for (var dd = 1; dd <= dim; dd++) { var ds = rdDay(new Date(y, m, dd, 12)), xx = q.d[ds], lv = !xx || (xx.w < 60 && !xx.m) ? 0 : Math.min(4, 1 + Math.floor(xx.w / mx * 3.99)); cells += '<i class="qc-d qc-' + lv + (dd === now.getDate() ? ' qc-today' : '') + (dd > now.getDate() ? ' qc-f' : '') + '" title="' + dd + ': ' + (xx ? qsFmtHM(xx.w, kk) : '—') + '"><span>' + dd + '</span></i>'; }
+      var star = false;
+      for (var dd = 1; dd <= dim; dd++) { var ds = rdDay(new Date(y, m, dd, 12)), xx = q.d[ds], v = xx ? xx.w : 0, lv = qsLevel(v, xx && xx.m), st = v >= 5 * 3600; if (st) star = true; cells += '<i class="qc-d qc-' + lv + (st ? ' qc-star' : '') + (dd === now.getDate() ? ' qc-today' : '') + (dd > now.getDate() ? ' qc-f' : '') + '" title="' + dd + ': ' + (xx ? qsFmtHM(v, kk) : '—') + (st ? ' ✦' : '') + '"><span>' + dd + '</span></i>'; }
       var mn = new Intl.DateTimeFormat(kk ? 'kk' : 'ru', { month: 'long' }).format(now);
-      return '<div class="qc-head"><b>' + mn.charAt(0).toUpperCase() + mn.slice(1) + '</b><span class="qc-leg">' + (kk ? 'аз' : 'мало') + ' <i class="qc-1"></i><i class="qc-2"></i><i class="qc-3"></i><i class="qc-4"></i> ' + (kk ? 'көп' : 'много') + '</span></div><div class="qc-grid">' + wdn.map(function (w) { return '<b>' + w + '</b>'; }).join('') + cells + '</div>';
+      var everStar = Object.keys(q.d).some(function (k) { return q.d[k].w >= 5 * 3600; });
+      return '<div class="qc-head"><b>' + mn.charAt(0).toUpperCase() + mn.slice(1) + '</b><span class="qc-leg"><i class="qc-1" title="1–9 ' + (kk ? 'мин' : 'мин') + '"></i><i class="qc-2" title="10–29"></i><i class="qc-3" title="30–59"></i><i class="qc-4" title="60+"></i>' + (everStar ? ' <b class="qc-starleg">✦ 5+ ' + (kk ? 'сағ' : 'ч') + '</b>' : '') + '</span></div><div class="qc-scale">1–9 · 10–29 · 30–59 ' + (kk ? 'мин' : 'мин') + ' · 1 ' + (kk ? 'сағ+' : 'ч+') + '</div><div class="qc-grid">' + wdn.map(function (w) { return '<b>' + w + '</b>'; }).join('') + cells + '</div>';
     }
+    // 7.91: постоянная шкала дня: 1–9 мин, 10–29, 30–59, 1 час и больше
+    function qsLevel(sec, marked) { var m = (sec || 0) / 60; if (m < 1) return marked ? 1 : 0; return m < 10 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4; }
     function qsDashHtml(kk) {
-      var T = function (r, k) { return kk ? k : r; }, q = qsS(), per = (state.settings && state.settings.qsPer) || 'month';
+      var T = function (r, k) { return kk ? k : r; }, q = qsS(), per = (state.settings && state.settings.qsPer) || 'month', tab = (state.settings && state.settings.qsTab) || 'quran';
       var dates = qsDates(per), sm = qsSum(dates), h = '';
-      var perL = { week: T('Неделя', 'Апта'), month: T('Месяц', 'Ай'), year: T('Год', 'Жыл'), all: T('Всё время', 'Барлық уақыт') };
+      var perL = { week: T('Неделя', 'Апта'), month: T('Месяц', 'Ай'), year: T('Год', 'Жыл'), all: T('Всё', 'Бәрі'), custom: '📅 ' + T('Свой', 'Өзім') };
+      h += '<div class="qd-tabs">' + [['quran', '📖 ' + T('Коран', 'Құран')], ['zikr', '📿 ' + T('Зикры', 'Зікірлер')], ['both', T('Вместе', 'Бірге')]].map(function (x) { return '<button type="button" class="' + (x[0] === tab ? 'on' : '') + '" data-qd-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
       h += '<div class="qd-per">' + Object.keys(perL).map(function (k) { return '<button type="button" class="' + (k === per ? 'on' : '') + '" data-qd-per="' + k + '">' + perL[k] + '</button>'; }).join('') + '</div>';
+      if (per === 'custom') { var cf = (state.settings && state.settings.qsFrom) || rdDay(new Date(Date.now() - 6 * 86400000)), ct = (state.settings && state.settings.qsTo) || rdDay(); h += '<div class="qd-custom"><label>' + T('с', 'бастап') + ' <input type="date" data-qd-from value="' + cf + '"></label><label>' + T('по', 'дейін') + ' <input type="date" data-qd-to value="' + ct + '"></label></div>'; }
+      if (tab === 'zikr') return '<div class="qd">' + h + qzStatsHtml(kk, dates) + '</div>';
+      if (tab === 'both') h += qzStatsHtml(kk, dates, true);
       // главное число
       h += '<div class="card qd-hero"><div class="qd-hl">' + T('Всего с Кораном', 'Құранмен барлығы') + '</div><div class="qd-hv">' + qsFmtHM(sm.w, kk) + '</div>' +
         '<div class="qd-tiles"><div><b>' + qsFmtHM(sm.l, kk, true) + '</b><span>🎧 ' + T('слушали', 'тыңдадыңыз') + '</span></div><div><b>' + qsFmtHM(sm.r, kk) + '</b><span>📖 ' + T('в сурах', 'сүрелерде') + '</span></div><div><b>' + sm.m + '</b><span>✓ ' + T('аятов отмечено', 'аят белгіленді') + '</span></div></div>' +
@@ -22625,12 +22649,33 @@ function renderMistakes() {
     }
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : null; if (!t) return; var b;
+      if ((b = t.closest('[data-qd-tab]'))) { state.settings.qsTab = b.getAttribute('data-qd-tab'); saveState(); var host0 = b.closest('.qd'); if (host0) host0.outerHTML = qsDashHtml(isKk()); return; }
       if ((b = t.closest('[data-qd-per]'))) { state.settings.qsPer = b.getAttribute('data-qd-per'); saveState(); var host = b.closest('.qd'); if (host) host.outerHTML = qsDashHtml(isKk()); return; }
       if ((b = t.closest('[data-qd-recap]'))) { qsRecap(b.getAttribute('data-qd-recap')); return; }
       if ((b = t.closest('[data-qd-open]'))) { var pp = b.getAttribute('data-qd-open').split(':'); try { openSurah(+pp[0], +pp[1]); } catch (er) {} return; }
     });
+    document.addEventListener('change', function (e) { var dfr = e.target && e.target.closest && e.target.closest('[data-qd-from],[data-qd-to]'); if (dfr) { state.settings[dfr.hasAttribute('data-qd-from') ? 'qsFrom' : 'qsTo'] = dfr.value; saveState(); var hh = dfr.closest('.qd'); if (hh) hh.outerHTML = qsDashHtml(isKk()); return; } });
     document.addEventListener('change', function (e) { var c = e.target && e.target.closest && e.target.closest('[data-qd-ask]'); if (c) { state.settings.qsAsk = c.checked ? true : false; saveState(); } });
     window.qsDashHtml = qsDashHtml;
+    // 7.91: статистика зикров
+    function qzLevel(n) { return !n ? 0 : n < 33 ? 1 : n < 100 ? 2 : n < 300 ? 3 : 4; }
+    function qzStatsHtml(kk, dates, compact) {
+      var T = function (r, k) { return kk ? k : r; }, d = state.dhikr || {}, log = d.log || {}, by = d.byDay || {}, tot = 0, days = 0, per = {};
+      dates.forEach(function (ds) { var n = log[ds] || 0; tot += n; if (n) days++; var b = by[ds] || {}; Object.keys(b).forEach(function (k) { per[k] = (per[k] || 0) + b[k]; }); });
+      var top = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; }).slice(0, 5), mx = top.length ? per[top[0]] : 1;
+      var h = '<div class="card qd-hero qd-zhero"><div class="qd-hl">📿 ' + T('Зикров за период', 'Кезеңдегі зікірлер') + '</div><div class="qd-hv">' + tot.toLocaleString(kk ? 'kk' : 'ru') + '</div><div class="qd-sub">' + T('дней с зикром: ', 'зікір айтылған күн: ') + '<b>' + days + '</b> ' + T('из ', 'ішінен ') + dates.length + '</div></div>';
+      if (compact) return h;
+      var now = new Date(), y = now.getFullYear(), m = now.getMonth(), pad = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), cells = '';
+      for (var i = 0; i < pad; i++) cells += '<i class="qc-e"></i>';
+      for (var dd = 1; dd <= dim; dd++) { var ds = rdDay(new Date(y, m, dd, 12)), n = log[ds] || 0; cells += '<i class="qc-d qc-' + qzLevel(n) + (dd === now.getDate() ? ' qc-today' : '') + (dd > now.getDate() ? ' qc-f' : '') + '" title="' + dd + ': ' + n + '"><span>' + dd + '</span></i>'; }
+      var wdn = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жк'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+      h += '<div class="card"><b>📅 ' + T('Календарь зикров', 'Зікір күнтізбесі') + '</b><div class="qc-scale">1–32 · 33–99 · 100–299 · 300+</div><div class="qc-grid">' + wdn.map(function (w) { return '<b>' + w + '</b>'; }).join('') + cells + '</div></div>';
+      if (top.length) h += '<div class="card qd-suras"><b>📿 ' + T('Ваши зикры', 'Зікірлеріңіз') + '</b>' + top.map(function (k, j) { return '<div class="qd-sr"><div class="qd-srh"><span class="qd-srn">' + (j + 1) + '</span><b dir="auto">' + c2EscQ(qzName(k)) + '</b><span class="qd-srt">' + per[k] + '</span></div><div class="qd-srbar"><i style="width:' + Math.round(per[k] / mx * 100) + '%"></i></div></div>'; }).join('') + '</div>';
+      var hm = d.hm || {}, hrs = []; for (var hI = 0; hI < 24; hI++) hrs.push(0); Object.keys(hm).forEach(function (k) { hm[k].forEach(function (v, j) { hrs[j] += v; }); }); var mh = Math.max.apply(null, hrs);
+      if (mh >= 33) { var bi = hrs.indexOf(mh); h += '<div class="card qd-hours"><b>🕰 ' + T('Когда вы поминаете Аллаха', 'Аллаһты қашан еске аласыз') + '</b><div class="qd-sub">' + T('Чаще всего — в ', 'Көбінесе — ') + '<b>' + ('0' + bi).slice(-2) + ':00–' + ('0' + ((bi + 1) % 24)).slice(-2) + ':00</b></div><div class="qd-hbars">' + hrs.map(function (v, j) { return '<i class="' + (j === bi ? 'top' : '') + '" style="height:' + Math.max(3, Math.round(v / mh * 100)) + '%" title="' + ('0' + j).slice(-2) + ':00 — ' + v + '"></i>'; }).join('') + '</div><div class="qd-haxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>'; }
+      return h;
+    }
+    function qzName(key) { try { var L = (state.dhikr && state.dhikr.list) || DHIKR_LIST; var x = L.filter(function (z) { return z.ar === key; })[0]; if (x) return (isKk() && x.trKk ? x.trKk : x.tr) || key; } catch (e) {} return key; }
 
     // build 6.02: разделы «Азкары и дуа» и «Дуа-конструктор» удалены — их заменил «Дуа и зикры» (Хисн аль-муслим)
 
@@ -22672,7 +22717,102 @@ function renderMistakes() {
       return { today, week, all };
     }
 
+    // ===== 7.91: новый «Зикр» — плитки, список с целями и избранным, счётчик на весь экран с чётками, источники =====
+    function dzS() {
+      if (!state.dhikr) state.dhikr = { count: 0, target: 33, log: {}, phrase: 'سُبْحَانَ اللَّهِ', list: [], session: null, sessionsDone: 0 };
+      var d = state.dhikr; if (!d.list || !d.list.length) d.list = DHIKR_LIST.slice();
+      ['log', 'byDay', 'hm', 'goals'].forEach(function (k) { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; }); if (!Array.isArray(d.fav)) d.fav = [];
+      return d;
+    }
+    function dzDay() { return rdDay(); }
+    function dzItem(key) { var d = dzS(); return d.list.filter(function (x) { return x.ar === key; })[0] || null; }
+    function dzToday(key) { var d = dzS(), b = d.byDay[dzDay()] || {}; return key ? (b[key] || 0) : (d.log[dzDay()] || 0); }
+    function dzGoal(it) { var d = dzS(); return d.goals[it.ar] || it.count || 33; }
+    function dzTr(it) { return (isKk() && it.trKk) ? it.trKk : (it.tr || ''); }
+    function dzMean(it) { return (isKk() && it.meanKk) ? it.meanKk : (it.mean || ''); }
+    function dzNowBadge() { var h = new Date().getHours(); return h >= 3 && h < 11 ? 'm' : h >= 14 && h < 21 ? 'e' : ''; }
     function renderDhikr() {
+      var el = document.getElementById('dhikr-body'); if (!el) return;
+      var kk = isKk(), T = function (r, k) { return kk ? k : r; }, d = dzS(), nb = dzNowBadge(), fOnly = !!window._dzFav;
+      var week = 0; for (var i = 0; i < 7; i++) week += d.log[rdDay(new Date(Date.now() - i * 86400000))] || 0;
+      var h = '<div class="dz-hero"><div><b>' + dzToday() + '</b><span>' + T('сегодня', 'бүгін') + '</span></div><div><b>' + week + '</b><span>' + T('за неделю', 'аптада') + '</span></div><div><b>' + (d.sessionsDone || 0) + '</b><span>' + T('тасбихов', 'тасбих') + '</span></div></div>';
+      h += '<div class="dz-tiles">' +
+        '<button type="button" class="dz-tile dz-t1" data-dz-sess="after"><i>📿</i><b>' + T('После намаза', 'Намаздан кейін') + '</b><small>33 · 33 · 33 + 1</small></button>' +
+        '<button type="button" class="dz-tile dz-t2" data-dz-go="adhkar"><i>🌅</i><b>' + T('Утренние и вечерние', 'Таңғы және кешкі') + '</b><small>' + (nb ? '<em>' + T('Сейчас: ', 'Қазір: ') + (nb === 'm' ? T('утренние', 'таңғы') : T('вечерние', 'кешкі')) + '</em>' : T('азкары', 'зікірлер')) + '</small></button>' +
+        '<button type="button" class="dz-tile dz-t3' + (fOnly ? ' on' : '') + '" data-dz-fav="1"><i>⭐</i><b>' + T('Избранное', 'Таңдаулы') + '</b><small>' + d.fav.length + '</small></button>' +
+        '<button type="button" class="dz-tile dz-t4" data-dz-go="hisn"><i>🤲</i><b>' + T('Все дуа и зикры', 'Барлық дұға мен зікір') + '</b><small>' + T('Хисн аль-муслим', 'Хисн әл-мүслим') + '</small></button></div>';
+      var others = Object.keys(DHIKR_SESSIONS).filter(function (k) { return k !== 'after'; });
+      if (others.length) h += '<div class="dz-sess">' + others.map(function (k) { var S = DHIKR_SESSIONS[k]; return '<button type="button" class="rd-pc" data-dz-sess="' + k + '">📿 ' + (kk ? S.labelKk : S.label) + '</button>'; }).join('') + '</div>';
+      var list = d.list.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return !fOnly || d.fav.indexOf(o.x.ar) >= 0; });
+      h += '<div class="dz-lh">' + (fOnly ? '⭐ ' + T('Избранное', 'Таңдаулы') : T('Все зикры', 'Барлық зікірлер')) + ' · ' + list.length + '</div>';
+      h += list.map(function (o, n) { var x = o.x, g = dzGoal(x), t = dzToday(x.ar), fv = d.fav.indexOf(x.ar) >= 0; return '<div class="dz-card' + (t >= g ? ' done' : '') + '"><button type="button" class="dz-open" data-dz-open="' + o.i + '"><span class="dz-n">' + (n + 1) + '</span><span class="dz-ct"><span class="dz-ar" dir="rtl" lang="ar">' + x.ar + '</span><span class="dz-tr">' + c2EscQ(dzTr(x)) + '</span><span class="dz-pr"><i style="width:' + Math.min(100, Math.round(t / g * 100)) + '%"></i></span><span class="dz-cnt">' + t + ' / ' + g + (t >= g ? ' ✓' : '') + '</span></span></button><button type="button" class="dz-star' + (fv ? ' on' : '') + '" data-dz-star="' + o.i + '" aria-label="★">' + (fv ? '★' : '☆') + '</button></div>'; }).join('') || '<div class="dz-empty">' + T('Нажмите ☆ у зикра — он появится здесь.', 'Зікірдің ☆ белгісін басыңыз — осында шығады.') + '</div>';
+      h += '<details class="card dz-add"><summary>＋ ' + T('Свой зикр', 'Өз зікірім') + '</summary><input id="dhikr-new-ar" placeholder="عربي" dir="rtl"><input id="dhikr-new-tr" placeholder="' + T('Транскрипция', 'Транскрипция') + '"><input id="dhikr-new-mean" placeholder="' + T('Значение', 'Мағынасы') + '"><button type="button" class="btn btn-sm btn-primary" data-dz-add="1">' + T('Добавить', 'Қосу') + '</button></details>';
+      el.innerHTML = h;
+    }
+    // счётчик на весь экран
+    var _dzWake = null;
+    function dzOpen(it, sessKey) {
+      var d = dzS(); if (sessKey) { d.session = { key: sessKey, idx: 0, count: 0, steps: DHIKR_SESSIONS[sessKey].steps }; } else { d.session = null; d.cur = { key: it.ar, count: 0 }; }
+      saveState();
+      var ov = document.getElementById('dz-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'dz-ov'; ov.className = 'dz-ov'; document.body.appendChild(ov); }
+      try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { _dzWake = w; }).catch(function () {}); } catch (e) {}
+      dzPaint();
+    }
+    function dzCurItem() { var d = dzS(); if (d.session) { var st = d.session.steps[d.session.idx]; return st ? { x: Object.assign({}, dzItem(st.ar) || {}, st), goal: st.target, count: d.session.count } : null; } var it = d.cur && dzItem(d.cur.key); return it ? { x: it, goal: dzGoal(it), count: d.cur.count } : null; }
+    function dzPaint(done) {
+      var ov = document.getElementById('dz-ov'); if (!ov) return;
+      var kk = isKk(), T = function (r, k) { return kk ? k : r; }, d = dzS();
+      if (done) { ov.innerHTML = '<div class="dz-top"><button type="button" class="dz-x" data-dz-close="1">✕</button></div><div class="dz-fin"><div class="dz-finico">🤍</div><h3>' + T('Тасбих завершён', 'Тасбих аяқталды') + '</h3><p>' + T('Пусть Аллах примет.', 'Алла қабыл етсін.') + '</p><button type="button" class="btn btn-primary" data-dz-sess="' + done + '">↻ ' + T('Ещё раз', 'Тағы бір рет') + '</button><button type="button" class="btn" data-dz-close="1">' + T('Закрыть', 'Жабу') + '</button></div>'; return; }
+      var c = dzCurItem(); if (!c) { dzClose(); return; }
+      var x = c.x, sess = d.session, fadl = (kk && x.fadlKk) ? x.fadlKk : x.fadl, pct = Math.min(1, c.count / c.goal), R = 46, C = 2 * Math.PI * R;
+      var beads = ''; for (var b = 0; b < 9; b++) beads += '<i class="' + (b === 4 ? 'cur' : '') + '"></i>';
+      ov.innerHTML = '<div class="dz-top"><button type="button" class="dz-x" data-dz-close="1" aria-label="✕">✕</button><div class="dz-tt">' + (sess ? '📿 ' + (kk ? DHIKR_SESSIONS[sess.key].labelKk : DHIKR_SESSIONS[sess.key].label) + ' · ' + (sess.idx + 1) + '/' + sess.steps.length : T('Зикр', 'Зікір')) + '</div>' + (fadl ? '<button type="button" class="dz-x" data-dz-info="1" aria-label="ⓘ">ⓘ</button>' : '<span></span>') + '</div>' +
+        '<div class="dz-text"><div class="dz-big" dir="rtl" lang="ar">' + x.ar + '</div><div class="dz-btr">' + c2EscQ(dzTr(x)) + '</div><div class="dz-bmn">' + c2EscQ(dzMean(x)) + '</div>' + (fadl ? '<div class="dz-fadl" hidden>✨ ' + c2EscQ(fadl) + '</div>' : '') + '</div>' +
+        '<div class="dz-tap" data-dz-tap="1"><div class="dz-beads">' + beads + '</div><div class="dz-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" class="dz-rbg"/><circle cx="50" cy="50" r="' + R + '" class="dz-rfg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg><b data-dz-num>' + c.count + '</b><span>' + T('из ', '/ ') + c.goal + '</span></div><div class="dz-hint">' + T('нажимайте в любом месте', 'кез келген жерді басыңыз') + '</div></div>' +
+        '<div class="dz-bar"><button type="button" class="btn btn-sm" data-dz-minus="1">−1</button>' + (sess ? '' : '<button type="button" class="btn btn-sm" data-dz-goalset="1">🎯 ' + T('Цель', 'Мақсат') + ': ' + c.goal + '</button>') + '<button type="button" class="btn btn-sm" data-dz-reset="1">↺ ' + T('Сброс', 'Нөлдеу') + '</button></div>';
+    }
+    function dzClose() { var ov = document.getElementById('dz-ov'); if (ov) ov.remove(); try { if (_dzWake) _dzWake.release(); } catch (e) {} _dzWake = null; var d = dzS(); d.session = null; saveState(); try { renderDhikr(); } catch (e) {} }
+    function dzCount(delta) {
+      var d = dzS(), c = dzCurItem(); if (!c) return; var key = c.x.ar, ds = dzDay();
+      if (delta < 0) { if (c.count <= 0) return; if (d.session) d.session.count--; else d.cur.count--; d.log[ds] = Math.max(0, (d.log[ds] || 0) - 1); var b0 = d.byDay[ds] || {}; b0[key] = Math.max(0, (b0[key] || 0) - 1); saveState(); dzPaint(); return; }
+      d.log[ds] = (d.log[ds] || 0) + 1; var b = d.byDay[ds] || (d.byDay[ds] = {}); b[key] = (b[key] || 0) + 1;
+      var now = new Date(), mk = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2), hm = d.hm[mk] || (d.hm[mk] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); hm[now.getHours()]++;
+      var n2; if (d.session) n2 = ++d.session.count; else n2 = ++d.cur.count;
+      var vib = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+      if (n2 === c.goal) {
+        vib([30, 40, 30]);
+        if (d.session) { d.session.idx++; d.session.count = 0; if (d.session.idx >= d.session.steps.length) { var k0 = d.session.key; d.sessionsDone = (d.sessionsDone || 0) + 1; d.session = null; saveState(); vib([30, 40, 30, 40, 60]); dzPaint(k0); return; } saveState(); setTimeout(function () { if (dzS().session) dzPaint(); }, 250); return; }
+        toast((isKk() ? 'Мақсат ' : 'Цель ') + c.goal + ' ✓');
+      } else vib(8);
+      saveState();
+      var ov = document.getElementById('dz-ov'); if (!ov) return;
+      var num = ov.querySelector('[data-dz-num]'); if (num) num.textContent = n2;
+      var fg = ov.querySelector('.dz-rfg'); if (fg) { var C = 2 * Math.PI * 46; fg.setAttribute('stroke-dashoffset', (C * (1 - Math.min(1, n2 / c.goal))).toFixed(1)); }
+      var bd = ov.querySelector('.dz-beads'); if (bd) { bd.classList.remove('slide'); void bd.offsetWidth; bd.classList.add('slide'); }
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null; if (!t) return; var b;
+      if (t.closest('#dz-ov')) {
+        if (t.closest('[data-dz-close]')) { dzClose(); return; }
+        if (t.closest('[data-dz-info]')) { var f = document.querySelector('#dz-ov .dz-fadl'); if (f) f.hidden = !f.hidden; return; }
+        if (t.closest('[data-dz-minus]')) { dzCount(-1); return; }
+        if (t.closest('[data-dz-reset]')) { var d = dzS(); if (d.session) d.session.count = 0; else if (d.cur) d.cur.count = 0; saveState(); dzPaint(); return; }
+        if (t.closest('[data-dz-goalset]')) { var c = dzCurItem(); if (!c) return; var opts = [33, 99, 100, 300, 1000], d2 = dzS(); var cur = opts.indexOf(c.goal); var ng = opts[(cur + 1) % opts.length]; d2.goals[c.x.ar] = ng; saveState(); dzPaint(); toast((isKk() ? 'Мақсат: ' : 'Цель: ') + ng); return; }
+        if ((b = t.closest('[data-dz-sess]'))) { dzOpen(null, b.getAttribute('data-dz-sess')); return; }
+        if (t.closest('[data-dz-tap]')) { dzCount(1); return; }
+        return;
+      }
+      if (!t.closest('#dhikr-body')) return;
+      if ((b = t.closest('[data-dz-sess]'))) { dzOpen(null, b.getAttribute('data-dz-sess')); return; }
+      if ((b = t.closest('[data-dz-open]'))) { var it = dzS().list[+b.getAttribute('data-dz-open')]; if (it) dzOpen(it); return; }
+      if ((b = t.closest('[data-dz-star]'))) { var d3 = dzS(), it2 = d3.list[+b.getAttribute('data-dz-star')], k = it2 && it2.ar, ix = d3.fav.indexOf(k); if (!k) return; if (ix >= 0) d3.fav.splice(ix, 1); else d3.fav.push(k); saveState(); renderDhikr(); return; }
+      if (t.closest('[data-dz-fav]')) { window._dzFav = !window._dzFav; renderDhikr(); return; }
+      if ((b = t.closest('[data-dz-go]'))) { showView(b.getAttribute('data-dz-go')); return; }
+      if (t.closest('[data-dz-add]')) { var ar = (document.getElementById('dhikr-new-ar') || {}).value || '', tr = (document.getElementById('dhikr-new-tr') || {}).value || '', mn = (document.getElementById('dhikr-new-mean') || {}).value || ''; ar = ar.trim(); if (!ar) return; var d4 = dzS(); d4.list.push({ ar: ar, tr: tr.trim(), mean: mn.trim(), count: 33 }); saveState(); renderDhikr(); return; }
+    });
+    // пробел/Enter на компьютере — тоже счёт
+    document.addEventListener('keydown', function (e) { if (!document.getElementById('dz-ov')) return; if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); dzCount(1); } else if (e.key === 'Escape') dzClose(); });
+    function renderDhikrOld() {
       const el = document.getElementById('dhikr-body');
       if (!el) return;
       const kk = (typeof isKk === 'function') ? isKk() : (state.settings && state.settings.lang === 'kk');
@@ -43885,7 +44025,7 @@ async function renderStats() {
           '<div id="stats-global-body" class="ayah-translation" style="margin-top:0.5rem">'+(kk ? 'Жүктелуде…' : 'Загрузка…')+'</div></div>';
       }
 
-      try { if (window.qsDashHtml) html = window.qsDashHtml(kk) + '<details class="card qd-old"><summary><b>' + (kk ? '📈 Бөлімдер бойынша уақыт (бұрынғы статистика)' : '📈 Время по разделам (прежняя статистика)') + '</b></summary>' + html + '</details>'; } catch (e) {} // 7.90
+      try { if (window.qsDashHtml) html = window.qsDashHtml(kk); } catch (e) {} // 7.91: прежняя статистика по разделам убрана
       el.innerHTML = html;
 
       el.querySelectorAll('.st-who').forEach(function(btn) {
