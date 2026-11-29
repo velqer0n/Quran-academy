@@ -6189,3 +6189,50 @@ body:has(.audio-bar.visible:not(.collapsed)) #ayah-scroll-rail, body:has(.audio-
 .dz-finico{font-size:3.4rem}
 @media (prefers-reduced-motion:reduce){.dz-beads.slide{animation:none}}
 .prc-chip{flex-direction:row !important;gap:0.25rem;align-items:center}
+
+/* 7.92: «Моё чтение» — вкладки, продолжить, карта Корана, история хатмов */
+.cluster-tabs[data-cluster="myreading"]{display:none !important}
+.mr-tabs{display:flex;gap:0.35rem;margin-bottom:0.6rem}
+.mr-tabs button{flex:1;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font:inherit;font-size:0.88rem;font-weight:600;padding:0.55rem 0.3rem;border-radius:12px;cursor:pointer}
+.mr-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mr-cont{background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 18%,var(--bg-card)),var(--bg-card))}
+.mr-cl{font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em}
+.mr-ct{font-size:1.15rem;margin:0.2rem 0 0.45rem}
+.mr-mswitch{display:flex;gap:0.35rem;margin-bottom:0.5rem}
+.mr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.3rem,1fr));gap:4px;margin-top:0.5rem}
+.mr-gridj{grid-template-columns:repeat(6,1fr)}
+.mr-c{aspect-ratio:1;border:0;border-radius:8px;font:inherit;font-size:0.72rem;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.mr-cj{aspect-ratio:auto;min-height:3rem;font-size:0.9rem;font-weight:700}
+.mr-cj small{font-size:0.62rem;font-weight:500;opacity:0.8}
+.mr-c.qc-3,.mr-c.qc-4{color:#fff}
+.mr-c.sel{outline:2px solid var(--text);outline-offset:1px}
+.mr-det{margin-top:0.7rem;padding-top:0.6rem;border-top:1px solid var(--border)}
+.mr-hrow{display:flex;gap:0.6rem;align-items:center;padding:0.5rem 0;border-top:1px solid var(--border)}
+.mr-hn{width:1.8rem;height:1.8rem;border-radius:50%;background:#d9a520;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto}
+/* 7.92: «Частые слова Корана» */
+.qw-hero{background:linear-gradient(140deg,color-mix(in srgb,#0ea5e9 16%,var(--bg-card)),var(--bg-card))}
+.qw-hl{font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em}
+.qw-hv{font-size:2.1rem;font-weight:800;margin:0.1rem 0 0.4rem}
+.qw-hv span{font-size:1rem;color:var(--text-muted);font-weight:600}
+.qw-cov{height:8px;border-radius:4px;background:var(--bg-hover);overflow:hidden}
+.qw-cov i{display:block;height:100%;background:var(--accent)}
+.qw-sub{font-size:0.82rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.45}
+.qw-f{display:flex;flex-wrap:wrap;gap:0.3rem;margin:0.5rem 0}
+.qw-list{display:flex;flex-direction:column;gap:0.35rem}
+.qw-row{display:flex;align-items:center;gap:0.6rem;width:100%;text-align:left;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:0.5rem 0.7rem;font:inherit;color:inherit;cursor:pointer}
+.qw-row.ok{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.qw-rank{flex:0 0 1.9rem;height:1.9rem;border-radius:50%;background:var(--bg-hover);font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.qw-ar{flex:0 0 4.6rem;font-family:var(--font-arabic,'Amiri'),serif;font-size:1.45rem;text-align:center}
+.qw-mn{flex:1;font-size:0.88rem;min-width:0}
+.qw-ct{font-size:0.75rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.qw-tick{color:var(--accent);font-weight:800}
+.qw-card .qw-big{font-family:var(--font-arabic,'Amiri'),serif;font-size:3rem;text-align:center;line-height:1.6}
+.qw-tr{text-align:center;color:var(--accent);font-style:italic}
+.qw-mean{text-align:center;font-size:1.15rem;font-weight:700;margin:0.3rem 0 0.5rem}
+.qw-meta{display:flex;flex-wrap:wrap;gap:0.35rem;justify-content:center}
+.qw-meta span{background:var(--bg-hover);border-radius:10px;padding:0.15rem 0.55rem;font-size:0.78rem}
+.qw-sec{font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin:0.8rem 0 0.35rem}
+.qw-ex{display:flex;align-items:center;gap:0.5rem;padding:0.3rem 0;border-top:1px solid var(--border)}
+.qw-ex span{flex:1;font-size:0.85rem}
+.qw-same{display:flex;flex-wrap:wrap;gap:0.3rem}
+#qw-q{width:100%;box-sizing:border-box;padding:0.6rem 0.8rem;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;margin-top:0.6rem}

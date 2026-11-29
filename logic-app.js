@@ -2053,6 +2053,7 @@ async function fetchTafsir(surah, ayah) {
         ];
       } else if (kind === 'dict') {
         tabs = [
+          { id: 'freq', label: 'Частые слова' },
           { id: 'my', label: 'Мой словарь' },
           { id: 'quran', label: 'Словарь Корана' }
         ];
@@ -10319,7 +10320,7 @@ function speakLetter(ch, name, ttsOnly) {
     async function downloadEverythingOffline(onProgress, opts) {
       const shellFiles = ['./', 'styles.css', 'data-changelog.js', 'data-changelog-archive.js', 'data-legal.js', 'data-quran-learning.js',
         'data-reading-library.js', 'data-islamic-knowledge.js', 'data-hajj-and-names.js',
-        'data-daily-practice.js', 'data-app-settings.js', 'data-kk-extra.js', 'logic-app.js', 'three.module.min.js', 'data-hisn.js', 'data-letter-strokes.js', 'salah-model.bin'].concat((typeof ARABIC_LETTERS !== 'undefined' ? ARABIC_LETTERS : []).filter(function(L) { return L.audio; }).map(function(L) { return LETTER_AUDIO_BASE + L.audio; }));
+        'data-daily-practice.js', 'data-qwords.js', 'data-app-settings.js', 'data-kk-extra.js', 'logic-app.js', 'three.module.min.js', 'data-hisn.js', 'data-letter-strokes.js', 'salah-model.bin'].concat((typeof ARABIC_LETTERS !== 'undefined' ? ARABIC_LETTERS : []).filter(function(L) { return L.audio; }).map(function(L) { return LETTER_AUDIO_BASE + L.audio; }));
       let shellOk = 0;
       for (let i = 0; i < shellFiles.length; i++) {
         try { await fetch(shellFiles[i]); shellOk++; } catch(e) {}
@@ -13166,6 +13167,7 @@ function speakLetter(ch, name, ttsOnly) {
       if (kind === 'lines') return { lvl: c2St().done.c4_sukun ? 1 : 0, after: 4 };
       if (kind === 'scatter' || kind === 'fix') return { lvl: any('c6') || any('c7') || any('c8') || any('c9') ? 3 : any('c5') ? 2 : any('c4') ? 1 : 0, after: 4 };
       if (kind === 'pair') return { lvl: 1, after: 2 };
+      if (kind === 'qwords') return { lvl: typeof QWORDS !== 'undefined' ? 1 : 0, after: 1 };
       return { lvl: 0, after: 2 };
     }
     var C2_GAMES = [
@@ -13174,11 +13176,17 @@ function speakLetter(ch, name, ttsOnly) {
       ['catch', '🪂', 'Поймай букву', 'Әріпті ұста', 'ловить только нужную', 'тек керегін ұстау'],
       ['lines', '📜', 'Строки чтения', 'Оқу жолдары', 'как в Каиде', 'Қайдадағыдай'],
       ['scatter', '🧩', 'Слово рассыпалось', 'Сөз шашылды', 'собери слово, выбери форму буквы', 'сөзді жина, әріп пішінін таңда'],
-      ['fix', '🛠', 'Почини слово', 'Сөзді түзет', 'найди неверную огласовку', 'қате қозғалысты тап']
+      ['fix', '🛠', 'Почини слово', 'Сөзді түзет', 'найди неверную огласовку', 'қате қозғалысты тап'],
+      ['qwords', '📗', 'Частые слова Корана', 'Құранның жиі сөздері', 'слово → значение', 'сөз → мағына']
     ];
     function c2GameSteps(kind, lvl, opt) {
       var kn = c2ArcadeKn(), lets = kn.letters.filter(function (c) { return c !== 'ا'; }), ws = c2ReadableWords({ letters: kn.letters, marks: kn.marks, rules: kn.rules }), out = [], g = 0;
       if (kind === 'pair' && opt && opt.pair) { for (var i = 0; i < 6; i++) { var ch = opt.pair[i % 2]; out.push({ k: 'pair', ch: ch, other: opt.pair[(i + 1) % 2], key: 'L:' + ch }); } return shuffle(out); }
+      if (kind === 'qwords' && typeof QWORDS !== 'undefined') {
+        var K = state.qwKnow || {}, pool = QWORDS.filter(function (w) { return !K[w[0]]; }); if (pool.length < 8) pool = QWORDS.slice();
+        c2Pick(pool, 8).forEach(function (w) { var kk = isKk(), mean = kk ? w[5] : w[4], oth = c2Pick(QWORDS.filter(function (x) { return x !== w && (kk ? x[5] : x[4]) !== mean; }), 2); out.push({ k: 'choice', q: ['Что значит это слово?', 'Бұл сөз нені білдіреді?'], ar: w[0], o: [[w[4], w[5]]].concat(oth.map(function (x) { return [x[4], x[5]]; })), key: 'Q:' + w[0] }); });
+        return out;
+      }
       if (kind === 'lines') { var a = c2LineItems(kn, null, 5), b2 = c2LineItems(kn, null, 5); if (a.length) out.push({ k: 'line', items: a }); if (b2.length) out.push({ k: 'line', items: b2 }); return out.concat(c2LineReadSteps(shuffle(a.concat(b2)), 'W', 6).map(function (x) { delete x.must; return x; })); }
       while (out.length < 8 && g++ < 40) {
         var L = out.length < 3 && lvl > 1 ? lvl - 1 : lvl, st = null; // разминка на уровень ниже
@@ -22061,6 +22069,7 @@ function renderMistakes() {
         h += '<div class="card rd-done"><b>🌿 ' + (kk ? 'Хатым аяқталды — мәшәллаһ!' : 'Хатм завершён — машаАллах!') + '</b><div class="rd-note">' + (kk ? 'Аллаһ қабыл етсін. Жаңа айналымды бастауға болады.' : 'Да примет Аллах. Можно начать новый круг.') + '</div>' +
           '<div class="rd-btns"><button type="button" class="btn btn-primary" data-rd-newcycle="1">↻ ' + (kk ? 'Жаңа хатым' : 'Новый хатм') + '</button></div></div>';
       }
+      var hToday = h; h = ''; // 7.92: разбивка на вкладки
       // 2) прогресс хатма + карта джузов
       h += '<div class="card rd-khatm"><div class="rd-h"><b>📖 ' + (kk ? 'Хатым' : 'Хатм') + (k.cycles ? ' · ' + (kk ? (k.cycles + 1) + '-айналым' : (k.cycles + 1) + '-й круг') : '') + '</b><span>' + String(Math.floor(done * 10) / 10).replace('.', ',') + ' / 30 ' + (kk ? 'жүз' : 'джузов') + ' · ' + String(pct).replace('.', ',') + '%</span></div>' +
         '<div class="rd-bar"><i style="width:' + pct + '%"></i></div>' +
@@ -22084,16 +22093,67 @@ function renderMistakes() {
         [['slow', kk ? '🐢 баяу' : '🐢 медленно', '1,2'], ['normal', kk ? 'қалыпты' : 'обычно', '0,8'], ['fast', kk ? 'жылдам' : 'быстро', '0,5']].map(function(x) {
           return '<button type="button" class="rd-pc' + (pc === x[0] ? ' on' : '') + '" data-rd-pace="' + x[0] + '" aria-pressed="' + (pc === x[0]) + '">' + x[1] + '<small>' + x[2] + (kk ? ' с/сөз' : ' с/слово') + '</small></button>';
         }).join('') + '</div></div>';
-      // 3) дни с Кораном — не подряд, а сколько дней из недели/месяца/года
+      var hKh = h; h = '';
+      // 3) дни с Кораном — теперь в Статистике (7.92)
       var D = rdDaysStats(), dn = kk ? ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сн', 'Жк'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
       var row = function(lab, a, b) { return '<div class="rd-drow"><span>' + lab + '</span><span class="rd-bar"><i style="width:' + Math.round(a / b * 100) + '%"></i></span><b>' + a + ' ' + (kk ? '/ ' : 'из ') + b + '</b></div>'; };
       h += '<div class="card rd-days"><div class="rd-h"><b>📅 ' + (kk ? 'Құранмен күндер' : 'Дни с Кораном') + '</b></div>' +
         '<div class="rd-week">' + D.week.map(function(x, i) { return '<span class="' + (x.on ? 'on' : '') + (x.fut ? ' fut' : '') + '"><i></i><small>' + dn[i] + '</small></span>'; }).join('') + '</div>' +
         row(kk ? 'Осы апта' : 'Эта неделя', D.w, 7) + row(kk ? 'Осы ай' : 'Этот месяц', D.m, D.dim) + row(kk ? 'Осы жыл' : 'Этот год', D.y, D.diy) +
         '<div class="rd-note">' + (kk ? 'Қатарынан болуы міндетті емес — ең бастысы тұрақтылық. Аз болса да, үзбей.' : 'Не обязательно подряд — главное постоянство. Пусть понемногу, но регулярно.') + '</div></div>';
+      h = '';
       if (done > 0) h += '<div class="rd-foot"><button type="button" class="btn btn-sm btn-quiet" data-rd-reset="1" style="color:var(--danger)">' + (kk ? 'Хатымды нөлдеу' : 'Сбросить хатм') + '</button></div>';
-      el.innerHTML = h;
+      var hFoot = h, tab = state.mrTab || 'today';
+      var tabs = '<div class="mr-tabs">' + [['today', kk ? 'Бүгін' : 'Сегодня'], ['map', kk ? 'Құран картасы' : 'Карта Корана'], ['khatm', kk ? 'Хатымдар' : 'Хатмы']].map(function (x) { return '<button type="button" class="' + (x[0] === tab ? 'on' : '') + '" data-mr-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      if (tab === 'today') el.innerHTML = tabs + mrContinueHtml(kk) + hToday;
+      else if (tab === 'map') el.innerHTML = tabs + mrMapHtml(kk);
+      else el.innerHTML = tabs + hKh + mrHistHtml(kk) + hFoot;
     }
+    // 7.92: «Продолжить» — где остановились (последняя открытая сура) и сколько прочитано в ней
+    function mrSurahDone(s) { var B = rdBits(), I = rdIdx(), n = 0; for (var g = I.pre[s - 1]; g < I.pre[s]; g++) if (B[g]) n++; return n; }
+    function mrContinueHtml(kk) {
+      var m = {}; try { m = _posMap(); } catch (e) {}
+      var best = null; Object.keys(m).forEach(function (k) { if (!best || (m[k].ts || 0) > (m[best].ts || 0)) best = k; });
+      if (!best) return '';
+      var s = +best, a = m[best].a || 1, N = SURAH_AYAH_COUNTS[s] || 1, dn = mrSurahDone(s), pct = Math.round(dn / N * 100);
+      var nm = (typeof surahNameLocal === 'function' ? String(surahNameLocal(s) || s).replace(/\s*\(\d+\)\s*$/, '') : String(s));
+      return '<div class="card mr-cont"><div class="mr-cl">' + (kk ? 'Жалғастыру' : 'Продолжить') + '</div><div class="mr-ct"><b>' + nm + '</b> · ' + (kk ? 'аят ' : 'аят ') + a + '</div><div class="rd-bar"><i style="width:' + pct + '%"></i></div><div class="rd-note">' + (kk ? 'Сүреде оқылды: ' : 'В суре прочитано: ') + dn + ' / ' + N + ' (' + pct + '%)</div><div class="rd-btns"><button type="button" class="btn btn-primary" data-mr-open="' + s + ':' + a + '">📖 ' + (kk ? 'Қазір оқу' : 'Читать сейчас') + '</button></div></div>';
+    }
+    // 7.92: карта Корана — 114 сур, чем больше прочитано, тем гуще цвет
+    function mrMapHtml(kk) {
+      var mode = state.mrMap || 'surah', h = '<div class="mr-mswitch">' + [['surah', kk ? 'Сүрелер' : 'Суры'], ['juz', kk ? 'Жүздер' : 'Джузы']].map(function (x) { return '<button type="button" class="rd-pc' + (mode === x[0] ? ' on' : '') + '" data-mr-map="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      var sel = state.mrSel || 0, cells = '', full = 0, I = rdIdx();
+      if (mode === 'surah') {
+        for (var s = 1; s <= 114; s++) { var N = SURAH_AYAH_COUNTS[s], d = mrSurahDone(s), p = d / N, lv = p >= 1 ? 4 : p >= 0.66 ? 3 : p >= 0.33 ? 2 : p > 0 ? 1 : 0; if (p >= 1) full++; cells += '<button type="button" class="mr-c qc-' + lv + (sel === s ? ' sel' : '') + '" data-mr-s="' + s + '" title="' + s + '">' + s + '</button>'; }
+        h += '<div class="card"><div class="rd-h"><b>🗺 ' + (kk ? 'Сүрелер' : 'Суры') + '</b><span>' + (kk ? 'толық оқылды: ' : 'прочитано целиком: ') + full + ' / 114</span></div><div class="mr-grid">' + cells + '</div><div class="qc-scale">' + (kk ? 'бос · 1–32% · 33–65% · 66–99% · толық' : 'пусто · 1–32% · 33–65% · 66–99% · целиком') + '</div>';
+        if (sel) { var N2 = SURAH_AYAH_COUNTS[sel], d2 = mrSurahDone(sel), first = rdFirstUnread(I.pre[sel - 1]), nm = (typeof surahNameLocal === 'function' ? String(surahNameLocal(sel) || sel).replace(/\s*\(\d+\)\s*$/, '') : String(sel)), q = (state.qs && state.qs.s && state.qs.s[sel]) || null;
+          var fa = first >= I.pre[sel - 1] && first < I.pre[sel] ? first - I.pre[sel - 1] + 1 : 1;
+          h += '<div class="mr-det"><b>' + sel + '. ' + nm + '</b><div class="rd-note">' + (kk ? 'Оқылды: ' : 'Прочитано: ') + d2 + ' / ' + N2 + ' ' + (kk ? 'аят' : 'аятов') + (q && q.r >= 60 ? ' · ' + (kk ? 'сүреде ' : 'в суре ') + Math.round(q.r / 60) + (kk ? ' мин' : ' мин') : '') + (q && q.st ? ' · ' + (kk ? 'тыңдалды ' : 'слушали ') + q.st + (kk ? ' рет' : ' раз') : '') + '</div><div class="rd-btns"><button type="button" class="btn btn-sm btn-primary" data-mr-open="' + sel + ':' + (d2 >= N2 ? 1 : fa) + '">▶ ' + (d2 && d2 < N2 ? (kk ? 'Жалғастыру' : 'Продолжить') : (kk ? 'Оқу' : 'Читать')) + '</button>' + (d2 < N2 ? '<button type="button" class="btn btn-sm" data-mr-markall="' + sel + '">✓ ' + (kk ? 'Толық оқылды' : 'Прочитана вся') + '</button>' : '') + '</div></div>'; }
+        h += '</div>';
+      } else {
+        for (var j = 1; j <= 30; j++) { var c = rdJuzCount(j), n = rdJuzSize(j), pj = c / n, lj = pj >= 1 ? 4 : pj >= 0.66 ? 3 : pj >= 0.33 ? 2 : pj > 0 ? 1 : 0; cells += '<button type="button" class="mr-c mr-cj qc-' + lj + '" data-mr-j="' + j + '">' + j + '<small>' + Math.round(pj * 100) + '%</small></button>'; }
+        h += '<div class="card"><div class="rd-h"><b>🗺 ' + (kk ? 'Жүздер' : 'Джузы') + '</b><span>' + rdDoneJ().toFixed(1).replace('.0', '') + ' / 30</span></div><div class="mr-grid mr-gridj">' + cells + '</div></div>';
+      }
+      return h;
+    }
+    // 7.92: история хатмов — дата начала и окончания каждого
+    function mrHistHtml(kk) {
+      var k = rdK(), H = Array.isArray(k.hist) ? k.hist : [];
+      var done = rdDoneJ(), pace = 0; if (k.startDate && done > 0) { var dd = Math.max(1, rdDiff(k.startDate, rdDay()) + 1); pace = done / dd; }
+      var h = '<div class="card mr-hist"><b>🏅 ' + (kk ? 'Хатымдар тарихы' : 'История хатмов') + '</b>';
+      if (k.startDate) h += '<div class="rd-note">' + (kk ? 'Қазіргі хатым басталды: ' : 'Текущий хатм начат: ') + formatDateRu(k.startDate) + (pace > 0 && done < 30 ? ' · ' + (kk ? 'осы қарқынмен аяқталады ≈ ' : 'при нынешнем темпе закончите ≈ ') + formatDateRu(rdAddDays(rdDay(), Math.ceil((30 - done) / pace))) : '') + '</div>';
+      h += H.length ? H.map(function (x, i) { return '<div class="mr-hrow"><span class="mr-hn">' + (i + 1) + '</span><div><b>' + (kk ? 'Хатым №' : 'Хатм №') + (i + 1) + '</b><div class="rd-note">' + (x.start ? formatDateRu(x.start) + ' → ' : '') + formatDateRu(x.end) + (x.start ? ' · ' + (rdDiff(x.start, x.end) + 1) + (kk ? ' күн' : ' дн.') : '') + '</div></div></div>'; }).join('') : '<div class="rd-note">' + (kk ? 'Аяқталған хатымдар осында сақталады — күндерімен.' : 'Завершённые хатмы сохранятся здесь — с датами.') + '</div>';
+      return h + '</div>';
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null; if (!t) return; var b;
+      if ((b = t.closest('[data-mr-tab]'))) { state.mrTab = b.getAttribute('data-mr-tab'); saveState(); renderPlanStatus(); return; }
+      if ((b = t.closest('[data-mr-map]'))) { state.mrMap = b.getAttribute('data-mr-map'); saveState(); renderPlanStatus(); return; }
+      if ((b = t.closest('[data-mr-s]'))) { var v = +b.getAttribute('data-mr-s'); state.mrSel = state.mrSel === v ? 0 : v; renderPlanStatus(); return; }
+      if ((b = t.closest('[data-mr-j]'))) { _rdOpenJuz = +b.getAttribute('data-mr-j'); state.mrTab = 'khatm'; renderPlanStatus(); return; }
+      if ((b = t.closest('[data-mr-open]'))) { var pa = b.getAttribute('data-mr-open').split(':'); try { openSurah(+pa[0], +pa[1]); } catch (er) {} return; }
+      if ((b = t.closest('[data-mr-markall]'))) { var sn = +b.getAttribute('data-mr-markall'); rdMark(rdG(sn, 1), rdG(sn, SURAH_AYAH_COUNTS[sn]), true, 'manual'); renderPlanStatus(); return; }
+    });
     function rdSurasLabel(arr, kk) {
       var nm = function(s) { return (typeof surahNameLocal === 'function' ? String(surahNameLocal(s) || s).replace(/\s*\(\d+\)\s*$/, '') : String(s)); };
       return arr.slice(0, 3).map(nm).join(', ') + (arr.length > 3 ? (kk ? ' және тағы ' : ' и ещё ') + (arr.length - 3) : '');
@@ -22147,7 +22207,7 @@ function renderMistakes() {
         try { saveState(); } catch(er) {} toast(kk ? 'Жоспар басталды' : 'План запущен'); renderPlanStatus(); return;
       }
       if (t.closest('[data-rd-again]')) { var op = rdPlanSuras(); if (op) { k.plan = { start: rdDay(), days: op.days, suras: op.suras.slice(), pb: '' }; _rdPB = null; try { saveState(); } catch(er) {} renderPlanStatus(); } return; }
-      if (t.closest('[data-rd-newcycle]')) { k.cycles = (k.cycles || 0) + 1; k.b = ''; _rdBits = null; k.juz = {}; k.doneAt = null; k.tj = null; k.startDate = null; if (k.plan) k.plan = { start: rdDay(), days: k.plan.days }; try { saveState(); } catch(er) {} renderPlanStatus(); return; }
+      if (t.closest('[data-rd-newcycle]')) { try { if (!Array.isArray(k.hist)) k.hist = []; k.hist.push({ start: k.startDate || null, end: k.doneAt || rdDay() }); } catch (eh) {} k.cycles = (k.cycles || 0) + 1; k.b = ''; _rdBits = null; k.juz = {}; k.doneAt = null; k.tj = null; k.startDate = null; if (k.plan) k.plan = { start: rdDay(), days: k.plan.days }; try { saveState(); } catch(er) {} renderPlanStatus(); return; }
       if (t.closest('[data-rd-reset]')) {
         if (!confirm(kk ? 'Хатымның барлық белгісін өшіру керек пе? (Құранмен күндер сақталады)' : 'Стереть все отметки хатма? (дни с Кораном сохранятся)')) return;
         k.b = ''; _rdBits = null; k.juz = {}; k.doneAt = null; k.tj = null; k.startDate = null; try { saveState(); } catch(er) {} renderPlanStatus(); return;
@@ -30249,6 +30309,7 @@ bKk:
           ['Перевод на казахский', 'Қазақ тіліндегі аударма', 'Издание kk.altai (Al Quran Cloud)', 'kk.altai басылымы (Al Quran Cloud)', U, UK, 'https://alquran.cloud/api'],
           ['Чтецы (озвучка сур и аятов)', 'Қариларды дыбыстау (сүре, аят)', 'Аудио через Al Quran Cloud, запасной источник — EveryAyah.com. Чтецы: ' + rec, 'Аудио Al Quran Cloud арқылы, қосалқы көзі — EveryAyah.com. Қарилар: ' + rec, U, UK, 'https://everyayah.com'],
           ['Пословная озвучка', 'Сөзбе-сөз дыбыстау', 'audio.qurancdn.com (Quran.com / Quran Foundation)', 'audio.qurancdn.com (Quran.com / Quran Foundation)', U, UK, 'https://quran.com'],
+          ['Частые слова Корана', 'Құранның жиі сөздері', 'Частоты, корни и места слов — морфология Quranic Arabic Corpus (Kais Dukes, Leeds; GNU GPL). Значения на русском и казахском — составлены нами', 'Сөздердің жиілігі, түбірі мен орны — Quranic Arabic Corpus морфологиясы (Kais Dukes, Leeds; GNU GPL). Орысша және қазақша мағыналары — біз құрастырдық', U, UK, 'https://corpus.quran.com'],
           ['Транскрипция', 'Транскрипция', 'Латиница — научная транскрипция корпуса Корана (Quran.com API v4, по словам), запасная — tanzil.net. Русская и казахская строятся по огласовкам арабского текста правилами таджвида; казахская сверена с учебником ДУМК «Құран оқып-үйренейік» и quran.kz', 'Латын әрпі — Құран корпусының ғылыми транскрипциясы (Quran.com API v4, сөзбе-сөз), қосалқысы — tanzil.net. Орысша және қазақша транскрипция араб мәтінінің харакаттары бойынша тәжуид ережелерімен құрылады; қазақшасы ҚМДБ-ның «Құран оқып-үйренейік» оқулығымен және quran.kz-пен салыстырылды', U, UK, 'https://api.quran.com'],
           ['Названия и данные сур', 'Сүре атаулары мен деректері', 'Quran.com API v4 и пакет quran-json 3.1.2 (npm, через jsDelivr)', 'Quran.com API v4 және quran-json 3.1.2 пакеті (npm, jsDelivr арқылы)', U, UK, 'https://api.quran.com'],
           ['Цветовая разметка таджвида', 'Тәжуид түстік белгілеуі', 'quran-tajweed', 'quran-tajweed', 'CC BY 4.0', 'CC BY 4.0', '']
@@ -33261,10 +33322,57 @@ let body = '';
       });
     }
 
+// ===== 7.92: «Частые слова Корана» — 100 слов с точной частотой, карточка слова, корни, «знаю», доля понятых слов =====
+function qwKnown() { if (!state.qwKnow || typeof state.qwKnow !== 'object') state.qwKnow = {}; return state.qwKnow; }
+function qwCover() { var K = qwKnown(), n = 0; (typeof QWORDS !== 'undefined' ? QWORDS : []).forEach(function (w) { if (K[w[0]]) n += w[1]; }); return n / (typeof QWORDS_TOTAL !== 'undefined' ? QWORDS_TOTAL : 74122); }
+function qwPos(p, kk) { return ({ N: kk ? 'есім' : 'имя', V: kk ? 'етістік' : 'глагол', P: kk ? 'шылау' : 'частица' })[p] || ''; }
+function qwRender() {
+  var el = document.getElementById('qw-body'); if (!el || typeof QWORDS === 'undefined') return;
+  var kk = isKk(), K = qwKnown(), q = String(window._qwQ || '').trim().toLowerCase(), f = window._qwF || '';
+  var known = QWORDS.filter(function (w) { return K[w[0]]; }).length, cov = qwCover(), all100 = QWORDS.reduce(function (a, w) { return a + w[1]; }, 0) / QWORDS_TOTAL;
+  var h = '<div class="card qw-hero"><div class="qw-hl">' + (kk ? 'Құранда ең жиі кездесетін 100 сөз' : '100 самых частых слов Корана') + '</div><div class="qw-hv">' + known + ' <span>/ 100</span></div>' +
+    '<div class="qw-cov"><i style="width:' + Math.round(cov / all100 * 100) + '%"></i></div><div class="qw-sub">' + (kk ? 'Сіз білетін сөздер — Құран мәтініндегі сөздердің ≈ ' : 'Слова, которые вы знаете, — это ≈ ') + '<b>' + Math.round(cov * 100) + '%</b>' + (kk ? '-ы' : ' всех слов в тексте Корана') + '. ' + (kk ? '100 сөздің бәрі — ≈ ' : 'Все 100 слов — ≈ ') + Math.round(all100 * 100) + '%.</div></div>';
+  h += '<input type="search" class="search-input" id="qw-q" placeholder="' + (kk ? 'Іздеу: арабша, орысша, қазақша…' : 'Поиск: по-арабски, по-русски, по-казахски…') + '" value="' + q.replace(/"/g, '') + '">' +
+    '<div class="qw-f">' + [['', kk ? 'Барлығы' : 'Все'], ['N', kk ? 'Есімдер' : 'Имена'], ['V', kk ? 'Етістіктер' : 'Глаголы'], ['P', kk ? 'Шылаулар' : 'Частицы'], ['new', kk ? 'Әлі білмеймін' : 'Ещё не знаю']].map(function (x) { return '<button type="button" class="rd-pc' + (f === x[0] ? ' on' : '') + '" data-qw-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  var list = QWORDS.map(function (w, i) { return { w: w, i: i }; }).filter(function (o) { var w = o.w; if (f === 'new' && K[w[0]]) return false; if (f && f !== 'new' && w[3] !== f) return false; if (!q) return true; return (w[0] + ' ' + w[4] + ' ' + w[5] + ' ' + w[2]).toLowerCase().indexOf(q) >= 0 || w[0].replace(/[\u064B-\u065F\u0670]/g, '').indexOf(q) >= 0; });
+  h += '<div class="qw-list">' + list.map(function (o) { var w = o.w; return '<button type="button" class="qw-row' + (K[w[0]] ? ' ok' : '') + '" data-qw="' + o.i + '"><span class="qw-rank">' + (o.i + 1) + '</span><span class="qw-ar" dir="rtl" lang="ar">' + w[0] + '</span><span class="qw-mn">' + (kk ? w[5] : w[4]) + '</span><span class="qw-ct">×' + w[1].toLocaleString(kk ? 'kk' : 'ru') + '</span>' + (K[w[0]] ? '<span class="qw-tick">✓</span>' : '') + '</button>'; }).join('') + '</div>';
+  h += '<div class="rd-note" style="margin-top:0.6rem">' + (kk ? 'Жиілік пен мысалдар — Quranic Arabic Corpus (corpus.quran.com) морфологиясы бойынша; сөз — түбір формасы (лемма): «айтты» есебіне «айтады», «айт» да кіреді.' : 'Частоты и примеры — по морфологии Quranic Arabic Corpus (corpus.quran.com); слово считается в словарной форме (лемма): в «сказал» входят и «говорит», и «скажи».') + '</div>';
+  el.innerHTML = h;
+}
+function qwCard(i) {
+  var w = QWORDS[i]; if (!w) return; var kk = isKk(), K = qwKnown();
+  var same = w[2] ? QWORDS.filter(function (x) { return x[2] === w[2] && x[0] !== w[0]; }) : [];
+  var tr = ''; try { tr = window.arTrans ? window.arTrans(w[0], kk) : ''; } catch (e) {}
+  var ov = document.createElement('div'); ov.className = 'qs-ov';
+  var nm = function (s) { return (typeof surahNameLocal === 'function' ? String(surahNameLocal(s) || s).replace(/\s*\(\d+\)\s*$/, '') : String(s)); };
+  ov.innerHTML = '<div class="qs-sheet qw-card"><div class="qs-sh"><span class="qw-rank">' + (i + 1) + '</span><button type="button" class="qs-x" data-qwc="x">✕</button></div>' +
+    '<div class="qw-big" dir="rtl" lang="ar">' + w[0] + '</div><div class="qw-tr">' + (tr || '') + '</div><div class="qw-mean">' + (kk ? w[5] : w[4]) + '</div>' +
+    '<div class="qw-meta"><span>' + qwPos(w[3], kk) + '</span>' + (w[2] ? '<span>' + (kk ? 'түбір: ' : 'корень: ') + '<b dir="rtl">' + w[2].split('').join(' ') + '</b></span>' : '') + '<span>' + (kk ? 'Құранда ' : 'в Коране ') + '<b>' + w[1].toLocaleString(kk ? 'kk' : 'ru') + '</b>' + (kk ? ' рет' : ' раз') + '</span></div>' +
+    '<div class="qw-sec">' + (kk ? 'Аяттардан мысалдар' : 'Примеры из аятов') + '</div>' + (w[6] || []).map(function (loc) { var p = loc.split(':'); return '<div class="qw-ex"><button type="button" class="btn btn-sm" data-qwc="play" data-loc="' + loc + '">🔊</button><span>' + nm(+p[0]) + ' ' + p[0] + ':' + p[1] + (kk ? ', ' + p[2] + '-сөз' : ', слово ' + p[2]) + '</span><button type="button" class="btn btn-sm" data-qwc="open" data-loc="' + loc + '">📖</button></div>'; }).join('') +
+    (same.length ? '<div class="qw-sec">' + (kk ? 'Осы түбірден' : 'Слова того же корня') + '</div><div class="qw-same">' + same.map(function (x) { return '<button type="button" class="rd-pc" data-qwc="go" data-i="' + QWORDS.indexOf(x) + '"><span dir="rtl">' + x[0] + '</span> · ' + (kk ? x[5] : x[4]) + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="qs-sf"><button type="button" class="btn" data-qwc="dict">＋ ' + (kk ? 'Менің сөздігіме' : 'В мой словарь') + '</button><button type="button" class="btn' + (K[w[0]] ? '' : ' btn-primary') + '" data-qwc="know">' + (K[w[0]] ? '↺ ' + (kk ? 'Әлі білмеймін' : 'Ещё не знаю') : '✓ ' + (kk ? 'Білемін' : 'Знаю')) + '</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function (e) {
+    if (e.target === ov) { ov.remove(); return; }
+    var b = e.target.closest('[data-qwc]'); if (!b) return; var k = b.getAttribute('data-qwc');
+    if (k === 'x') ov.remove();
+    else if (k === 'play') { var p = b.getAttribute('data-loc').split(':'); try { _twPlayWords(+p[0], +p[1], [+p[2]], null, ''); } catch (er) {} }
+    else if (k === 'open') { var p2 = b.getAttribute('data-loc').split(':'); ov.remove(); try { openSurah(+p2[0], +p2[1]); } catch (er) {} }
+    else if (k === 'go') { ov.remove(); qwCard(+b.getAttribute('data-i')); }
+    else if (k === 'know') { if (K[w[0]]) delete K[w[0]]; else K[w[0]] = Date.now(); saveState(); ov.remove(); qwRender(); }
+    else if (k === 'dict') { if (!state.dictionary) state.dictionary = []; if (!state.dictionary.some(function (d) { return d.word === w[0]; })) { state.dictionary.push({ id: 'w' + Date.now().toString(36), word: w[0], tr: tr, meaning: kk ? w[5] : w[4], folder: 'all', added: Date.now() }); saveState(); } toast(kk ? 'Сөздікке қосылды' : 'Добавлено в словарь'); }
+  });
+}
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#qw-body')) return; var b;
+  if ((b = t.closest('[data-qw]'))) { qwCard(+b.getAttribute('data-qw')); return; }
+  if ((b = t.closest('[data-qw-f]'))) { window._qwF = b.getAttribute('data-qw-f'); qwRender(); return; }
+});
+document.addEventListener('input', function (e) { if (e.target && e.target.id === 'qw-q') { window._qwQ = e.target.value; var pos = e.target.selectionStart; qwRender(); var q = document.getElementById('qw-q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) {} } } });
 function renderDict() {
       const list = document.getElementById('dict-list');
       if (!list) return;
-      if (!state.dictMode) state.dictMode = 'my';
+      if (!state.dictMode) state.dictMode = 'freq';
       const kk = isKk();
       const L = kk ? {
         title: 'Сөздіктер',
@@ -33333,6 +33441,12 @@ function renderDict() {
         // Убрать старые дубли вкладок
         document.querySelectorAll('#view-dict .cluster-tabs[data-cluster="dict"]').forEach(function (n) { n.remove(); });
       } catch (e) {}
+      if (state.dictMode === 'freq') {
+        list.innerHTML = clusterTabsHtml('dict', 'freq') + '<div id="qw-body"></div>';
+        bindClusterTabs('dict');
+        try { qwRender(); } catch (e) {}
+        return;
+      }
       if (state.dictMode === 'quran') {
         list.innerHTML = clusterTabsHtml('dict', 'quran') + '<input id="qdict-search-dict" class="search-input" placeholder="'+L.searchPh+'" style="width:100%;margin:0.5rem 0"><div id="qdict-body"></div>';
         bindClusterTabs('dict');
