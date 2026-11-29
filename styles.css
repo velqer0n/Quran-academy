@@ -6391,3 +6391,8 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .c2-fat .btn{margin-top:0.45rem;width:100%}
 .c2-chshare{width:100%;margin:0.4rem 0}
 #salah-anim.hs-compact #salah-3d{min-height:140px} /* 7.98: «маленький» размер анимации реально меньше */
+/* 7.99 «послушайте чтеца и повторите» в уроках таджвида */
+.c2-hear{text-align:center;font-size:calc(1.9rem * var(--ar-scale,1));line-height:2.1}
+.c2-hearw{color:var(--accent);font-weight:700;border-bottom:3px solid var(--accent)}
+.c2-wdim2{opacity:0.45}
+.c2-hearref{font-size:0.75rem;direction:ltr}
