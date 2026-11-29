@@ -6364,3 +6364,12 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .az-bar{display:flex;gap:0.5rem;padding:0.5rem 0.8rem calc(0.4rem + env(safe-area-inset-bottom,0px));flex:0 0 auto;border-top:1px solid var(--border)}
 .az-bar .btn{flex:1}
 .az-src{font-size:0.68rem;color:var(--text-muted);text-align:center;padding:0 0.8rem calc(0.4rem + env(safe-area-inset-bottom,0px))}
+/* 7.97 окно «Поделиться» */
+.qs-share{display:flex;flex-direction:column;gap:0.5rem}
+.qs-share .btn{display:flex;flex-direction:column;align-items:center;gap:0.1rem;padding:0.7rem}
+.qs-share .btn small{font-size:0.74rem;opacity:0.75;font-weight:400}
+.dz-shr{margin-right:0.35rem}
+/* 7.97 «Без взгляда» */
+.dz-blind{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.dz-blind b{font-size:2.6rem;font-weight:800;color:rgba(255,255,255,0.28);font-variant-numeric:tabular-nums}
+.dz-blind span{font-size:0.78rem;color:rgba(255,255,255,0.22);text-align:center;padding:0 2rem;max-width:22rem}
