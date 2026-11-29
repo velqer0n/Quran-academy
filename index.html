@@ -180,7 +180,7 @@
 <body class="hide-ui-hints">
   <!-- 7.50: экран загрузки прямо в странице — виден сразу, полоска растёт по мере загрузки файлов сайта -->
   <div id="qa-boot"><div class="qb-in"><div class="qb-moon">☪</div><b>Quran Academy</b><div class="qb-bar"><i id="qa-boot-bar"></i></div><small id="qa-boot-msg">Загрузка…</small><small class="qb-hint" id="qa-boot-hint">Первый запуск может занять до минуты, дальше будет быстрее.</small></div></div>
-  <script>(function(){try{var t=localStorage.getItem('quran_theme')||'light',b=document.getElementById('qa-boot');if(t==='dusk')b.className='qb-dusk';else if(/^(dark|indigo|night|amber|ocean|forest|graphite|teal|nord|solard|gruvd|mocha|ghdim|oled|contrast)$/.test(t))b.className='qb-dark';var s=localStorage.getItem('quran-study-v1')||'';if(/"lang":"kk"/.test(s)){document.getElementById('qa-boot-msg').textContent='Жүктелуде…';document.getElementById('qa-boot-hint').textContent='Алғашқы іске қосу бір минутқа дейін созылуы мүмкін, кейін тезірек болады.';}}catch(e){}window.qaBoot=function(p){try{var i=document.getElementById('qa-boot-bar');if(i)i.style.width=p+'%';}catch(e){}};window.qaBoot(5);})();</script>
+  <script>(function(){try{var t=localStorage.getItem('quran_theme')||'light',b=document.getElementById('qa-boot');if(t==='dusk')b.className='qb-dusk';else if(/^(dark|indigo|night|amber|ocean|forest|graphite|teal|nord|solard|gruvd|mocha|ghdim|oled|contrast|navy|coffee|black|hic)$/.test(t))b.className='qb-dark';var s=localStorage.getItem('quran-study-v1')||'';if(/"lang":"kk"/.test(s)){document.getElementById('qa-boot-msg').textContent='Жүктелуде…';document.getElementById('qa-boot-hint').textContent='Алғашқы іске қосу бір минутқа дейін созылуы мүмкін, кейін тезірек болады.';}}catch(e){}window.qaBoot=function(p){try{var i=document.getElementById('qa-boot-bar');if(i)i.style.width=p+'%';}catch(e){}};window.qaBoot(5);})();</script>
 
   <div id="lock-screen">
     <div class="lock-box" id="lock-box">
@@ -1130,13 +1130,25 @@
             <option value="light">Светлая</option>
             <option value="dusk">Сумерки</option>
             <option value="dark">Тёмная</option>
+            <option value="parch">Пергамент</option>
+            <option value="sky">Небо</option>
+            <option value="navy">Индиго</option>
+            <option value="coffee">Кофе</option>
+            <option value="black">Чёрная (батарея)</option>
+            <option value="hic">Контраст</option>
           </select>
           <div class="size-pick-list" id="pick-theme">
             <button type="button" class="size-pick-item" data-v="light" style="background:#F6F4EE;color:#0F5E4E">Светлая</button>
             <button type="button" class="size-pick-item" data-v="dusk" style="background:#26302D;color:#5FCBA8">Сумерки</button>
             <button type="button" class="size-pick-item" data-v="dark" style="background:#0E1513;color:#3FB592">Тёмная</button>
+            <button type="button" class="size-pick-item" data-v="parch" style="background:#F2EADB;color:#7A4A1E">Пергамент</button>
+            <button type="button" class="size-pick-item" data-v="sky" style="background:#EFF3F8;color:#1C55A0">Небо</button>
+            <button type="button" class="size-pick-item" data-v="navy" style="background:#111A2E;color:#E3B95F">Индиго</button>
+            <button type="button" class="size-pick-item" data-v="coffee" style="background:#1D1813;color:#D9A35C">Кофе</button>
+            <button type="button" class="size-pick-item" data-v="black" style="background:#000000;color:#E0A84F">Чёрная</button>
+            <button type="button" class="size-pick-item" data-v="hic" style="background:#000000;color:#FFD400">Контраст</button>
           </div>
-          <div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-top:0.35rem">Светлая — для дня, «Сумерки» — мягкая середина, тёмная — для вечера и ночи.</div>
+          <div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-top:0.35rem" data-ru="Светлые — для дня, тёмные — для вечера и ночи. «Чёрная» бережёт батарею, «Контраст» — для слабого зрения." data-kk="Ашық — күндізге, қараңғы — кеш пен түнге. «Қара» батареяны үнемдейді, «Контраст» — әлсіз көзге.">Светлые — для дня, тёмные — для вечера и ночи. «Чёрная» бережёт батарею, «Контраст» — для слабого зрения.</div>
         </div>
         <div class="setting-row">
           <span>Авто «Тёмная» (22:00–6:00)</span>
