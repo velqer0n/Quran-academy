@@ -2820,6 +2820,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       // 7.55: онлайн-часть убрана — старые ссылки на её разделы ведут во «Ещё»
       if (ONLINE_REMOVED_VIEWS[name]) name = 'more';
       window._qaView = name;
+      try { var _pf = document.getElementById('pl-follow'); if (_pf && name !== 'reader') _pf.hidden = true; } catch (e) {}
       try { var _rm = document.getElementById('rd-mini'); if (_rm && name !== 'reader') _rm.hidden = true; } catch (e) {}
       try { if (name === 'reader') setReciterCtx('surahs'); } catch (e) {}
       try { twWordTip(null); } catch (e) {}
@@ -4740,6 +4741,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       } catch (e) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e2) {} }
     }
     function plFollow(el) {
+      try { var _vr = document.getElementById('view-reader'); if (!_vr || !_vr.classList.contains('active')) { var _p0 = document.getElementById('pl-follow'); if (_p0) _p0.hidden = true; return; } } catch (e) {} // 7.90: только в читалке
       var prev = window._plPrevEl, follow = !prev || !document.body.contains(prev) || _inView(prev) || _inView(el);
       window._plPrevEl = el;
       var pill = document.getElementById('pl-follow');
@@ -6983,13 +6985,24 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       var row = function(r) {
         var on = r.id === cur, isFav = fav.indexOf(r.id) >= 0;
         return '<div class="prc-row' + (on ? ' on' : '') + '"><button type="button" class="prc-pick" data-prc-pick="' + r.id + '"><b>' + (on ? '✓ ' : '') + r.name + '</b><small>' + r.tags.join(' · ') + '</small></button>' +
-          (r.whole ? '' : '<button type="button" class="plq-b" data-prc-prev="' + r.id + '" title="' + (kk ? 'Үлгі' : 'Образец') + '">▶</button>') +
+          '<button type="button" class="plq-b" data-prc-prev="' + r.id + '" title="' + (kk ? 'Үлгі' : 'Образец') + '">▶</button>' +
           '<button type="button" class="plq-b prc-fav' + (isFav ? ' on' : '') + '" data-prc-fav="' + r.id + '" title="' + (kk ? 'Таңдаулы' : 'В любимые') + '">' + (isFav ? '★' : '☆') + '</button></div>';
       };
       var find = function(id) { return all.filter(function(r) { return r.id === id; })[0]; };
-      var list = q ? all.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : all;
-      var h = '<input type="search" id="prc-q" autocomplete="off" placeholder="' + (kk ? 'Қариді іздеу…' : 'Найти чтеца…') + '" value="' + q.replace(/"/g, '') + '">';
-      if (!q) {
+      // 7.90: фильтры — страна, стиль, формат; сортировка
+      var F = plRecFilt(), any = F.c || F.s || F.f || F.o;
+      var meta = function (r) { return plRecMeta(r.id); };
+      var list = (q ? all.filter(function(r) { return r.name.toLowerCase().indexOf(q) >= 0; }) : all).filter(function (r) { var m = meta(r); return (!F.c || m.c === F.c) && (!F.s || m.s === F.s) && (!F.f || (F.f === 'whole' ? true : !r.whole) && (F.f !== 'whole' || r.whole || /целиком|толық/.test(r.tags.join(' ')))); });
+      if (F.o === 'az') list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, kk ? 'kk' : 'ru'); });
+      var chipRow = function (key, opts) { return '<div class="prc-frow">' + opts.map(function (o) { return '<button type="button" class="rd-pc' + ((F[key] || '') === o[0] ? ' on' : '') + '" data-prc-f="' + key + ':' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      var cs = {}; all.forEach(function (r) { var c = meta(r).c; if (c) cs[c] = 1; });
+      var h = '<input type="search" id="prc-q" autocomplete="off" placeholder="' + (kk ? 'Қариді іздеу…' : 'Найти чтеца…') + '" value="' + q.replace(/"/g, '') + '">' +
+        '<details class="prc-filt"' + (any ? ' open' : '') + '><summary>⚙ ' + (kk ? 'Сүзгілер' : 'Фильтры') + (any ? ' · ' + (kk ? 'қосулы' : 'включены') : '') + '</summary>' +
+        '<div class="prc-fl">' + (kk ? 'Елі' : 'Страна') + '</div>' + chipRow('c', [['', kk ? 'Барлығы' : 'Все']].concat(Object.keys(PRC_COUNTRY).filter(function (k) { return cs[k]; }).map(function (k) { return [k, PRC_COUNTRY[k][kk ? 1 : 0]]; }))) +
+        '<div class="prc-fl">' + (kk ? 'Стилі' : 'Стиль') + '</div>' + chipRow('s', [['', kk ? 'Барлығы' : 'Все'], ['m', kk ? 'Мураттал' : 'Мураттал'], ['j', kk ? 'Мужәууад' : 'Муджаввад'], ['t', kk ? 'Оқу үшін' : 'Учебный']]) +
+        '<div class="prc-fl">' + (kk ? 'Пішімі' : 'Формат') + '</div>' + chipRow('f', [['', kk ? 'Барлығы' : 'Все'], ['ayah', kk ? 'Аятпен' : 'По аятам'], ['whole', kk ? 'Толық сүре' : 'Целиком']]) +
+        '<div class="prc-fl">' + (kk ? 'Реті' : 'Порядок') + '</div>' + chipRow('o', [['', kk ? 'Әдеттегі' : 'Обычный'], ['az', 'А–Я']]) + '</details>';
+      if (!q && !any) {
         var fr = fav.map(find).filter(Boolean), rr = rec.filter(function(id) { return fav.indexOf(id) < 0; }).map(find).filter(Boolean).slice(0, 4);
         if (fr.length) h += '<div class="pl-lbl2">⭐ ' + (kk ? 'Таңдаулылар' : 'Любимые') + '</div>' + fr.map(row).join('');
         if (rr.length) h += '<div class="pl-lbl2">🕘 ' + (kk ? 'Жақында' : 'Недавние') + '</div>' + rr.map(row).join('');
@@ -6999,10 +7012,21 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         '<div class="rd-note">' + (kk ? '«По аятам» — әр аят бөлек, аяттан аятқа өтуге болады. «Толық» — бүкіл сүре бір файлмен, кесусіз. ☆ — таңдаулыларға.' : '«По аятам» — каждый аят отдельно, можно переходить по аятам. «Целиком» — вся сура одним файлом, без нарезки. ☆ — в любимые.') + '</div>';
       return h;
     }
+    // 7.90: страна и стиль чтеца (страна — только где уверены; остальные — «Другие»)
+    var PRC_COUNTRY = { sa: ['Саудовская Аравия', 'Сауд Арабиясы'], eg: ['Египет', 'Мысыр'], kw: ['Кувейт', 'Кувейт'], ae: ['ОАЭ', 'БАӘ'], sy: ['Сирия', 'Сирия'], uz: ['Узбекистан', 'Өзбекстан'] };
+    var PRC_C = { alafasy: 'kw', dosari: 'sa', shaatree: 'sa', shatri: 'sa', qatami: 'sa', hanirifai: 'sa', rifai: 'sa', alijaber: 'sa', aymansuwaid: 'sy', shuraim: 'sa', sudais: 'sa', budair: 'sa', muaiqly: 'sa', faresabbad: 'sa', fares: 'sa', husary: 'eg', husarymuallim: 'eg', minshawi: 'eg', abdulsamad: 'eg', minshawimujawwad: 'eg', minshawimuj: 'eg', abdulbasitmujawwad: 'eg', abdulbasit: 'eg', abdulbasitmuj: 'eg', abkar: 'sa', luhaidan: 'sa', sahl: 'sa', ghamdi: 'sa', ajmi: 'sa', tunaiji: 'ae', balilah: 'sa', masarawi: 'eg', alijon: 'uz', kalbani: 'sa', kamel: 'sa', badrturki: 'sa' };
+    function plRecMeta(id) {
+      var k = String(id).replace(/^whole:/, '').replace(/^w-/, '').replace(/^ar\./, '');
+      var st = /muallim/.test(k) ? 't' : /muj/.test(k) ? 'j' : 'm';
+      return { c: PRC_C[k] || '', s: st };
+    }
+    function plRecFilt() { try { return JSON.parse(localStorage.getItem('quran_rec_filt_v1') || '{}') || {}; } catch (e) { return {}; } }
     function plRecOpen() {
       var kk = isKk();
       plPop('🎙 ' + (kk ? 'Қари' : 'Чтец'), '<div id="prc-body">' + plRecSheetHtml('') + '</div>', function(ov, close) {
         ov.addEventListener('click', function(e) {
+          var fb = e.target.closest ? e.target.closest('[data-prc-f]') : null;
+          if (fb) { var kv = fb.getAttribute('data-prc-f').split(':'), F = plRecFilt(); F[kv[0]] = kv[1] || ''; try { localStorage.setItem('quran_rec_filt_v1', JSON.stringify(F)); } catch (er) {} var bd0 = ov.querySelector('#prc-body'); if (bd0) bd0.innerHTML = plRecSheetHtml((document.getElementById('prc-q') || {}).value || ''); return; }
           var t = e.target.closest ? e.target.closest('[data-prc-pick],[data-prc-prev],[data-prc-fav]') : null; if (!t) return;
           if (t.hasAttribute('data-prc-pick')) {
             var id = t.getAttribute('data-prc-pick'), rec = plRecLs('quran_rec_recent_v1').filter(function(x) { return x !== id; }); rec.unshift(id); plRecLsSet('quran_rec_recent_v1', rec.slice(0, 6));
@@ -8836,7 +8860,10 @@ document.getElementById('audio-stop').addEventListener('click', () => {
     function previewReciter(id, btn) {
       try {
         if (_reciterPreviewAudio) { _reciterPreviewAudio.pause(); if (_reciterPreviewAudio._btn === btn) { _reciterPreviewAudio = null; if (btn) btn.textContent = '▶'; return; } if (_reciterPreviewAudio._btn) _reciterPreviewAudio._btn.textContent = '▶'; }
-        const au = new Audio(ayahAudioUrl(1, 2, id));
+        // 7.90: у чтецов «только целиком» образец — начало аль-Фатихи из целой суры (первые 15 с)
+        var _wh = String(id).indexOf('whole:') === 0 ? wholeById(String(id).slice(6)) : null;
+        const au = new Audio(_wh && _wh.base ? _wh.base + '001.mp3' : ayahAudioUrl(1, 2, id));
+        if (_wh) setTimeout(function () { if (_reciterPreviewAudio === au) { try { au.pause(); } catch (e9) {} if (btn) btn.textContent = '▶'; _reciterPreviewAudio = null; } }, 15000);
         au._btn = btn; _reciterPreviewAudio = au;
         if (btn) btn.textContent = '⏹';
         au.onended = au.onerror = function() { if (btn) btn.textContent = '▶'; if (_reciterPreviewAudio === au) _reciterPreviewAudio = null; };
@@ -14066,10 +14093,7 @@ function speakLetter(ch, name, ttsOnly) {
       var S = c2St(), next = c2NextLesson(), kk = isKk();
       var curL = S.cur && c2Lesson(S.cur.id);
       var h = '';
-      if (!S.started && !Object.keys(S.done).length) {
-        h += '<div class="card c2-hello"><b>' + c2T('С чего начнём?', 'Неден бастаймыз?') + '</b><p>' + c2T('Курс ведёт от первой буквы до чтения сур — короткими уроками по 3–5 минут. Если уже читаете — любой урок можно открыть сразу: нажмите на него на карте.', 'Курс алғашқы әріптен сүрелерді оқуға дейін 3–5 минуттық қысқа сабақтармен апарады. Оқи алсаңыз — кез келген сабақты бірден ашуға болады: картада соны басыңыз.') + '</p>' +
-          '<div class="c2-hrow"><button type="button" class="btn btn-primary" data-c2="go" data-id="c1_orient">🌱 ' + c2T('С нуля', 'Нөлден') + '</button><button type="button" class="btn" data-c2="known">📖 ' + c2T('Уже немного читаю', 'Сәл оқимын') + '</button></div></div>';
-      }
+      // 7.90: без вопроса «с нуля / уже читаю» — сразу следующий урок; любой урок можно открыть на карте
       // 7.81: прогресс понятными числами
       var kd = c2KnownDone(), nDone = Object.keys(S.done).filter(function (id) { return !!c2Lesson(id); }).length;
       if (nDone) {
@@ -16052,12 +16076,20 @@ function renderMistakes() {
         s += '<path d="M' + _mf(60 - MOUTH_FRONT[st][0] - 4) + ',56 Q' + _mf(60 - MOUTH_FRONT[st][0] - 5) + ',62 ' + _mf(60 - MOUTH_FRONT[st][0] - 3) + ',68 M' + _mf(60 + MOUTH_FRONT[st][0] + 4) + ',56 Q' + _mf(60 + MOUTH_FRONT[st][0] + 5) + ',62 ' + _mf(60 + MOUTH_FRONT[st][0] + 3) + ',68" stroke="#d29a7c" stroke-width="0.45" fill="none" opacity="0.55"/>';
         // полость рта, зубы и язык — видно только в раскрытии губ
         s += '<path d="' + now.o + '" fill="url(#' + uid + 'd)">' + A('d', vals('o'), kt) + AV('o') + '</path>';
-        const tw = function (x, y, w, h, up) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.3" fill="url(#' + uid + 'w)" stroke="#a7b3c4" stroke-width="0.3"/>'; };
+        // 7.90: верхние зубы неподвижны (они на черепе), нижние ходят вместе с челюстью и нижней губой; зубы проще и аккуратнее
+        const tw = function (x, y, w, h, r) { return '<path d="M' + x + ',' + y + ' h' + w + ' v' + (h - r) + ' q0,' + r + ' -' + r + ',' + r + ' h-' + (w - 2 * r) + ' q-' + r + ',0 -' + r + ',-' + r + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>'; };
+        const twL = function (x, y, w, h, r) { return '<path d="M' + x + ',' + (y + h) + ' h' + w + ' v-' + (h - r) + ' q0,-' + r + ' -' + r + ',-' + r + ' h-' + (w - 2 * r) + ' q-' + r + ',0 -' + r + ',' + r + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>'; };
+        const jawOf = function (k) { var v = MOUTH_FRONT[k] || MOUTH_FRONT.open; return k === 'lab' ? -0.8 : _mf((v[2] - 6) * 0.8); };
+        const jS = jawOf(st), jW = jawOf('wide'), jE = stop ? 0 : jS;
+        const JT = function () { if (!animate) return ''; var jv = stop ? [0, jS, jS, 0, 0] : [0, jS, jS]; return '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + D + 's" values="' + jv.map(function (y) { return '0 ' + y; }).join(';') + '" keyTimes="' + kt.join(';') + '" calcMode="spline" keySplines="' + new Array(jv.length - 1).fill('.4 0 .2 1').join(';') + '" data-d="0"/>' +
+          (vOn ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jE + ';0 ' + jW + ';0 ' + jW + ';0 ' + jE + '" keyTimes="0;0.22;0.82;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1" additive="replace" data-d="' + _mf(D) + '"/>' : ''); };
         s += '<g clip-path="url(#' + uid + 'o)">' +
-             '<path d="M40,52 Q60,49 80,52 L80,56 Q60,53.5 40,56 Z" fill="#e7969f"/>' +
-             tw(45.5, 53.5, 4.6, 7.4) + tw(50.4, 53.8, 4.6, 7.8) + tw(55.3, 54, 4.6, 8.2) + tw(60.1, 54, 4.6, 8.2) + tw(65, 53.8, 4.6, 7.8) + tw(69.9, 53.5, 4.6, 7.4) +
-             tw(48, 63.6, 4.6, 6.4) + tw(52.8, 63.4, 4.6, 6.8) + tw(57.6, 63.2, 4.8, 7) + tw(62.4, 63.4, 4.6, 6.8) + tw(67.2, 63.6, 4.6, 6.4) +
-             (st === 'wide' ? '<ellipse cx="60" cy="78" rx="15" ry="6" fill="#ef97a6"/>' : '') +
+             '<path d="M40,52 Q60,49 80,52 L80,55.4 Q60,53 40,55.4 Z" fill="#e8a0a8"/>' +
+             tw(46.4, 53.6, 4.2, 6.4, 1.4) + tw(50.9, 53.8, 4.4, 7.2, 1.5) + tw(55.6, 54, 4.6, 8.2, 1.7) + tw(60.2, 54, 4.6, 8.2, 1.7) + tw(65, 53.8, 4.4, 7.2, 1.5) + tw(69.6, 53.6, 4.2, 6.4, 1.4) +
+             '<g transform="translate(0,' + jS + ')">' + JT() +
+             twL(49.4, 64.2, 4.2, 5.6, 1.3) + twL(53.8, 63.8, 4.2, 6, 1.3) + twL(58, 63.6, 4.2, 6.2, 1.3) + twL(62.2, 63.8, 4.2, 6, 1.3) + twL(66.4, 64.2, 4.2, 5.6, 1.3) +
+             '<path d="M42,70 Q60,72.6 78,70 L78,74 Q60,76.4 42,74 Z" fill="#e8a0a8"/>' +
+             (st === 'wide' ? '<ellipse cx="60" cy="78" rx="15" ry="6" fill="#ef97a6"/>' : '') + '</g>' +
              (st === 'interd' ? '<path d="M50.5,62.5 Q60,58.6 69.5,62.5 Q60,65.6 50.5,62.5 Z" fill="' + MOUTH_CAT_COLOR.tongue + '" stroke="#c2566c" stroke-width="0.4"/>' : '') +
              '</g>';
         const lipOn = g.cat === 'lips';
@@ -16967,11 +16999,8 @@ function renderMistakes() {
     // build 6.66: схема один раз проигрывается сама, когда появляется на экране (без звука)
     if (typeof MutationObserver !== 'undefined' && document.body) {
       new MutationObserver(function () {
-        const list = document.querySelectorAll('svg.mouth-anim[data-auto="1"]');
-        list.forEach(function (sv) {
-          sv.removeAttribute('data-auto');
-          setTimeout(function () { if (sv.isConnected && sv.getBoundingClientRect().width > 0) mouthPlayAll(sv); }, 450);
-        });
+        // 7.90: сама схема больше не проигрывается без звука — движение только по ▶ вместе со звуком
+        document.querySelectorAll('svg.mouth-anim[data-auto="1"]').forEach(function (sv) { sv.removeAttribute('data-auto'); });
       }).observe(document.body, { childList: true, subtree: true });
     }
     document.addEventListener('click', function (e) {
@@ -17069,7 +17098,8 @@ function renderMistakes() {
         if (au0 && au0.readyState < 3) {
           let started = false; const go = function () { if (started) return; started = true; runPlay(); };
           try { au0.addEventListener('canplaythrough', go, { once: true }); au0.load(); } catch (e5) {}
-          setTimeout(go, 700);
+          try { pb.classList.add('mouth-loading'); setTimeout(function () { pb.classList.remove('mouth-loading'); }, 2500); } catch (e6) {}
+          setTimeout(go, 2500); // 7.90: при первом заходе запись ещё грузится — ждём её (до 2,5 с), чтобы движение не шло без звука
         } else runPlay();
         return;
       }
@@ -19759,7 +19789,7 @@ function renderMistakes() {
     }
     function qzHubRefresh() {
       var grp = document.getElementById('games-group-switch'); if (!grp) return;
-      ['qz-hub', 'qz-ladder', 'qz-c2'].forEach(function(id) { var x = document.getElementById(id); if (x) x.remove(); });
+      ['qz-hub', 'qz-ladder', 'qz-c2', 'qz-lmap'].forEach(function(id) { var x = document.getElementById(id); if (x) x.remove(); });
       document.querySelectorAll('#view-games .qz-mix').forEach(function(x) { x.remove(); });
       var tmp = document.createElement('div'); tmp.innerHTML = qzHubHtml();
       while (tmp.firstChild) grp.parentNode.insertBefore(tmp.firstChild, grp);
@@ -22362,6 +22392,8 @@ function renderMistakes() {
       } catch (e) {}
     });
     audioEl.addEventListener('pause', function () { _qsPlay.wall = 0; });
+    // 7.90: длительность и позиция — телефону сразу при старте (для полоски перемотки в уведомлении)
+    ['loadedmetadata', 'playing', 'seeked', 'ratechange'].forEach(function (ev) { audioEl.addEventListener(ev, function () { try { var d = audioEl.duration; if (d > 0 && isFinite(d) && navigator.mediaSession && navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: d, playbackRate: audioEl.playbackRate || 1, position: Math.min(d, audioEl.currentTime || 0) }); } catch (e) {} }); });
     // отметка прочитанного: в khatm (как «вручную») и в свою историю по дням
     function qsMark(n, list) {
       if (!list.length) return;
@@ -22577,7 +22609,7 @@ function renderMistakes() {
       var cards = [];
       cards.push(['🎞', T('Ваши итоги', 'Қорытындыңыз'), '<div class="qr-big">' + c2EscQ(title) + '</div><div class="qr-sub">' + T('Листайте →', 'Сырғытыңыз →') + '</div>']);
       cards.push(['⏳', T('Время с Кораном', 'Құранмен уақыт'), '<div class="qr-big">' + qsFmtHM(sm.w, kk) + '</div><div class="qr-sub">🎧 ' + qsFmtHM(sm.l, kk, true) + ' · 📖 ' + qsFmtHM(sm.r, kk) + '</div>']);
-      cards.push(['📅', T('Дни с Кораном', 'Құранмен күндер'), '<div class="qr-big">' + sm.days + '</div><div class="qr-sub">' + T('из ', 'ішінен ') + dates.length + T(' дней', ' күн') + '</div>']);
+      cards.push(['📅', T('Дни с Кораном', 'Құранмен күндер'), '<div class="qr-big">' + sm.days + '</div><div class="qr-sub">' + T('из ', 'ішінен ') + dates.length + T(' дней', ' күн') + (q.since && dates[0] && q.since > dates[0] ? '<br><small>' + T('учёт ведётся с ', 'есеп жүргізіледі: ') + new Date(q.since + 'T12:00:00').toLocaleDateString(kk ? 'kk' : 'ru') + '</small>' : '') + '</div>']);
       var hrs = [], i; for (i = 0; i < 24; i++) hrs.push(0); var mk = {}; dates.forEach(function (d) { mk[d.slice(0, 7)] = 1; }); Object.keys(mk).forEach(function (k) { (q.hm[k] || []).forEach(function (v, j) { hrs[j] += v; }); });
       var mx = Math.max.apply(null, hrs); if (mx >= 60) { var b = hrs.indexOf(mx); cards.push(['🕰', T('Ваше время', 'Сіздің уақытыңыз'), '<div class="qr-big">' + ('0' + b).slice(-2) + ':00</div><div class="qr-sub">' + T('чаще всего вы с Кораном в этот час', 'Құранмен көбінесе осы сағатта боласыз') + '</div>']); }
       var top = qsTopSuras(1)[0]; if (top) { var rc = Object.keys(top.x.rc || {}).sort(function (a, c) { return top.x.rc[c] - top.x.rc[a]; })[0]; cards.push(['📚', T('Сура периода', 'Кезең сүресі'), '<div class="qr-big">' + c2EscQ(plqNm(top.s)) + '</div><div class="qr-sub">' + qsFmtHM(top.t, kk) + (top.x.st ? ' · ' + top.x.st + T(' раз', ' рет') : '') + (rc ? '<br>🎙 ' + c2EscQ(rc) : '') + '</div>']); }
