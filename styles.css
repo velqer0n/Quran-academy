@@ -6373,3 +6373,21 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .dz-blind{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 .dz-blind b{font-size:2.6rem;font-weight:800;color:rgba(255,255,255,0.28);font-variant-numeric:tabular-nums}
 .dz-blind span{font-size:0.78rem;color:rgba(255,255,255,0.22);text-align:center;padding:0 2rem;max-width:22rem}
+/* 7.98 размер анимации намаза — по касанию */
+#salah-anim.hs-compact .hs-drag{cursor:pointer;touch-action:manipulation;gap:0.5rem;height:24px}
+#salah-anim.hs-compact .hs-drag em{font-style:normal;font-size:0.72rem;color:var(--text-muted)}
+/* 7.98 обведение буквы в курсе */
+.c2-trace{display:flex;justify-content:center;margin:0.6rem 0}
+.c2-tcv{width:min(78vw,320px);height:min(78vw,320px);background:var(--bg-card);border:1px dashed var(--border);border-radius:18px;touch-action:none}
+/* 7.98 курс: слова Корана, цель «аль-Фатиха», карточка главы */
+.c2-qcard{text-align:center}
+.c2-qcard b{font-size:1.7rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+.c2-qadd{font-size:0.85rem;font-weight:600;color:var(--accent);margin-top:0.15rem}
+.c2-qsmall{font-size:0.72rem;margin-top:0.3rem}
+.c2-fath{display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.88rem}
+.c2-fath b{color:var(--accent)}
+.c2-fatbar{height:8px;border-radius:8px;background:var(--bg-hover);overflow:hidden;margin:0.45rem 0 0.2rem}
+.c2-fatbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold,#B8913F))}
+.c2-fat .btn{margin-top:0.45rem;width:100%}
+.c2-chshare{width:100%;margin:0.4rem 0}
+#salah-anim.hs-compact #salah-3d{min-height:140px} /* 7.98: «маленький» размер анимации реально меньше */
