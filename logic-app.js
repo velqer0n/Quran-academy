@@ -13202,7 +13202,6 @@ function speakLetter(ch, name, ttsOnly) {
       ['balloon', '🎈', 'Шарики', 'Шарлар', 'услышь букву — лопни шарик', 'әріпті есті — шарды жар'],
       ['match', '🔗', 'Соедини пары', 'Жұптарды қос', 'буква — название, слог — чтение', 'әріп — атауы, буын — оқылуы'],
       ['catch', '🪂', 'Поймай букву', 'Әріпті ұста', 'ловить только нужную', 'тек керегін ұстау'],
-      ['lines', '📜', 'Строки чтения', 'Оқу жолдары', 'как в Каиде', 'Қайдадағыдай'],
       ['scatter', '🧩', 'Слово рассыпалось', 'Сөз шашылды', 'собери слово, выбери форму буквы', 'сөзді жина, әріп пішінін таңда'],
       ['fix', '🛠', 'Почини слово', 'Сөзді түзет', 'найди неверную огласовку', 'қате қозғалысты тап'],
       ['qwords', '📗', 'Частые слова Корана', 'Құранның жиі сөздері', 'слово → значение', 'сөз → мағына'],
@@ -13454,10 +13453,15 @@ function speakLetter(ch, name, ttsOnly) {
     function c2PCardHtml(g) {
       var d = c2PG(g), kk = isKk(), S = c2St(), rec = c2PRec(g), cur = (S.glvl && S.glvl[g]) || rec, title = (typeof qzGameName === 'function' && qzGameName(g)) || g;
       var names = [['Лёгкий', 'Жеңіл'], ['Средний', 'Орташа'], ['Сложный', 'Қиын']];
+      // 7.100: уровень без заданий (мало пройденного) — серый, с подписью, а не сообщение после нажатия
+      var avail = d.lv.map(function (x, i) { if (g === 'write' || g === 'ayah') return true; try { return c2PSteps(g, i + 1).length >= 3; } catch (e) { return true; } });
+      if (!avail[(cur || 1) - 1]) { var fa = avail.indexOf(true); cur = fa >= 0 ? fa + 1 : cur; }
+      var noneAv = avail.indexOf(true) < 0;
       return '<div class="qz-start c2-pcard"><div class="qz-start-title">' + c2Esc(title) + '</div><div class="qz-start-desc">💡 ' + c2Esc(c2T(d.how[0], d.how[1])) + '</div>' +
-        '<div class="c2-plv">' + d.lv.map(function (x, i) { var n = i + 1; return '<button type="button" class="c2-plvb' + (n === cur ? ' on' : '') + '" data-c2-plv="' + n + '"><b>' + c2T(names[i][0], names[i][1]) + (n === rec ? ' <span>' + c2T('по курсу', 'курс бойынша') + '</span>' : '') + '</b><small>' + c2Esc(c2T(x[0], x[1])) + '</small></button>'; }).join('') + '</div>' +
+        (noneAv ? '<div class="c2-plock">🔒 ' + c2T('Пока мало пройденного для этой игры — пройдите ещё уроки курса.', 'Бұл ойынға өтілгені әзірге аз — курстың тағы сабақтарын өтіңіз.') + '</div>' : '') +
+        '<div class="c2-plv">' + d.lv.map(function (x, i) { var n = i + 1; if (!avail[i]) return '<button type="button" class="c2-plvb c2-plvoff" disabled title="' + c2T('Пока мало пройденного', 'Өтілгені әзірге аз') + '"><b>🔒 ' + c2T(names[i][0], names[i][1]) + '</b><small>' + c2T('позже, по курсу', 'кейін, курс бойынша') + '</small></button>'; return '<button type="button" class="c2-plvb' + (n === cur ? ' on' : '') + '" data-c2-plv="' + n + '"><b>' + c2T(names[i][0], names[i][1]) + (n === rec ? ' <span>' + c2T('по курсу', 'курс бойынша') + '</span>' : '') + '</b><small>' + c2Esc(c2T(x[0], x[1])) + '</small></button>'; }).join('') + '</div>' +
         '<div class="qz-start-note">' + c2T('Без спешки: нет таймера и рекордов. В каждом задании есть «💡 Подсказка».', 'Асықпаңыз: таймер мен рекорд жоқ. Әр тапсырмада «💡 Көмек» бар.') + '</div>' +
-        '<button type="button" class="btn btn-primary qz-start-btn" data-c2-pgo="' + c2Esc(g) + '">▶ ' + c2T('Начать', 'Бастау') + '</button></div>';
+        '<button type="button" class="btn btn-primary qz-start-btn" data-c2-pgo="' + c2Esc(g) + '"' + (noneAv ? ' disabled' : '') + '>▶ ' + c2T('Начать', 'Бастау') + '</button></div>';
     }
     window.c2PHas = function (g) { return !!c2PG(g); };
     window.c2FormGlyph = c2FormGlyph;
@@ -16312,7 +16316,7 @@ function renderMistakes() {
       'ت': ['как «т», кончик языка у верхних зубов', '«т», тіл ұшы үстіңгі тіс тұсында'],
       'ث': ['как английское th в «think» — глухой, язык между зубами', 'ағылшынның «think» сөзіндегі th — үнсіз, тіл тіс арасында'],
       'ج': ['как «дж» в слове «джинсы»', '«джинсы» сөзіндегі «дж»'],
-      'ح': ['сильный выдох из середины горла, как будто греете руки дыханием, но глубже', 'тамақтың ортасынан күшті демалу, қолды демімен жылытқандай, бірақ тереңірек'],
+      'ح': ['из середины горла, горло слегка сжато — выдох резкий и напряжённый, сильнее и «суше», чем мягкое h (ه)', 'тамақтың ортасынан, тамақ сәл қысылып — дем күшті әрі кернеулі, жұмсақ һ (ه)-дан қаттырақ'],
       'خ': ['как русское «х» в «хор», чуть глубже', 'қазақтың «х»-сы («хат»), сәл тереңірек'],
       'د': ['как русское «д»', 'қазақтың «д»-сы'],
       'ذ': ['как английское th в «this» — звонкий, язык между зубами', 'ағылшынның «this» сөзіндегі th — үнді, тіл тіс арасында'],
@@ -17614,7 +17618,7 @@ function renderMistakes() {
       }
       var alphaWrap = document.getElementById('learn-alphabet') || grid.parentNode;
       grid.innerHTML = ARABIC_LETTERS.map((l, i) =>
-        '<div class="letter-card" data-i="'+i+'" data-ref-key="L:'+l.ch+'"><div class="char" dir="rtl">'+l.ch+'</div><div class="name">'+(kkA ? (l.nameKk||l.name) : l.name)+'</div><div style="font-size:0.75rem;color:var(--text-muted)">'+(letterTr(l)||'')+'</div></div>'
+        '<div class="letter-card" data-i="'+i+'" data-ref-key="L:'+l.ch+'"><div class="char" dir="rtl">'+l.ch+'</div><div class="name">'+(kkA ? (l.nameKk||l.name) : (typeof c2LName === 'function' ? c2LName(l.ch) : l.name))+'</div><div style="font-size:0.75rem;color:var(--text-muted)">'+(function () { /* 7.100: в списке — простое чтение с фатхой, как в курсе; научные значки — в карточке буквы */ try { if (l.ch === 'ا') return kkA ? 'дыбыссыз' : 'без звука'; var sy = c2Syl(l.ch, C2_FATHA); /* одинаковое чтение у разных букв (ح خ ه, س ص…) не показываем — различие в названии и в карточке буквы */ var dup = 'بتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').filter(function (c) { return c !== l.ch && c2Syl(c, C2_FATHA) === sy; }).length; return dup ? '' : sy; } catch (e) { return letterTr(l) || ''; } })()+'</div></div>'
       ).join('');
       try { var _sp = document.getElementById('letter-special'); if (!_sp) { _sp = document.createElement('div'); _sp.id = 'letter-special'; grid.parentNode.insertBefore(_sp, grid.nextSibling); } _sp.innerHTML = letterSpecialHtml(kkA); } catch (e) {}
       grid.querySelectorAll('.letter-card').forEach(card => {
@@ -19855,13 +19859,11 @@ function renderMistakes() {
         ['write', '✍️', 'Напиши букву', 'Әріпті жаз', 'пальцем по экрану', 'саусақпен'],
         ['listenwrite', '🎧', 'Послушай и напиши', 'Тыңдап жаз', 'звук → буква', 'дыбыс → әріп'],
         ['pairs', '🃏', 'Пары', 'Жұптар', 'буква ↔ название, на память', 'әріп ↔ атауы, есте сақтау'],
-        ['quick', '⚡', 'Быстрый слух', 'Жылдам есту', 'минута, без рекордов', 'бір минут, рекордсыз'] ] },
-      { id: 'inword', ru: 'Буква в слове', kk: 'Сөздегі әріп', score: 'inword', items: [
-        ['inword', '🔍', 'Найди в слове', 'Сөзден тап', 'и посмотри её форму', 'және пішінін көр'] ] },
+        ['quick', '⚡', 'Быстрый слух', 'Жылдам есту', 'минута, без рекордов', 'бір минут, рекордсыз'],
+        ['inword', '🔍', 'Найди в слове', 'Сөзден тап', 'и посмотри её форму', 'және пішінін көр'] ] }, // 7.100: ступень из одной игры влита в «Буквы»
       { id: 'syl', ru: 'Слоги', kk: 'Буындар', score: 'blend', items: [
         ['blend', '🧩', 'Слог из букв', 'Әріптерден буын', 'буква + огласовка', 'әріп + харакат'],
         ['fillgap', '◌', 'Вставь огласовку', 'Харакат қой', 'какой знак пропущен', 'қай белгі жоқ'],
-        ['construct', '🧱', 'Собери слог', 'Буын құра', 'по звучанию', 'дыбысына қарап'],
         ['sr-syl', '📖', 'Прочитай слоги', 'Буындарды оқы', 'сам → проверь по образцу', 'өзің → үлгімен тексер'],
         ['qaida', '📜', 'Строки для чтения', 'Оқу жолдары', 'как в Каиде', 'Қайдадағыдай'] ] },
       { id: 'words', ru: 'Слова', kk: 'Сөздер', score: null, items: [
@@ -19877,13 +19879,14 @@ function renderMistakes() {
     const QZ_HUB_EXTRA = [
       { id: 'tajweed', ru: 'Таджвид', kk: 'Тәжуид', items: [
         ['rules', '📘', 'Назови правило', 'Ережені ата', 'описание → название', 'сипаттама → атауы'],
-        ['findrule', '🎨', 'Найди правило в аяте', 'Аяттан ережені тап', 'в настоящем аяте', 'нақты аятта'] ] },
-      { id: 'srs', ru: 'Повторение', kk: 'Қайталау', items: [
-        ['srs', '🗂', 'Карточки', 'Карточкалар', 'интервальное повторение', 'аралықпен қайталау'] ] }
-    ];
+        ['findrule', '🎨', 'Найди правило в аяте', 'Аяттан ережені тап', 'в настоящем аяте', 'нақты аятта'] ] }
+    ]; // 7.100: «Карточки» — кнопкой в ряду повторения сверху (одно место для повторения)
+    var QZ_SRS_ITEM = ['srs', '🗂', 'Карточки', 'Карточкалар', 'интервальное повторение', 'аралықпен қайталау'];
     function qzGameName(g) {
       var kk = isKk(), all = QZ_HUB.concat(QZ_HUB_EXTRA), r = null;
       all.forEach(function(s) { s.items.forEach(function(it) { if (it[0] === g) r = kk ? it[3] : it[2]; }); });
+      if (!r && g === 'srs') r = kk ? QZ_SRS_ITEM[3] : QZ_SRS_ITEM[2];
+      if (!r && g === 'construct') r = kk ? 'Буын құра' : 'Собери слог';
       return r;
     }
     function qzHubHtml() {
@@ -19901,6 +19904,7 @@ function renderMistakes() {
       var nMist = qzMistakesCount();
       return (typeof window.c2PracticeHtml === 'function' ? '<div class="qz-c2" id="qz-c2">' + window.c2PracticeHtml() + '</div>' : '') + '<div class="qz-mix"><button type="button" class="btn btn-primary qz-daily" data-qz-daily="1">🔁 ' + (kk ? 'Күн қайталауы' : 'Повторение дня') + '<small>' + (kk ? 'курс пен ойындардан: қайталау + жаңа' : 'из курса и игр: повтор + новое') + '</small><span hidden>' + (kk ? '10 тапсырма: қайталау + жаңа' : '10 заданий: повтор + новое') + '</small></button>' +
         (nMist ? '<button type="button" class="btn qz-mixmist" data-qz-mixmist="1">⚠️ ' + (kk ? 'Қателер' : 'Ошибки') + ' <b>' + nMist + '</b></button>' : '') +
+        '<button type="button" class="btn qz-mixsrs" data-qz-game="srs">🗂 ' + (kk ? 'Карточкалар' : 'Карточки') + '</button>' +
         '<button type="button" class="btn qz-mixmap" data-qz-lmap="1" title="' + (kk ? 'Әріптер картасы' : 'Карта букв') + '">🗺 ' + (kk ? 'Әріптер' : 'Буквы') + '</button></div>' +
         '<div class="qz-hub" id="qz-hub"><div class="qz-ladder-h">🪜 ' + (kk ? 'Оқу сатылары' : 'Ступени чтения') + '<span>' + (kk ? 'келесісіне — 80% және жоғары болғанда' : 'дальше — когда результат 80% и выше') + '</span></div>' +
         QZ_HUB.map(function(s, i) { return stepHtml(s, i, true); }).join('') +
@@ -19934,6 +19938,8 @@ function renderMistakes() {
       document.querySelectorAll('#view-games .qz-mix').forEach(function(x) { x.remove(); });
       var tmp = document.createElement('div'); tmp.innerHTML = qzHubHtml();
       while (tmp.firstChild) grp.parentNode.insertBefore(tmp.firstChild, grp);
+      // 7.100: красный блок «Мои ошибки» — только когда ошибки есть (иначе он пустой и дублирует кнопку «⚠️ Ошибки»)
+      try { var mb = document.getElementById('games-mistakes-box'); if (mb) mb.hidden = !qzMistakesCount(); } catch (e) {}
     }
     document.addEventListener('click', function(e) {
       var b = e.target && e.target.closest && e.target.closest('[data-qz-game]');

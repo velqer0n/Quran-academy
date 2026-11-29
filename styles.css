@@ -6396,3 +6396,7 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .c2-hearw{color:var(--accent);font-weight:700;border-bottom:3px solid var(--accent)}
 .c2-wdim2{opacity:0.45}
 .c2-hearref{font-size:0.75rem;direction:ltr}
+/* 7.100 недоступные уровни игр */
+.c2-plvb.c2-plvoff{opacity:0.45;cursor:not-allowed}
+.c2-plvb.c2-plvoff small{display:block;font-size:0.68rem}
+.c2-plock{font-size:0.82rem;color:var(--text-muted);background:var(--bg-hover);border-radius:10px;padding:0.45rem 0.6rem;margin:0.4rem 0}
