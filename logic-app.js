@@ -2064,9 +2064,8 @@ async function fetchTafsir(surah, ayah) {
       } else if (kind === 'dict') {
         tabs = [
           { id: 'freq', label: 'Частые слова' },
-          { id: 'my', label: 'Мой словарь' },
-          { id: 'quran', label: 'Словарь Корана' }
-        ];
+          { id: 'my', label: 'Мой словарь' }
+        ]; // 7.101: «Словарь Корана» убран — его слова теперь в «Частых словах» (200 слов с точными числами)
       } else if (kind === 'topics') {
         tabs = _kkTabs ? [
           { id: 'themes', label: 'Аят тақырыптары' },
@@ -2277,6 +2276,8 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         var hd = document.querySelector('header'); if (!hd) return;
         var col = document.body.classList.contains('hdr-collapsed');
         var h = hd.offsetHeight || 64;
+        // 7.101: на компьютере шапка — боковая панель во всю высоту; сверху её нет (иначе раскрытый плеер и «Назад» уезжали за низ экрана)
+        var rc = hd.getBoundingClientRect(); if (rc.height > window.innerHeight * 0.6 && rc.width < window.innerWidth * 0.5) h = 0;
         document.documentElement.style.setProperty('--hdr-h', h + 'px');
         document.documentElement.style.setProperty('--hdr-vis', (col ? 0 : h) + 'px');
       } catch(e) {}
@@ -13222,8 +13223,8 @@ function speakLetter(ch, name, ttsOnly) {
       }
       if (kind === 'pair' && opt && opt.pair) { for (var i = 0; i < 6; i++) { var ch = opt.pair[i % 2]; out.push({ k: 'pair', ch: ch, other: opt.pair[(i + 1) % 2], key: 'L:' + ch }); } return shuffle(out); }
       if (kind === 'qwords' && typeof QWORDS !== 'undefined') {
-        var K = state.qwKnow || {}, pool = QWORDS.filter(function (w) { return !K[w[0]]; }); if (pool.length < 8) pool = QWORDS.slice();
-        c2Pick(pool, 8).forEach(function (w) { var kk = isKk(), mean = kk ? w[5] : w[4], oth = c2Pick(QWORDS.filter(function (x) { return x !== w && (kk ? x[5] : x[4]) !== mean; }), 2); out.push({ k: 'choice', q: ['Что значит это слово?', 'Бұл сөз нені білдіреді?'], ar: w[0], o: [[w[4], w[5]]].concat(oth.map(function (x) { return [x[4], x[5]]; })), key: 'Q:' + w[0] }); });
+        var QA = qwAll(), K = state.qwKnow || {}, pool = QA.filter(function (w) { return !K[w[0]]; }); if (pool.length < 8) pool = QA.slice();
+        c2Pick(pool, 8).forEach(function (w) { var kk = isKk(), mean = kk ? w[5] : w[4], oth = c2Pick(QA.filter(function (x) { return x !== w && (kk ? x[5] : x[4]) !== mean; }), 2); out.push({ k: 'choice', q: ['Что значит это слово?', 'Бұл сөз нені білдіреді?'], ar: w[0], o: [[w[4], w[5]]].concat(oth.map(function (x) { return [x[4], x[5]]; })), key: 'Q:' + w[0] }); });
         return out;
       }
       if (kind === 'lines') { var a = c2LineItems(kn, null, 5), b2 = c2LineItems(kn, null, 5); if (a.length) out.push({ k: 'line', items: a }); if (b2.length) out.push({ k: 'line', items: b2 }); return out.concat(c2LineReadSteps(shuffle(a.concat(b2)), 'W', 6).map(function (x) { delete x.must; return x; })); }
@@ -15983,8 +15984,8 @@ function renderMistakes() {
         '<path d="M22.8,70.6 C26,69.6 32,69.6 35.4,71 L35,74.8 C31.4,75.8 26.6,75.8 23.2,74.8 Z" fill="#e8949e" stroke="#c76b78" stroke-width="0.4"/>';
       s += jawBone;
       const teethS = '<g class="mq-jaw"' + (jaw ? ' transform="translate(0,' + jaw + ')"' : '') + '>' +
-           (g.lips === 'wide' && animate ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + D + 's" values="0 0;0 5;0 5" keyTimes="0;' + KT + ';1" data-d="0"/>' : '') +
-           (vow && animate ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jaw + ';0 ' + vow.jaw + ';0 ' + vow.jaw + ';0 ' + jaw + '" keyTimes="0;0.22;0.82;1" data-d="' + VD + '"/>' : '') +
+           (g.lips === 'wide' && animate ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + D + 's" values="0 0;0 5;0 5" keyTimes="0;' + KT + ';1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1" data-d="0"/>' : '') + /* 7.101: челюсть — та же плавность, что у губ, иначе губы обгоняли зубы */
+           (vow && animate ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jaw + ';0 ' + vow.jaw + ';0 ' + vow.jaw + ';0 ' + jaw + '" keyTimes="0;0.22;0.82;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1" data-d="' + VD + '"/>' : '') +
            loT + '</g>' + upT;
       // губы
       const lipW = cat === 'lips' && showPose;
@@ -16496,11 +16497,14 @@ function renderMistakes() {
         if (tmp.firstElementChild) { sv.replaceWith(tmp.firstElementChild); sv = w.querySelector('svg.mouth-anim'); }
       }
       try {
-        if (sv._scrub == null) { mouthPlay(sv); sv._scrub = sv.getCurrentTime(); }
-        sv.pauseAnimations();
         const sl = sv.getAttribute('data-slow') ? MOUTH_SLOW : 1, Dt = MOUTH_DUR * sl * (sv.getAttribute('data-vow') ? 0.64 : 1) + (sv.getAttribute('data-vow') ? MOUTH_VDUR * sl : 0);
         const f = (+r.value) / 100;
-        sv.setCurrentTime(sv._scrub + f * Dt);
+        // 7.101: ползунок двигает и вид «Спереди» (большой и маленький) — раньше губы там стояли на месте
+        [sv].concat(Array.prototype.slice.call(w.querySelectorAll('.mouth-v2 svg, .mouth-pip svg'))).forEach(function (el) {
+          if (!el.pauseAnimations || !el.querySelector('animate,animateTransform')) return;
+          if (el._scrub == null) { mouthPlay(el); el._scrub = el.getCurrentTime(); }
+          el.pauseAnimations(); el.setCurrentTime(el._scrub + f * Dt);
+        });
         mouthStepSet(w, f < MOUTH_KT ? 1 : f < 0.55 ? 2 : 3);
       } catch (e2) {}
     });
@@ -18423,14 +18427,14 @@ function renderMistakes() {
     function pcOpen() {
       var ov = document.getElementById('pc-ov');
       if (!ov) { ov = document.createElement('div'); ov.id = 'pc-ov'; document.body.appendChild(ov); }
-      var st = { kind: 'letters', size: 'M', tr: true, name: true, forms: true };
+      var st = { kind: 'letters', size: 'M', tr: true, name: true, forms: true, sci: false };
       try { Object.assign(st, JSON.parse(localStorage.getItem('qa_pc') || '{}')); } catch (e) {}
       var seg = function (key, vals) { return '<div class="pc-seg">' + vals.map(function (v) { return '<button type="button" data-pc-' + key + '="' + v[0] + '"' + (st[key] === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>'; };
       var chk = function (key, label) { return '<label class="pc-chk"><input type="checkbox" data-pc-c="' + key + '"' + (st[key] ? ' checked' : '') + '> ' + label + '</label>'; };
       ov.innerHTML = '<div class="pc-bar"><b>🖨 ' + trT('Карточки для печати', 'Басып шығаруға карточкалар') + '</b><button type="button" class="btn btn-sm" data-pc="close">✕</button></div>' +
         '<div class="pc-cfg"><div class="pc-l">' + trT('Что печатать', 'Не басып шығару') + '</div>' + seg('kind', [['letters', trT('Буквы с формами', 'Әріптер пішінімен')], ['big', trT('Крупные буквы', 'Ірі әріптер')], ['syl', trT('Слоги ба-би-бу', 'Буындар бә-би-бү')]]) +
         '<div class="pc-l">' + trT('Размер карточек на листе A4', 'A4 парағындағы карточка өлшемі') + '</div>' + seg('size', [['L', trT('Крупные · 8', 'Ірі · 8')], ['M', trT('Средние · 15', 'Орташа · 15')], ['S', trT('Мелкие · 24', 'Ұсақ · 24')]]) +
-        '<div class="pc-chks">' + chk('name', trT('Название', 'Атауы')) + chk('tr', trT('Транскрипция', 'Транскрипция')) + chk('forms', trT('Формы в слове', 'Сөздегі пішіндері')) + '</div>' +
+        '<div class="pc-chks">' + chk('name', trT('Название', 'Атауы')) + chk('tr', trT('Транскрипция', 'Транскрипция')) + chk('forms', trT('Формы в слове', 'Сөздегі пішіндері')) + chk('sci', trT('Научная транскрипция (θ, ħ, ṭ…)', 'Ғылыми транскрипция (θ, ħ, ṭ…)')) + '</div>' +
         '<button type="button" class="btn btn-primary" data-pc="print">🖨 ' + trT('Печать / сохранить в PDF', 'Басып шығару / PDF сақтау') + '</button>' +
         '<div class="tr-mut">' + trT('Совет: в окне печати выберите «Сохранить как PDF», чтобы отправить файл или распечатать позже. Разрежьте по пунктиру.', 'Кеңес: басып шығару терезесінде «PDF ретінде сақтау» таңдаңыз — файлды жіберуге не кейін басуға болады. Қайшымен пунктир бойынша қиыңыз.') + '</div></div>' +
         '<div id="pc-sheet">' + pcSheetHtml(st) + '</div>';
@@ -18441,7 +18445,9 @@ function renderMistakes() {
       var L = typeof ARABIC_LETTERS !== 'undefined' ? ARABIC_LETTERS : [];
       var MK = [{ h: 'َ', v: 'а', k: 'a' }, { h: 'ِ', v: 'и', k: 'i' }, { h: 'ُ', v: 'у', k: 'u' }];
       var card = function (l) {
-        var nm = isKk() && l.nameKk ? l.nameKk : l.name, tr = isKk() && l.trKk ? l.trKk : l.tr;
+        // 7.101: простые названия и чтение, как в курсе; научные значки — по галочке
+        var nm = isKk() && l.nameKk ? l.nameKk : (typeof c2LName === 'function' ? c2LName(l.ch) : l.name), tr;
+        if (st.sci) tr = isKk() && l.trKk ? l.trKk : l.tr; else { try { tr = l.ch === 'ا' ? trT('без звука', 'дыбыссыз') : c2Syl(l.ch, C2_FATHA); } catch (e) { tr = l.tr; } }
         if (st.kind === 'syl') {
           if (l.ch === 'ا') return '';
           return '<div class="pc-card"><div class="pc-syl" lang="ar">' + MK.map(function (m) { return '<span>' + l.ch + m.h + (st.tr ? '<small>' + (typeof sylTr === 'function' ? sylTr(l.ch, m) : '') + '</small>' : '') + '</span>'; }).join('') + '</div>' + (st.name ? '<div class="pc-nm">' + nm + '</div>' : '') + '</div>';
@@ -22927,7 +22933,8 @@ function renderMistakes() {
     // 7.97: транскрипция как в «Сурах» — по настройке (латиница / рус / каз / выкл); аяты и суры — всегда тем же генератором, что в «Сурах»
     function dzQuranic(x) { return (x.cat || []).indexOf('quran') >= 0 || /[﴿﴾]/.test(x.ar || ''); }
     function trGen(ar, md) { var a = String(ar || '').replace(/[﴿﴾*()\[\]]/g, ' ').replace(/\s+/g, ' ').trim(); if (!a) return ''; try { if (md === 'latin') return window.arabicToLatin ? window.arabicToLatin(a) : ''; return window.arTrans ? window.arTrans(a, md === 'kk') : ''; } catch (e) { return ''; } }
-    function dzTrAuto(x) { var md = typeof translitModeNow === 'function' ? translitModeNow() : 'ru'; if (md === 'off') return ''; if (!dzQuranic(x)) { if (md === 'ru' && x.tr) return x.tr; if (md === 'kk' && x.trKk) return x.trKk; } return trGen(x.ar, md) || (isKk() ? x.trKk : x.tr) || ''; }
+    // 7.101: транскрипция везде одним способом, как в «Сурах»; ручная — только запасная (и в названии на карточке)
+    function dzTrAuto(x) { var md = typeof translitModeNow === 'function' ? translitModeNow() : 'ru'; if (md === 'off') return ''; return trGen(x.ar, md) || (isKk() ? x.trKk : x.tr) || ''; }
     // аяты и суры в зикрах — транскрипция из самого текста Корана, ровно как в «Сурах» (ayahTranslitText)
     var DZ_QREF = { '71': [[2, 255]], '100': [[2, 255]], '75': ['auzu', [2, 255]], '76': [[112], [113], [114]], '101': [[2, 285], [2, 286]] };
     var _qTrMemo = {};
@@ -22959,11 +22966,12 @@ function renderMistakes() {
     function azPaint() {
       var ov = document.getElementById('az-ov'); if (!ov) return; var kk = isKk(), T = function (r, k) { return kk ? k : r; }, tab = azTab(), list = azItems(tab), st = azDay()[tab], done = 0, esc = c2EscQ;
       list.forEach(function (it) { if ((st[it.a] || 0) >= (it.n || 1)) done++; });
+      st._d = done; st._t = list.length; // 7.101: для плитки — сколько прочитано полностью
       var trBy = {}; try { DHIKR_LIST.forEach(function (x) { if (x.a) trBy[x.a] = x; }); } catch (e) {}
       var h = '<div class="az-top"><button type="button" class="dz-x az-x" data-az-close="1" aria-label="✕">✕</button><div class="az-tabs"><button type="button" class="' + (tab === 'm' ? 'on' : '') + '" data-az-tab="m">☀️ ' + T('Утро', 'Таң') + '</button><button type="button" class="' + (tab === 'e' ? 'on' : '') + '" data-az-tab="e">🌙 ' + T('Вечер', 'Кеш') + '</button></div><span class="az-cnt">' + done + ' / ' + list.length + '</span></div>' +
         '<div class="az-prog"><i style="width:' + (list.length ? Math.round(done / list.length * 100) : 0) + '%"></i></div><div class="az-list">';
       h += list.map(function (it, i) {
-        var n = it.n || 1, c = Math.min(n, st[it.a] || 0), ok = c >= n, A = azClean(it.ar), M = azClean(kk ? (it.kk || it.ru) : it.ru), x = trBy[it.a], md = typeof translitModeNow === 'function' ? translitModeNow() : 'ru', quranic = /[﴿﴾]/.test(it.ar), tr = md === 'off' ? '' : (!quranic && x && md === 'ru' && x.tr) ? x.tr : (!quranic && x && md === 'kk' && x.trKk) ? x.trKk : trGen(A.t, md), weak = AZ_WEAK[it.a];
+        var n = it.n || 1, c = Math.min(n, st[it.a] || 0), ok = c >= n, A = azClean(it.ar), M = azClean(kk ? (it.kk || it.ru) : it.ru), x = trBy[it.a], md = typeof translitModeNow === 'function' ? translitModeNow() : 'ru', quranic = /[﴿﴾]/.test(it.ar), tr = md === 'off' ? '' : trGen(A.t, md), weak = AZ_WEAK[it.a];
         return '<div class="az-card' + (ok ? ' ok' : '') + '" data-az-card="' + it.a + '"><div class="az-body"><div class="az-n">' + (i + 1) + (n > 1 ? ' · ×' + n : '') + '</div>' +
           '<div class="az-ar" dir="rtl" lang="ar">' + esc(A.t) + '</div>' + (tab === 'e' && A.eve ? '<div class="az-eve" dir="rtl" lang="ar">🌙 ' + esc(A.eve) + '</div>' : '') +
           (tr ? '<div class="az-tr"' + (DZ_QREF[it.a] ? ' data-qref="' + it.a + '"' : '') + '>' + esc(tr) + '</div>' : '') + '<div class="az-mn">' + esc(M.t) + (tab === 'e' && M.eve ? '<br><i>🌙 ' + esc(M.eve) + '</i>' : '') + '</div>' +
@@ -23000,7 +23008,7 @@ function renderMistakes() {
       var h = '<div class="dz-hero"><div><b>' + dzToday() + '</b><span>' + T('сегодня', 'бүгін') + '</span></div><div><b>' + week + '</b><span>' + T('за неделю', 'аптада') + '</span></div><div><b>' + (d.sessionsDone || 0) + '</b><span>' + T('тасбихов', 'тасбих') + '</span></div></div>';
       h += '<div class="dz-tiles">' +
         '<button type="button" class="dz-tile dz-t1" data-dz-sess="after"><i>📿</i><b>' + T('После намаза', 'Намаздан кейін') + '</b><small>33 · 33 · 33 + 1</small></button>' +
-        '<button type="button" class="dz-tile dz-t2" data-dz-az="1"><i>🌅</i><b>' + T('Утренние и вечерние', 'Таңғы және кешкі') + '</b><small>' + (function () { var az = (d.az || {})[dzDay()] || {}, m = Object.keys(az.m || {}).length, e = Object.keys(az.e || {}).length; return (nb ? '<em>' + T('Сейчас: ', 'Қазір: ') + (nb === 'm' ? T('утренние', 'таңғы') : T('вечерние', 'кешкі')) + '</em>' : T('азкары списком', 'зікірлер тізімі')) + (m || e ? ' · ☀️' + m + ' 🌙' + e : ''); })() + '</small></button>' +
+        '<button type="button" class="dz-tile dz-t2" data-dz-az="1"><i>🌅</i><b>' + T('Утренние и вечерние', 'Таңғы және кешкі') + '</b><small>' + (function () { var az = (d.az || {})[dzDay()] || {}, am = az.m || {}, ae = az.e || {}, part = function (ic, o) { return o._t && o._d ? ' ' + ic + o._d + '/' + o._t : ''; }; return (nb ? '<em>' + T('Сейчас: ', 'Қазір: ') + (nb === 'm' ? T('утренние', 'таңғы') : T('вечерние', 'кешкі')) + '</em>' : T('азкары списком', 'зікірлер тізімі')) + (part('☀️', am) || part('🌙', ae) ? ' ·' + part('☀️', am) + part('🌙', ae) : ''); })() + '</small></button>' +
         '<button type="button" class="dz-tile dz-t3" data-dz-fav="1"><i>⭐</i><b>' + T('Избранное', 'Таңдаулы') + '</b><small>' + d.fav.length + '</small></button>' +
         '<button type="button" class="dz-tile dz-t4" data-dz-go="hisn"><i>🤲</i><b>' + T('Все дуа и зикры', 'Барлық дұға мен зікір') + '</b><small>' + T('Хисн аль-муслим', 'Хисн әл-мүслим') + '</small></button></div>';
       var prA = d.pr[dzDay()] || [0, 0, 0, 0, 0], prN = prA.filter(Boolean).length;
@@ -23029,7 +23037,7 @@ function renderMistakes() {
     function dzPaint(done) {
       var ov = document.getElementById('dz-ov'); if (!ov) return;
       var kk = isKk(), T = function (r, k) { return kk ? k : r; }, d = dzS();
-      if (done) { ov.innerHTML = '<div class="dz-top"><button type="button" class="dz-x" data-dz-close="1">✕</button></div><div class="dz-fin"><div class="dz-finico">🤍</div><h3>' + T('Тасбих завершён', 'Тасбих аяқталды') + '</h3><p>' + T('Пусть Аллах примет.', 'Алла қабыл етсін.') + '</p>' + (done === 1 ? '' : '<button type="button" class="btn btn-primary" data-dz-sess="' + done + '">↻ ' + T('Ещё раз', 'Тағы бір рет') + '</button>') + '<button type="button" class="btn" data-dz-close="1">' + T('Закрыть', 'Жабу') + '</button></div>'; return; }
+      if (done) { ov.innerHTML = '<div class="dz-top"><button type="button" class="dz-x" data-dz-close="1">✕</button></div><div class="dz-fin"><div class="dz-finico">🤍</div><h3>' + T('Тасбих завершён', 'Тасбих аяқталды') + '</h3><p>' + T('Пусть Аллах примет.', 'Алла қабыл етсін.') + '</p>' + (done === 1 ? '<button type="button" class="btn btn-primary" data-dz-again="1">↻ ' + T('Ещё раз', 'Тағы бір рет') + '</button>' : '<button type="button" class="btn btn-primary" data-dz-sess="' + done + '">↻ ' + T('Ещё раз', 'Тағы бір рет') + '</button>') + '<button type="button" class="btn" data-dz-close="1">' + T('Закрыть', 'Жабу') + '</button></div>'; return; }
       var c = dzCurItem(); if (!c) { dzClose(); return; }
       var x = c.x, sess = d.session, fadl = (kk && x.fadlKk) ? x.fadlKk : x.fadl, pct = Math.min(1, c.count / c.goal), R = 46, C = 2 * Math.PI * R;
       var beads = ''; for (var b = 0; b < 9; b++) beads += '<i class="' + (b === 4 ? 'cur' : '') + '"></i>';
@@ -23109,6 +23117,7 @@ function renderMistakes() {
         if ((b = t.closest('[data-dz-rs]'))) { var mode = b.getAttribute('data-dz-rs'), dR = dzS(), cR2 = dzCurItem(); if (mode !== '0' && cR2) { if (mode === '2') { var dsR = dzDay(), bR = dR.byDay[dsR] || {}; dR.log[dsR] = Math.max(0, (dR.log[dsR] || 0) - cR2.count); bR[cR2.x.ar] = Math.max(0, (bR[cR2.x.ar] || 0) - cR2.count); } if (dR.session) dR.session.count = 0; else if (dR.cur) dR.cur.count = 0; saveState(); toast(mode === '2' ? (isKk() ? 'Бүгінгі есептен алынды' : 'Убрано и из «Сегодня»') : (isKk() ? 'Айналым нөлденді' : 'Круг сброшен')); } dzPaint(); return; }
         if (t.matches && t.matches('input[data-dz-v]')) { var vv = dzView(); vv[t.getAttribute('data-dz-v')] = t.checked ? 1 : 0; saveState(); dzPaint(); dzAaSheet(); return; }
         if (t.closest('.dz-blind')) return;
+        if (t.closest('[data-dz-again]')) { var dA = dzS(), itA = dA.cur && dzItem(dA.cur.key); if (itA) dzOpen(itA); return; }
         if (t.closest('[data-dz-blind]')) { dzBlindOn(); return; }
         if (t.closest('[data-dz-all]')) { dzDoneAll(); return; }
         if (t.closest('[data-dz-share]')) { var cS = dzCurItem(); if (cS) qaShareSheet({ kicker: isKk() ? 'Зікір' : 'Зикр', arabic: cS.x.ar, translit: dzTrAuto(cS.x), translation: dzMean(cS.x), source: cS.x.src || '' }); return; }
@@ -33647,25 +33656,31 @@ let body = '';
     }
 
 // ===== 7.92: «Частые слова Корана» — 100 слов с точной частотой, карточка слова, корни, «знаю», доля понятых слов =====
+// 7.101: 200 слов (QWORDS + QWORDS2) и приставки (QPREF)
+var _qwAll = null;
+function qwAll() { if (_qwAll) return _qwAll; _qwAll = (typeof QWORDS !== 'undefined' ? QWORDS : []).concat(typeof QWORDS2 !== 'undefined' ? QWORDS2 : []); return _qwAll; }
 function qwKnown() { if (!state.qwKnow || typeof state.qwKnow !== 'object') state.qwKnow = {}; return state.qwKnow; }
-function qwCover() { var K = qwKnown(), n = 0; (typeof QWORDS !== 'undefined' ? QWORDS : []).forEach(function (w) { if (K[w[0]]) n += w[1]; }); return n / (typeof QWORDS_TOTAL !== 'undefined' ? QWORDS_TOTAL : 74122); }
+function qwCover() { var K = qwKnown(), n = 0; qwAll().forEach(function (w) { if (K[w[0]]) n += w[1]; }); return n / (typeof QWORDS_TOTAL !== 'undefined' ? QWORDS_TOTAL : 74122); }
 function qwPos(p, kk) { return ({ N: kk ? 'есім' : 'имя', V: kk ? 'етістік' : 'глагол', P: kk ? 'шылау' : 'частица' })[p] || ''; }
 function qwRender() {
   var el = document.getElementById('qw-body'); if (!el || typeof QWORDS === 'undefined') return;
   var kk = isKk(), K = qwKnown(), q = String(window._qwQ || '').trim().toLowerCase(), f = window._qwF || '';
-  var known = QWORDS.filter(function (w) { return K[w[0]]; }).length, cov = qwCover(), all100 = QWORDS.reduce(function (a, w) { return a + w[1]; }, 0) / QWORDS_TOTAL;
-  var h = '<div class="card qw-hero"><div class="qw-hl">' + (kk ? 'Құранда ең жиі кездесетін 100 сөз' : '100 самых частых слов Корана') + '</div><div class="qw-hv">' + known + ' <span>/ 100</span></div>' +
-    '<div class="qw-cov"><i style="width:' + Math.round(cov / all100 * 100) + '%"></i></div><div class="qw-sub">' + (kk ? 'Сіз білетін сөздер — Құран мәтініндегі сөздердің ≈ ' : 'Слова, которые вы знаете, — это ≈ ') + '<b>' + Math.round(cov * 100) + '%</b>' + (kk ? '-ы' : ' всех слов в тексте Корана') + '. ' + (kk ? '100 сөздің бәрі — ≈ ' : 'Все 100 слов — ≈ ') + Math.round(all100 * 100) + '%.</div></div>';
+  var ALL = qwAll(), NN = ALL.length;
+  var known = ALL.filter(function (w) { return K[w[0]]; }).length, cov = qwCover(), all100 = ALL.reduce(function (a, w) { return a + w[1]; }, 0) / QWORDS_TOTAL;
+  var h = '<div class="card qw-hero"><div class="qw-hl">' + (kk ? 'Құранда ең жиі кездесетін ' + NN + ' сөз' : NN + ' самых частых слов Корана') + '</div><div class="qw-hv">' + known + ' <span>/ ' + NN + '</span></div>' +
+    '<div class="qw-cov"><i style="width:' + Math.round(cov / all100 * 100) + '%"></i></div><div class="qw-sub">' + (kk ? 'Сіз білетін сөздер — Құран мәтініндегі сөз негіздерінің (жалғанатын шылаулар мен жалғауларсыз) ≈ ' : 'Слова, которые вы знаете, — это ≈ ') + '<b>' + Math.round(cov * 100) + '%</b>' + (kk ? '' : ' основ слов в тексте Корана (без приставок и окончаний)') + '. ' + (kk ? NN + ' сөздің бәрі — ≈ ' : 'Все ' + NN + ' слов — ≈ ') + Math.round(all100 * 100) + '%.</div></div>';
   h += '<input type="search" class="search-input" id="qw-q" placeholder="' + (kk ? 'Іздеу: арабша, орысша, қазақша…' : 'Поиск: по-арабски, по-русски, по-казахски…') + '" value="' + q.replace(/"/g, '') + '">' +
     '<div class="qw-f">' + [['', kk ? 'Барлығы' : 'Все'], ['N', kk ? 'Есімдер' : 'Имена'], ['V', kk ? 'Етістіктер' : 'Глаголы'], ['P', kk ? 'Шылаулар' : 'Частицы'], ['new', kk ? 'Әлі білмеймін' : 'Ещё не знаю']].map(function (x) { return '<button type="button" class="rd-pc' + (f === x[0] ? ' on' : '') + '" data-qw-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-  var list = QWORDS.map(function (w, i) { return { w: w, i: i }; }).filter(function (o) { var w = o.w; if (f === 'new' && K[w[0]]) return false; if (f && f !== 'new' && w[3] !== f) return false; if (!q) return true; return (w[0] + ' ' + w[4] + ' ' + w[5] + ' ' + w[2]).toLowerCase().indexOf(q) >= 0 || w[0].replace(/[\u064B-\u065F\u0670]/g, '').indexOf(q) >= 0; });
+  // приставки: самые частые «кусочки» слов — пишутся слитно с другим словом
+  if (typeof QPREF !== 'undefined' && !q && !f) h += '<div class="card qw-pref"><b>' + (kk ? 'Жалғанатын шылаулар — сөзге жабысып жазылады' : 'Приставки — пишутся слитно со словом') + '</b><div class="qw-prefs">' + QPREF.map(function (p) { return '<span class="qw-pf"><b dir="rtl" lang="ar">' + p[0] + 'ـ</b><i>' + (kk ? p[3] : p[2]) + '</i><small>×' + p[1].toLocaleString(kk ? 'kk' : 'ru') + '</small></span>'; }).join('') + '</div><div class="qw-sub">' + (kk ? 'Мысалы: وَٱللَّهُ = وَ «және» + ٱللَّهُ. Санақ — Quranic Arabic Corpus.' : 'Например: وَٱللَّهُ = وَ «и» + ٱللَّهُ. Подсчёт — Quranic Arabic Corpus.') + '</div></div>';
+  var list = ALL.map(function (w, i) { return { w: w, i: i }; }).filter(function (o) { var w = o.w; if (f === 'new' && K[w[0]]) return false; if (f && f !== 'new' && w[3] !== f) return false; if (!q) return true; return (w[0] + ' ' + w[4] + ' ' + w[5] + ' ' + w[2]).toLowerCase().indexOf(q) >= 0 || w[0].replace(/[\u064B-\u065F\u0670]/g, '').indexOf(q) >= 0; });
   h += '<div class="qw-list">' + list.map(function (o) { var w = o.w; return '<button type="button" class="qw-row' + (K[w[0]] ? ' ok' : '') + '" data-qw="' + o.i + '"><span class="qw-rank">' + (o.i + 1) + '</span><span class="qw-ar" dir="rtl" lang="ar">' + w[0] + '</span><span class="qw-mn">' + (kk ? w[5] : w[4]) + '</span><span class="qw-ct">×' + w[1].toLocaleString(kk ? 'kk' : 'ru') + '</span>' + (K[w[0]] ? '<span class="qw-tick">✓</span>' : '') + '</button>'; }).join('') + '</div>';
   h += '<div class="rd-note" style="margin-top:0.6rem">' + (kk ? 'Жиілік пен мысалдар — Quranic Arabic Corpus (corpus.quran.com) морфологиясы бойынша; сөз — түбір формасы (лемма): «айтты» есебіне «айтады», «айт» да кіреді.' : 'Частоты и примеры — по морфологии Quranic Arabic Corpus (corpus.quran.com); слово считается в словарной форме (лемма): в «сказал» входят и «говорит», и «скажи».') + '</div>';
   el.innerHTML = h;
 }
 function qwCard(i) {
-  var w = QWORDS[i]; if (!w) return; var kk = isKk(), K = qwKnown();
-  var same = w[2] ? QWORDS.filter(function (x) { return x[2] === w[2] && x[0] !== w[0]; }) : [];
+  var ALL = qwAll(), w = ALL[i]; if (!w) return; var kk = isKk(), K = qwKnown();
+  var same = w[2] ? ALL.filter(function (x) { return x[2] === w[2] && x[0] !== w[0]; }) : [];
   var tr = ''; try { tr = window.arTrans ? window.arTrans(w[0], kk) : ''; } catch (e) {}
   var ov = document.createElement('div'); ov.className = 'qs-ov';
   var nm = function (s) { return (typeof surahNameLocal === 'function' ? String(surahNameLocal(s) || s).replace(/\s*\(\d+\)\s*$/, '') : String(s)); };
@@ -33673,7 +33688,7 @@ function qwCard(i) {
     '<div class="qw-big" dir="rtl" lang="ar">' + w[0] + '</div><div class="qw-tr">' + (tr || '') + '</div><div class="qw-mean">' + (kk ? w[5] : w[4]) + '</div>' +
     '<div class="qw-meta"><span>' + qwPos(w[3], kk) + '</span>' + (w[2] ? '<span>' + (kk ? 'түбір: ' : 'корень: ') + '<b dir="rtl">' + w[2].split('').join(' ') + '</b></span>' : '') + '<span>' + (kk ? 'Құранда ' : 'в Коране ') + '<b>' + w[1].toLocaleString(kk ? 'kk' : 'ru') + '</b>' + (kk ? ' рет' : ' раз') + '</span></div>' +
     '<div class="qw-sec">' + (kk ? 'Аяттардан мысалдар' : 'Примеры из аятов') + '</div>' + (w[6] || []).map(function (loc) { var p = loc.split(':'); return '<div class="qw-ex"><button type="button" class="btn btn-sm" data-qwc="play" data-loc="' + loc + '">🔊</button><span>' + nm(+p[0]) + ' ' + p[0] + ':' + p[1] + (kk ? ', ' + p[2] + '-сөз' : ', слово ' + p[2]) + '</span><button type="button" class="btn btn-sm" data-qwc="open" data-loc="' + loc + '">📖</button></div>'; }).join('') +
-    (same.length ? '<div class="qw-sec">' + (kk ? 'Осы түбірден' : 'Слова того же корня') + '</div><div class="qw-same">' + same.map(function (x) { return '<button type="button" class="rd-pc" data-qwc="go" data-i="' + QWORDS.indexOf(x) + '"><span dir="rtl">' + x[0] + '</span> · ' + (kk ? x[5] : x[4]) + '</button>'; }).join('') + '</div>' : '') +
+    (same.length ? '<div class="qw-sec">' + (kk ? 'Осы түбірден' : 'Слова того же корня') + '</div><div class="qw-same">' + same.map(function (x) { return '<button type="button" class="rd-pc" data-qwc="go" data-i="' + ALL.indexOf(x) + '"><span dir="rtl">' + x[0] + '</span> · ' + (kk ? x[5] : x[4]) + '</button>'; }).join('') + '</div>' : '') +
     '<div class="qs-sf"><button type="button" class="btn" data-qwc="dict">＋ ' + (kk ? 'Менің сөздігіме' : 'В мой словарь') + '</button><button type="button" class="btn' + (K[w[0]] ? '' : ' btn-primary') + '" data-qwc="know">' + (K[w[0]] ? '↺ ' + (kk ? 'Әлі білмеймін' : 'Ещё не знаю') : '✓ ' + (kk ? 'Білемін' : 'Знаю')) + '</button></div></div>';
   document.body.appendChild(ov);
   ov.addEventListener('click', function (e) {
@@ -33765,6 +33780,7 @@ function renderDict() {
         // Убрать старые дубли вкладок
         document.querySelectorAll('#view-dict .cluster-tabs[data-cluster="dict"]').forEach(function (n) { n.remove(); });
       } catch (e) {}
+      if (state.dictMode === 'quran') state.dictMode = 'freq';
       if (state.dictMode === 'freq') {
         list.innerHTML = clusterTabsHtml('dict', 'freq') + '<div id="qw-body"></div>';
         bindClusterTabs('dict');
@@ -33819,10 +33835,11 @@ function renderDict() {
         '<div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.5rem;align-items:center">' +
         folders.map(f => '<button type="button" class="btn btn-sm '+(f.id===folderId?'btn-primary':'')+'" data-df="'+f.id+'">'+(f.name||f.id)+'</button>').join('') +
         '<button type="button" class="btn btn-sm" id="dict-add-folder">'+L.addFolder+'</button></div>' +
-        '<div style="display:flex;gap:0.35rem;margin-bottom:0.75rem;flex-wrap:wrap">' +
+        // 7.101: кнопки «показать / развернуть / свернуть все» — только когда есть слова
+        (dict.length ? '<div style="display:flex;gap:0.35rem;margin-bottom:0.75rem;flex-wrap:wrap">' +
         '<button type="button" class="btn btn-sm '+(showMeta?'btn-primary':'')+'" id="dict-toggle-meta">'+(showMeta?L.hideAll:L.showAll)+'</button>' +
         '<button type="button" class="btn btn-sm" id="dict-expand-all">'+tLabel('Развернуть все')+'</button>' +
-        '<button type="button" class="btn btn-sm" id="dict-collapse-all">'+tLabel('Свернуть все')+'</button></div>' +
+        '<button type="button" class="btn btn-sm" id="dict-collapse-all">'+tLabel('Свернуть все')+'</button></div>' : '') +
         (dict.length ? dict.map((d, i) => {
           const ar = d.ar || d.word || '';
           const transcription = d.transcription || d.tr || '';
