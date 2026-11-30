@@ -13148,7 +13148,8 @@ function speakLetter(ch, name, ttsOnly) {
       if (lvl >= 5 && kn.rules.length) kinds.push('rule');
       // 7.83: новые игры — только те, до которых человек дошёл в курсе
       var Sd = c2St().done, chDone = function (c) { var cc = c2Chapter(c); return cc && cc.lessons.some(function (l) { return Sd[l.id]; }); };
-      var catL = chDone('c6') ? 3 : chDone('c3') ? 2 : 0, scL = chDone('c6') ? 3 : chDone('c5') ? 2 : chDone('c4') ? 1 : 0;
+      var kdA = c2KnownDone(), hasA = function (x) { return kdA.rules.indexOf(x) >= 0; }; // 7.104: по пройденному, а не по номеру главы
+      var catL = chDone('c6') ? 3 : kdA.letters.length >= 14 ? 2 : 0, scL = chDone('c6') ? 3 : hasA('shadda') ? 2 : hasA('sukun') ? 1 : 0;
       if (lvl >= 2 && catL) kinds.push('catch');
       if (lvl >= 4 && scL && ws.length >= 3) kinds.push('scatter', 'fix');
       var st = null, g = 0;
@@ -13207,12 +13208,14 @@ function speakLetter(ch, name, ttsOnly) {
     // какой уровень игры открыт (0 — ещё не открыт) и после какой главы откроется
     function c2GameUnlock(kind) {
       var any = function (c) { return c2ChDoneN(c) > 0; };
-      if (kind === 'balloon' || kind === 'match') return { lvl: any('c2') || any('c3') ? 1 : 0, after: 2 };
-      if (kind === 'catch') return { lvl: c2ChAll('c3') || any('c4') ? 3 : c2ChDoneN('c3') >= 5 ? 2 : any('c3') ? 1 : 0, after: 3 };
-      if (kind === 'lines') return { lvl: c2St().done.c4_sukun ? 1 : 0, after: 4 };
-      if (kind === 'scatter' || kind === 'fix') return { lvl: any('c6') || any('c7') || any('c8') || any('c9') ? 3 : any('c5') ? 2 : any('c4') ? 1 : 0, after: 4 };
+      // 7.104: по пройденным буквам и правилам; «после главы N» — глава урока, который открывает игру
+      var kd = c2KnownDone(), nL = kd.letters.length, hasR = function (x) { return kd.rules.indexOf(x) >= 0; }, chOf = function (id) { var l = c2Lesson(id); return l ? +String(l.ch).slice(1) : 2; };
+      if (kind === 'balloon' || kind === 'match') return { lvl: nL >= 4 ? 1 : 0, after: chOf('c2_bt2') };
+      if (kind === 'catch') return { lvl: nL >= 28 ? 3 : nL >= 14 ? 2 : nL >= 6 ? 1 : 0, after: chOf('c3_mn') };
+      if (kind === 'lines') return { lvl: hasR('sukun') ? 1 : 0, after: chOf('c4_sukun') };
+      if (kind === 'scatter' || kind === 'fix') return { lvl: hasR('tanween') && hasR('sunmoon') ? 3 : hasR('shadda') ? 2 : hasR('sukun') ? 1 : 0, after: chOf('c4_sukun') };
       if (kind === 'pair') return { lvl: 1, after: 2 };
-      if (kind === 'similar') return { lvl: c2ChDoneN('c2') >= 2 || any('c3') ? 1 : 0, after: 2 };
+      if (kind === 'similar') return { lvl: nL >= 4 ? 1 : 0, after: chOf('c2_bt2') };
       if (kind === 'qwords') return { lvl: typeof QWORDS !== 'undefined' ? 1 : 0, after: 1 };
       return { lvl: 0, after: 2 };
     }
@@ -13268,7 +13271,25 @@ function speakLetter(ch, name, ttsOnly) {
     window.c2GameStart = c2GameStart;
     // ---------- 7.86: игры Практики на движке курса — уровни «Лёгкий / Средний / Сложный», меняется само задание ----------
     var C2_NAME_CONF = [['ح', 'خ', 'ه'], ['ت', 'ط'], ['ث', 'س', 'ص'], ['ذ', 'ز', 'ظ'], ['د', 'ض'], ['ك', 'ق']];
-    function c2PKn() { var kn = c2KnownDone(); if (kn.letters.length < 6) kn = { letters: C2_LETTER_ORDER.slice(), marks: ['fatha', 'kasra', 'damma'], rules: c2AllLessons().filter(function (l) { return l.type === 'rule'; }).map(function (l) { return l.rule; }), surahs: [] }; return kn; }
+    // 7.104: Практика — только пройденное, если человек начал Курс (хоть один урок кроме вводного);
+    // весь материал — только тем, кто Курс не открывал. Уровни, где заданий меньше 3, сами становятся серыми с замком.
+    function c2PStarted() { var d = c2St().done || {}; return Object.keys(d).some(function (id) { return id !== 'c1_orient' && !!c2Lesson(id); }); }
+    var C2_KN_LET = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', C2_KN_NORM = { 'ى': 'ي', 'ة': 'ت', 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ؤ': 'و', 'ئ': 'ي', 'ء': 'ا' };
+    var C2_KN_MK = { 'َ': 'fatha', 'ِ': 'kasra', 'ُ': 'damma' }, C2_KN_RL = { 'ْ': 'sukun', 'ۡ': 'sukun', 'ّ': 'shadda', 'ً': 'tanween', 'ٌ': 'tanween', 'ٍ': 'tanween', 'ٰ': 'madd', 'ٓ': 'madd' };
+    var C2_KN_SP = { 'ء': 'hamza', 'أ': 'hamza', 'إ': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza', 'ٱ': 'hamza', 'آ': 'hamza', 'ة': 'tamarbuta', 'ى': 'tamarbuta' };
+    // все ли буквы и знаки в тексте (или в задании целиком) уже пройдены
+    function c2PKnOk(x, kn) {
+      var s = typeof x === 'string' ? x : JSON.stringify(x), m = s.match(/[\u0621-\u0652\u0670\u0671]+/g) || [];
+      return m.every(function (w) { return Array.from(w).every(function (ch) {
+        var b = C2_KN_NORM[ch] || ch;
+        if (C2_KN_LET.indexOf(b) >= 0 && kn.letters.indexOf(b) < 0) return false;
+        if (C2_KN_MK[ch] && kn.marks.indexOf(C2_KN_MK[ch]) < 0) return false;
+        if (C2_KN_RL[ch] && kn.rules.indexOf(C2_KN_RL[ch]) < 0) return false;
+        if (C2_KN_SP[ch] && kn.rules.indexOf(C2_KN_SP[ch]) < 0) return false;
+        return true; }); });
+    }
+    window.c2PStarted = c2PStarted; window.c2PKnOk = c2PKnOk; window.c2PKnNow = function () { return c2PKn(); };
+    function c2PKn() { var kn = c2KnownDone(); kn.started = c2PStarted(); if (!kn.started) kn = { started: false, letters: C2_LETTER_ORDER.slice(), marks: ['fatha', 'kasra', 'damma'], rules: c2AllLessons().filter(function (l) { return l.type === 'rule'; }).map(function (l) { return l.rule; }), surahs: [] }; return kn; }
     var C2_PG = {
       letters: { fam: 'L', lv: [['непохожие буквы', 'ұқсамайтын әріптер'], ['похожие: ب ت ث', 'ұқсастар: ب ت ث'], ['буква в слове: ـبـ', 'сөз ішіндегі әріп: ـبـ']], how: ['Прочитайте название и нажмите эту букву.', 'Атауын оқып, сол әріпті басыңыз.'] },
       names: { fam: 'L', lv: [['отдельная буква', 'жеке әріп'], ['похожие по виду', 'пішіні ұқсастар'], ['буква в слове + похожие названия', 'сөз ішіндегі әріп + ұқсас атаулар']], how: ['Посмотрите на букву и выберите её название.', 'Әріпке қарап, атауын таңдаңыз.'] },
@@ -13297,14 +13318,17 @@ function speakLetter(ch, name, ttsOnly) {
     function c2PG(g) { var d = C2_PG[g]; return d && d.alias ? C2_PG[d.alias] : d; }
     function c2PRec(g) {
       var d = c2PG(g); if (!d) return 1; var any = function (c) { return c2ChDoneN(c) > 0; };
-      if (d.fam === 'L') return any('c4') ? 3 : c2ChAll('c3') ? 2 : 1;
-      if (d.fam === 'S') return any('c5') ? 3 : any('c4') ? 2 : 1;
-      if (d.fam === 'W') return any('c6') ? 3 : any('c5') ? 2 : 1;
+      // 7.104: по пройденным буквам и правилам (номера глав меняются при перестановке уроков)
+      var kd = c2KnownDone(), hasR = function (x) { return kd.rules.indexOf(x) >= 0; };
+      if (d.fam === 'L') return kd.letters.length >= 28 ? 3 : kd.letters.length >= 14 ? 2 : 1;
+      if (d.fam === 'S') return hasR('tanween') ? 3 : hasR('sukun') ? 2 : 1;
+      if (d.fam === 'W') return hasR('sunmoon') ? 3 : hasR('shadda') ? 2 : 1;
       return any('c7') ? 3 : c2ChAll('c6') ? 2 : 1;
     }
     function c2PSteps(g, lvl) {
       var kn = c2PKn(), L = kn.letters, lets = L.filter(function (c) { return c !== 'ا'; }), ws = c2ReadableWords({ letters: L, marks: kn.marks, rules: kn.rules }), out = [], tries = 0;
-      if (!ws.length) ws = c2WordsAll().filter(function (w) { return w.cl.length >= 2 && w.cl.length <= 7; });
+      if (!ws.length && !kn.started) ws = c2WordsAll().filter(function (w) { return w.cl.length >= 2 && w.cl.length <= 7; });
+      var KR = function (a) { return kn.started ? a.filter(function (r) { return kn.rules.indexOf(r) >= 0; }) : a; };
       var sim = function (ch) { return Array.from(C2_SIMILAR[ch] || '').filter(function (x) { return L.indexOf(x) >= 0 && x !== ch; }); };
       var far = function (ch) { var sm = sim(ch); return L.filter(function (x) { return x !== ch && sm.indexOf(x) < 0; }); };
       var conf = function (ch) { var g2 = C2_NAME_CONF.filter(function (x) { return x.indexOf(ch) >= 0; })[0] || []; return g2.filter(function (x) { return x !== ch && L.indexOf(x) >= 0; }); };
@@ -13313,9 +13337,10 @@ function speakLetter(ch, name, ttsOnly) {
       var V = [['fatha', 'َ'], ['kasra', 'ِ'], ['damma', 'ُ']].filter(function (x) { return kn.marks.indexOf(x[0]) >= 0; }); if (!V.length) V = [['fatha', 'َ']];
       var gg = (C2_PG[g] && C2_PG[g].alias) || g;
       if (gg === 'qaida') {
-        var rl = lvl === 1 ? [null, null] : lvl === 2 ? ['sukun', 'madd'] : ['shadda', 'tanween'], all = [];
-        rl.forEach(function (r) { var it = r ? c2LineItems({ letters: L, marks: kn.marks, rules: ['sukun', 'madd', 'shadda', 'tanween'] }, r, 5) : c2LineItems({ letters: L, marks: kn.marks, rules: [] }, '', 4); if (it.length) { out.push({ k: 'line', items: it, noReveal: lvl === 3 }); all = all.concat(it); } });
-        return out.concat(c2LineReadSteps(shuffle(all), 'W', 4).map(function (x) { delete x.must; return x; }));
+        var rl = lvl === 1 ? [null, null] : lvl === 2 ? KR(['sukun', 'madd']) : KR(['shadda', 'tanween']), all = [];
+        rl.forEach(function (r) { var it = r ? c2LineItems({ letters: L, marks: kn.marks, rules: KR(['sukun', 'madd', 'shadda', 'tanween']) }, r, 5) : c2LineItems({ letters: L, marks: kn.marks, rules: [] }, '', 4); if (it.length) { out.push({ k: 'line', items: it, noReveal: lvl === 3 }); all = all.concat(it); } });
+        out = out.concat(c2LineReadSteps(shuffle(all), 'W', 4).map(function (x) { delete x.must; return x; }));
+        return kn.started ? out.filter(function (x) { return c2PKnOk(x, kn); }) : out;
       }
       while (out.length < 8 && tries++ < 80) {
         var ch = c2Pick(lets, 1)[0], st = null;
@@ -13344,7 +13369,7 @@ function speakLetter(ch, name, ttsOnly) {
         }
         else if (gg === 'sr-syl') {
           if (lvl === 1) { var v5 = c2Pick(V, 1)[0]; st = { k: 'readsyl', ar: ch + v5[1], ans: c2Syl(ch, C2_MARKS[v5[0]]), o: c2Uniq(c2Syl(ch, C2_MARKS[v5[0]]), c2Pick(lets, 4).map(function (c) { return c2Syl(c, C2_MARKS[v5[0]]); }).concat(V.map(function (x) { return c2Syl(ch, C2_MARKS[x[0]]); })), 3), key: 'M:' + v5[0] }; }
-          else { var its = c2LineItems({ letters: L, marks: kn.marks, rules: lvl === 2 ? [] : ['sukun', 'madd', 'shadda', 'tanween'] }, lvl === 2 ? '' : null, 4); st = c2LineReadSteps(its, 'W', 1)[0] || null; if (st) delete st.must; }
+          else if (lvl === 2 || KR(['sukun', 'madd', 'shadda', 'tanween']).length) { var its = c2LineItems({ letters: L, marks: kn.marks, rules: lvl === 2 ? [] : KR(['sukun', 'madd', 'shadda', 'tanween']) }, lvl === 2 ? '' : null, 4); st = c2LineReadSteps(its, 'W', 1)[0] || null; if (st) delete st.must; }
         }
         else if (gg === 'sr-word') {
           var pool = ws.filter(function (w) { var a = w.ar; if (lvl === 1) return w.cl.length <= 3 && !/[ّْۡٱأإآؤئء]/.test(a); if (lvl === 2) return /[ّْۡ]/.test(a) && !/[ٱ]/.test(a); return /[ٱأإآؤئء]/.test(a) || w.cl.length >= 5; });
@@ -13388,7 +13413,7 @@ function speakLetter(ch, name, ttsOnly) {
         }
         else if (gg === 'findrule') {
           var rids2 = kn.rules.filter(function (r) { var R = c2Rule(r); return R && R.tags && R.tags.length; });
-          if (!rids2.length) rids2 = c2AllLessons().filter(function (l) { var R = l.type === 'rule' && c2Rule(l.rule); return R && R.tags && R.tags.length; }).map(function (l) { return l.rule; });
+          if (!rids2.length && !kn.started) rids2 = c2AllLessons().filter(function (l) { var R = l.type === 'rule' && c2Rule(l.rule); return R && R.tags && R.tags.length; }).map(function (l) { return l.rule; });
           var rr = c2Pick(rids2, 1)[0], R2 = rr && c2Rule(rr); if (R2) st = { k: 'findrule', r: rr, tags: R2.tags, key: 'R:' + rr, lvl: lvl };
         }
         else if (gg === 'rules') {
@@ -13397,6 +13422,7 @@ function speakLetter(ch, name, ttsOnly) {
           if (!rs.length && lvl === 3) rs = c2Steps({ id: '__arc', type: 'rule', rule: c2Pick(rids, 1)[0] }).filter(function (x) { return x.k === 'cls' || x.k === 'noon'; });
           st = rs.length ? c2Pick(rs, 1)[0] : null;
         }
+        if (st && kn.started && !c2PKnOk(st, kn)) st = null; // 7.104: задание с непройденной буквой или знаком — не показываем
         if (st) { st = JSON.parse(JSON.stringify(st)); delete st.must; if (!out.some(function (x) { return JSON.stringify(x) === JSON.stringify(st); })) out.push(st); }
       }
       return out;
@@ -13429,7 +13455,7 @@ function speakLetter(ch, name, ttsOnly) {
     }
     // «Узнай аят»: перевод (рус — из учебных данных, каз — загружается) или продолжение
     function c2PAyahSteps(lvl, cb) {
-      var A = c2PAyahs(), kk = isKk(), cut = function (t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '…' : t; };
+      var pkn = c2PKn(), A = c2PAyahs().filter(function (a) { return !pkn.started || c2PKnOk(a.full, pkn); }), kk = isKk(), cut = function (t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '…' : t; };
       var bySura = {}; A.forEach(function (a) { (bySura[a.s] = bySura[a.s] || []).push(a); });
       var suras = Object.keys(bySura).map(Number).filter(function (n) { return bySura[n].length >= 3; });
       var build = function (trOf) {
@@ -13472,7 +13498,7 @@ function speakLetter(ch, name, ttsOnly) {
       var d = c2PG(g), kk = isKk(), S = c2St(), rec = c2PRec(g), cur = (S.glvl && S.glvl[g]) || rec, title = (typeof qzGameName === 'function' && qzGameName(g)) || g;
       var names = [['Лёгкий', 'Жеңіл'], ['Средний', 'Орташа'], ['Сложный', 'Қиын']];
       // 7.100: уровень без заданий (мало пройденного) — серый, с подписью, а не сообщение после нажатия
-      var avail = d.lv.map(function (x, i) { if (g === 'write' || g === 'ayah') return true; try { return c2PSteps(g, i + 1).length >= 3; } catch (e) { return true; } });
+      var avail = d.lv.map(function (x, i) { if (g === 'write') return true; if (g === 'ayah') { var pk = c2PKn(); return !pk.started || c2PAyahs().filter(function (a) { return c2PKnOk(a.full, pk); }).length >= 6; } try { return c2PSteps(g, i + 1).length >= 3; } catch (e) { return true; } });
       if (!avail[(cur || 1) - 1]) { var fa = avail.indexOf(true); cur = fa >= 0 ? fa + 1 : cur; }
       var noneAv = avail.indexOf(true) < 0;
       return '<div class="qz-start c2-pcard"><div class="qz-start-title">' + c2Esc(title) + '</div><div class="qz-start-desc">💡 ' + c2Esc(c2T(d.how[0], d.how[1])) + '</div>' +
@@ -13519,7 +13545,8 @@ function speakLetter(ch, name, ttsOnly) {
       return h;
     };
     // для старых игр Практики: после какой главы курса они по силам (подсказка, не запрет)
-    window.c2AfterChapter = function (stepId) { var m = { inword: 'c3', syl: 'c2', read: 'c4', words: 'c4', ayah: 'c5', tajweed: 'c6' }; var c = m[stepId]; if (!c) return 0; return c2ChDoneN(c) ? 0 : +c.slice(1); };
+    // 7.104: ступень открывается уроком (а не номером главы): слоги — фатха, слова — долгота, аят — та-марбута, таджвид — гунна
+    window.c2AfterChapter = function (stepId) { var m = { inword: 'c3_tz', syl: 'c2_fatha', read: 'c4_madd', words: 'c4_madd', ayah: 'c5_ta', tajweed: 'c6_ghunna' }; var id = m[stepId], l = id && c2Lesson(id); if (!l) return 0; return c2St().done[id] ? 0 : +String(l.ch).slice(1); };
     // ---------- 7.85: «наблюдения» — редкие сообщения с настоящими цифрами; каждое один раз ----------
     function c2Observe(l) {
       var S = c2St(); if (!S.notes) S.notes = {};
@@ -13728,10 +13755,13 @@ function speakLetter(ch, name, ttsOnly) {
     C2_HOWTO.catch2 = ['Теперь показано только название буквы, а мешают похожие буквы.', 'Енді тек әріптің атауы көрсетіледі, ал ұқсас әріптер кедергі жасайды.'];
     C2_HOWTO.catch3 = ['Теперь только звук — и буква может падать в любой форме: в начале, середине или конце слова.', 'Енді тек дыбыс — ал әріп кез келген пішінде түсуі мүмкін: сөз басында, ортасында не соңында.'];
     // 7.84: строки чтения, как в Каиде — слоги и короткие сочетания подряд
-    function c2LineChunk(lets, rule) {
-      var c1 = c2Pick(lets, 1)[0], c2 = c2Pick(lets.filter(function (x) { return x !== c1; }), 1)[0] || c1, V = ['َ', 'ِ', 'ُ'], v = c2Pick(V, 1)[0], v2 = c2Pick(V, 1)[0];
+    // 7.104: kn (необязательно) — огласовки и буквы долготы только из пройденных
+    function c2LineChunk(lets, rule, kn) {
+      var V = ['َ', 'ِ', 'ُ'];
+      if (kn && kn.marks) { var VV = [['fatha', 'َ'], ['kasra', 'ِ'], ['damma', 'ُ']].filter(function (x) { return kn.marks.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; }); if (VV.length) V = VV; }
+      var c1 = c2Pick(lets, 1)[0], c2 = c2Pick(lets.filter(function (x) { return x !== c1; }), 1)[0] || c1, v = c2Pick(V, 1)[0], v2 = c2Pick(V, 1)[0];
       if (rule === 'sukun') return c1 + v + c2 + 'ْ';
-      if (rule === 'madd') { var m = c2Pick([['َ', 'ا'], ['ِ', 'ي'], ['ُ', 'و']], 1)[0]; return c1 + m[0] + m[1] + c2 + v2; }
+      if (rule === 'madd') { var MM = [['َ', 'ا'], ['ِ', 'ي'], ['ُ', 'و']].filter(function (x) { return V.indexOf(x[0]) >= 0 && (!kn || x[1] === 'ا' || kn.letters.indexOf(x[1]) >= 0); }); var m = c2Pick(MM.length ? MM : [['َ', 'ا']], 1)[0]; return c1 + m[0] + m[1] + c2 + v2; }
       if (rule === 'shadda') return c1 + 'َ' + c2 + 'ّ' + v2;
       if (rule === 'tanween') return c1 + v + c2 + c2Pick(['ٌ', 'ٍ', 'ًا'], 1)[0];
       return c1 + v + c2 + v2;
@@ -13740,7 +13770,7 @@ function speakLetter(ch, name, ttsOnly) {
       var lets = kn.letters.filter(function (c) { return 'اوي'.indexOf(c) < 0; }), rules = ['sukun', 'madd', 'shadda', 'tanween'].filter(function (r) { return kn.rules.indexOf(r) >= 0; });
       if (lets.length < 3) return [];
       var out = [], seen = {}, g = 0;
-      while (out.length < n && g++ < 60) { var r = rule || (rules.length ? c2Pick(rules.concat(['']), 1)[0] : ''); var ch = c2LineChunk(lets, r); var tr = c2TrF(ch); if (!seen[tr] && tr) { seen[tr] = 1; out.push(ch); } }
+      while (out.length < n && g++ < 60) { var r = rule || (rules.length ? c2Pick(rules.concat(['']), 1)[0] : ''); var ch = c2LineChunk(lets, r, kn); var tr = c2TrF(ch); if (!seen[tr] && tr) { seen[tr] = 1; out.push(ch); } }
       return out;
     }
     function c2LineReadSteps(items, key, n) {
@@ -15277,6 +15307,15 @@ function speakLetter(ch, name, ttsOnly) {
         const short = (kkR && r.shortKk) ? r.shortKk : (r.short || '');
         pool.push({ id:'R-'+i, front:(r.ar || title), back:title+(short ? (' — '+short) : ''), note:'', speakable:false, isRuleFront: !!r.ar });
       });
+      // 7.104: если начат Курс — карточки только по пройденному (буквы, слова из пройденных букв и знаков, правила пройденных уроков)
+      try {
+        const pk = window.c2PKnNow && window.c2PKnNow();
+        if (pk && pk.started) {
+          const okRuleTitles = {}; pk.rules.forEach(function (rid) { try { const k = c2RefKey(rid); if (k) okRuleTitles[k.slice(2)] = 1; } catch (e) {} });
+          for (let i = pool.length - 1; i >= 0; i--) { const c = pool[i]; const keep = c.id.charAt(0) === 'R' ? !!okRuleTitles[c.back.split(' — ')[0]] || !!rulesPool.find(function (r) { return okRuleTitles[r.title] && (r.ar || r.title) === c.front; }) : window.c2PKnOk(c.front, pk); if (!keep) pool.splice(i, 1); }
+        }
+      } catch (e) {}
+      if (!pool.length) { el.innerHTML = '<div class="empty-state"><p>' + (kkR ? 'Карточкалар курстың алғашқы әріптерінен кейін пайда болады.' : 'Карточки появятся после первых букв курса.') + '</p></div>'; return; }
       const now = Date.now();
       let due = pool.filter(c => {
         const st = srs[c.id];
@@ -20096,7 +20135,7 @@ function renderMistakes() {
     document.addEventListener('click', function(e) {
       var t = e.target && e.target.closest ? e.target : null; if (!t) return;
       // 7.85: одно «Повторение дня» для курса и практики: есть пройденное в курсе — его повторение, иначе — смешанное из игр
-      if (t.closest('[data-qz-daily]')) { try { if (typeof window.c2RevSteps === 'function' && window.c2RevSteps().length >= 3) { window.c2RevStart('games'); return; } } catch (e) {} qzSetPicked('_daily'); qzStartMixed('daily'); return; }
+      if (t.closest('[data-qz-daily]')) { try { if (typeof window.c2RevSteps === 'function' && window.c2RevSteps().length >= 3) { window.c2RevStart('games'); return; } } catch (e) {} try { if (window.c2PStarted && window.c2PStarted()) { if (!(window.c2PStart && window.c2PStart('letters', 1))) toast(isKk() ? 'Қайталайтын әлі аз — курстың келесі сабағын өтіңіз.' : 'Повторять пока почти нечего — пройдите следующий урок курса.'); return; } } catch (e) {} qzSetPicked('_daily'); qzStartMixed('daily'); return; }
       var cg = t.closest('[data-c2g]'); if (cg && typeof window.c2GameStart === 'function') { var pp = cg.getAttribute('data-pair'); window.c2GameStart(cg.getAttribute('data-c2g'), { pair: pp ? pp.split('') : null, ret: 'games' }); return; }
       if (t.closest('[data-c2="rev"][data-ret="games"]') && typeof window.c2RevStart === 'function') { window.c2RevStart('games'); return; }
       if (t.closest('[data-qz-mixmist]')) { qzSetPicked('_mistakes'); qzStartMixed('mistakes'); return; }
@@ -20113,7 +20152,8 @@ function renderMistakes() {
     // ===== 7.18: «Напиши букву» в общей рамке — название → пишете по памяти → сравниваете с образцом → 👍/👎 в общую память =====
     function startWriteGame() {
       currentGame = 'write'; gameScore = 0; gameTotal = 0; _teacherSessionWrongs = []; window._qzReqN = 0;
-      gameQueue = qzPickItems('write', ARABIC_LETTERS, function(l) { return l.ch; }, 8);
+      var WL = ARABIC_LETTERS; try { var pk = window.c2PKnNow && window.c2PKnNow(); if (pk && pk.started && pk.letters.length) WL = ARABIC_LETTERS.filter(function (l) { return pk.letters.indexOf(l.ch) >= 0; }); } catch (e) {} // 7.104: только пройденные
+      gameQueue = qzPickItems('write', WL, function(l) { return l.ch; }, 8);
       nextWriteQuestion();
     }
     function nextWriteQuestion() {
