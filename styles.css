@@ -5829,6 +5829,8 @@ body:has(.audio-bar.visible:not(.collapsed)) #ayah-scroll-rail, body:has(.audio-
 .c2-bubble:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--warning);border-bottom:0}
 .c2-arcbtn{display:flex;flex-direction:column;gap:0.15rem;width:100%;text-align:left;font:inherit;cursor:pointer;color:inherit;background:linear-gradient(135deg,color-mix(in srgb,#8b5cf6 18%,var(--bg-card)),var(--bg-card));border:2px solid #8b5cf6;border-radius:16px;padding:0.7rem 1rem;margin-bottom:0.6rem}
 .c2-arcbtn span{font-size:0.82rem;color:var(--text-muted)}
+/* 7.106: «Сейчас полезнее всего» — цветом акцента темы, над «Играть 3 минуты» */
+.qz-reco{border-color:var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--bg-card)),var(--bg-card))}
 /* шарики */
 .c2-sky{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:0.9rem;padding:0.6rem 0 1rem;min-height:9rem}
 .c2-ball{position:relative;width:4.4rem;height:5.2rem;border:0;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 40%),var(--bc);color:#fff;font:inherit;cursor:pointer;animation:c2float 2.6s ease-in-out infinite;animation-delay:var(--bd);box-shadow:inset -6px -8px 0 #0002}

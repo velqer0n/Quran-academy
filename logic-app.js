@@ -13414,7 +13414,7 @@ function speakLetter(ch, name, ttsOnly) {
         else if (gg === 'findrule') {
           var rids2 = kn.rules.filter(function (r) { var R = c2Rule(r); return R && R.tags && R.tags.length; });
           if (!rids2.length && !kn.started) rids2 = c2AllLessons().filter(function (l) { var R = l.type === 'rule' && c2Rule(l.rule); return R && R.tags && R.tags.length; }).map(function (l) { return l.rule; });
-          var rr = c2Pick(rids2, 1)[0], R2 = rr && c2Rule(rr); if (R2) st = { k: 'findrule', r: rr, tags: R2.tags, key: 'R:' + rr, lvl: lvl };
+          var rr = c2Pick(rids2, 1)[0], R2 = rr && c2Rule(rr); if (R2) st = { k: 'findrule', r: rr, tags: R2.tags, key: 'R:' + rr, lvl: lvl, q: out.length }; // 7.106: q — чтобы при одном пройденном правиле задания не отсекались как повторы (аят каждый раз свой)
         }
         else if (gg === 'rules') {
           var rids = kn.rules.filter(function (r) { return !!c2Rule(r); }); if (!rids.length) break;
@@ -13529,16 +13529,44 @@ function speakLetter(ch, name, ttsOnly) {
         '<button type="button" class="btn c2-later" data-c2="back" data-ret="' + (ret || 'games') + '">' + (ret === 'teacher' ? c2T('К карте курса', 'Курс картасына') : c2T('Назад к практике', 'Машықтануға оралу')) + '</button></div>';
     }
     // блок для Практики: «Играть 3 минуты», «Вам сейчас полезно», «Игры курса»
+    // 7.106: «Сейчас полезнее всего» — одна кнопка сверху Практики, по последнему уроку курса
+    function c2PReco() {
+      var S = c2St(), kk = isKk();
+      if (!c2PStarted()) { var nl = c2NextLesson(); return nl ? { act: 'lesson:' + nl.id, t: c2T('Начните с Курса', 'Курстан бастаңыз'), s: c2Title(nl) + c2T(' — в Практике будет то, что вы пройдёте', ' — Машықтануда өткеніңіз болады') } : null; }
+      var weak = Object.keys(S.weak || {}).filter(function (id) { return S.done[id] && c2Lesson(id); });
+      if (weak.length) { var wl = c2Lesson(weak[weak.length - 1]); return { act: 'lesson:' + wl.id, t: c2T('Повторить урок', 'Сабақты қайталау'), s: '🟡 ' + c2Title(wl) + c2T(' — в нём было много ошибок', ' — онда қате көп болды') }; }
+      var last = null; c2AllLessons().forEach(function (l) { if (S.done[l.id]) last = l; });
+      var ty = last ? last.type : '', g = 'letters', why = ['закрепить пройденные буквы', 'өтілген әріптерді бекіту'];
+      if (ty === 'mark') { g = 'blend'; why = ['новая огласовка — собрать слоги', 'жаңа қозғалыс — буын құрау']; }
+      else if (ty === 'review' || ty === 'forms' || ty === 'check-letters') { g = 'minimal-pairs'; why = ['различать похожие звуки', 'ұқсас дыбыстарды ажырату']; }
+      else if (ty === 'rule' && (last.rule === 'sukun' || last.rule === 'madd')) { g = 'qaida'; why = ['строки с новым знаком, как в Каиде', 'жаңа белгісі бар жолдар, Қайдадағыдай']; }
+      else if (ty === 'rule' && ['shadda', 'tanween', 'hamza', 'sunmoon', 'tamarbuta'].indexOf(last.rule) >= 0 || ty === 'lines' || ty === 'words') { g = 'sr-word'; why = ['читать слова Корана с новым правилом', 'жаңа ережемен Құран сөздерін оқу']; }
+      else if (ty === 'rule' || ty === 'check-rules') { g = 'findrule'; why = ['найти правило в настоящем аяте', 'ережені нақты аяттан табу']; }
+      else if (ty === 'surah') { g = 'sr-ayah'; why = ['прочитать аят самому и сверить с чтецом', 'аятты өзіңіз оқып, қаримен салыстыру']; }
+      else if (ty === 'final') { g = 'sr-word'; why = ['читать слова Корана из пройденного', 'өтілгеннен Құран сөздерін оқу']; }
+      var pick = function (gg) { for (var lv = Math.min(c2PRec(gg), 3); lv >= 1; lv--) { try { if (c2PSteps(gg, lv).length >= 3) return lv; } catch (e) {} } return 0; };
+      var lv = pick(g); if (!lv) { g = 'letters'; why = ['закрепить пройденные буквы', 'өтілген әріптерді бекіту']; lv = pick(g); }
+      if (!lv) { var nx = c2NextLesson(); return nx ? { act: 'lesson:' + nx.id, t: c2T('Продолжить Курс', 'Курсты жалғастыру'), s: c2Title(nx) + c2T(' — для игр пока мало пройденного', ' — ойындарға өтілгені әзірге аз') } : null; }
+      var nm = (typeof qzGameName === 'function' && qzGameName(g)) || g, lvn = [['Лёгкий', 'Жеңіл'], ['Средний', 'Орташа'], ['Сложный', 'Қиын']][lv - 1];
+      return { act: 'game:' + g + ':' + lv, t: nm + ' · ' + c2T(lvn[0], lvn[1]), s: c2T(why[0], why[1]) };
+    }
+    window.c2RecoRun = function (act) {
+      var a = String(act || '').split(':');
+      if (a[0] === 'lesson') { try { showView('teacher'); } catch (e) {} c2St().started = 1; c2Start(a[1]); return; }
+      if (a[0] === 'game') c2PStart(a[1], +a[2] || 1);
+    };
     window.c2PracticeHtml = function () {
       var kk = isKk(), S = c2St(), h = '';
+      try { var rc = c2PReco(); if (rc) h += '<button type="button" class="c2-arcbtn qz-reco" data-qz-reco="' + c2Esc(rc.act) + '"><b>⭐ ' + c2T('Сейчас полезнее всего', 'Қазір ең пайдалысы') + ': ' + c2Esc(rc.t) + '</b><span>' + c2Esc(rc.s) + '</span></button>'; } catch (e) {}
       h += '<button type="button" class="c2-arcbtn" data-qz-arcade="1"><b>🎮 ' + (kk ? '3 минут ойнау' : 'Играть 3 минуты') + '</b><span>' + (kk ? 'өткен тақырыптан аралас тапсырмалар, деңгей ойын барысында өседі' : 'смесь заданий по пройденному, уровни растут по ходу игры') + '</span></button>';
       // вам сейчас полезно
       var tips = [];
       try { var conf = S.conf || {}, worst = Object.keys(conf).sort(function (a, b) { return conf[b] - conf[a]; })[0]; if (worst && conf[worst] >= 3) tips.push('<button type="button" class="qz-tip" data-c2g="pair" data-pair="' + c2Esc(worst) + '">👂 ' + (kk ? 'Жиі шатасады: ' : 'Часто путаете: ') + '<b dir="rtl">' + c2Esc(worst.split('').join(' / ')) + '</b></button>'); } catch (e) {}
       try { if (S.revDay !== c2Today() && c2KnownDone().letters.length) tips.push('<button type="button" class="qz-tip" data-c2="rev" data-ret="games">🔁 ' + (kk ? 'Күн қайталауы' : 'Повторение дня') + '</button>'); } catch (e) {}
-      try { var best = null; ['fix', 'scatter', 'lines', 'catch', 'match', 'balloon'].some(function (k) { if (c2GameUnlock(k).lvl) { best = k; return true; } return false; }); if (best) { var gm = C2_GAMES.filter(function (x) { return x[0] === best; })[0]; tips.push('<button type="button" class="qz-tip" data-c2g="' + best + '">' + gm[1] + ' ' + (kk ? gm[3] : gm[2]) + ' · ' + (kk ? 'дең. ' : 'ур. ') + c2GameUnlock(best).lvl + '</button>'); } } catch (e) {}
+      try { var best = null; ['fix', 'scatter', 'lines', 'match', 'balloon'].some(function (k) { if (c2GameUnlock(k).lvl) { best = k; return true; } return false; }); if (best) { var gm = C2_GAMES.filter(function (x) { return x[0] === best; })[0]; tips.push('<button type="button" class="qz-tip" data-c2g="' + best + '">' + gm[1] + ' ' + (kk ? gm[3] : gm[2]) + ' · ' + (kk ? 'дең. ' : 'ур. ') + c2GameUnlock(best).lvl + '</button>'); } } catch (e) {}
       if (tips.length) h += '<div class="qz-tips"><div class="qz-tips-h">✨ ' + (kk ? 'Сізге қазір пайдалы' : 'Вам сейчас полезно') + '</div><div class="qz-tips-row">' + tips.slice(0, 3).join('') + '</div></div>';
-      h += '<details class="qz-hstep qz-cgames"><summary><i>🎲</i><b>' + (kk ? 'Курс ойындары' : 'Игры курса') + '</b></summary><div class="qz-trs">' + C2_GAMES.map(function (g) {
+      // 7.106: «Поймай букву» здесь не показываем — это та же игра, что на ступени «Буквы» (с уровнями и проверкой по пройденному)
+      h += '<details class="qz-hstep qz-cgames"><summary><i>🎲</i><b>' + (kk ? 'Курс ойындары' : 'Игры курса') + '</b></summary><div class="qz-trs">' + C2_GAMES.filter(function (g) { return g[0] !== 'catch'; }).map(function (g) {
         var u = c2GameUnlock(g[0]);
         return '<button type="button" class="qz-tr' + (u.lvl ? '' : ' locked') + '" data-c2g="' + g[0] + '"><span class="qz-tr-ico">' + g[1] + '</span><span class="qz-tr-t"><b>' + (kk ? g[3] : g[2]) + '</b><small>' + (u.lvl ? (kk ? g[5] : g[4]) + ' · ' + (kk ? 'дең. ' : 'ур. ') + u.lvl : (kk ? u.after + '-тараудан кейін' : 'после главы ' + u.after)) + '</small></span></button>';
       }).join('') + '</div></details>';
@@ -19942,7 +19970,7 @@ function renderMistakes() {
         ['write', '✍️', 'Напиши букву', 'Әріпті жаз', 'пальцем по экрану', 'саусақпен'],
         ['listenwrite', '🎧', 'Послушай и напиши', 'Тыңдап жаз', 'звук → буква', 'дыбыс → әріп'],
         ['pairs', '🃏', 'Пары', 'Жұптар', 'буква ↔ название, на память', 'әріп ↔ атауы, есте сақтау'],
-        ['quick', '⚡', 'Быстрый слух', 'Жылдам есту', 'минута, без рекордов', 'бір минут, рекордсыз'],
+        ['quick', '🪂', 'Поймай букву', 'Әріпті ұста', 'буквы падают — лови нужную', 'әріптер түседі — керегін ұста'],
         ['inword', '🔍', 'Найди в слове', 'Сөзден тап', 'и посмотри её форму', 'және пішінін көр'] ] }, // 7.100: ступень из одной игры влита в «Буквы»
       { id: 'syl', ru: 'Слоги', kk: 'Буындар', score: 'blend', items: [
         ['blend', '🧩', 'Слог из букв', 'Әріптерден буын', 'буква + огласовка', 'әріп + харакат'],
@@ -20135,6 +20163,7 @@ function renderMistakes() {
     document.addEventListener('click', function(e) {
       var t = e.target && e.target.closest ? e.target : null; if (!t) return;
       // 7.85: одно «Повторение дня» для курса и практики: есть пройденное в курсе — его повторение, иначе — смешанное из игр
+      var rco = t.closest('[data-qz-reco]'); if (rco && window.c2RecoRun) { window.c2RecoRun(rco.getAttribute('data-qz-reco')); return; }
       if (t.closest('[data-qz-daily]')) { try { if (typeof window.c2RevSteps === 'function' && window.c2RevSteps().length >= 3) { window.c2RevStart('games'); return; } } catch (e) {} try { if (window.c2PStarted && window.c2PStarted()) { if (!(window.c2PStart && window.c2PStart('letters', 1))) toast(isKk() ? 'Қайталайтын әлі аз — курстың келесі сабағын өтіңіз.' : 'Повторять пока почти нечего — пройдите следующий урок курса.'); return; } } catch (e) {} qzSetPicked('_daily'); qzStartMixed('daily'); return; }
       var cg = t.closest('[data-c2g]'); if (cg && typeof window.c2GameStart === 'function') { var pp = cg.getAttribute('data-pair'); window.c2GameStart(cg.getAttribute('data-c2g'), { pair: pp ? pp.split('') : null, ret: 'games' }); return; }
       if (t.closest('[data-c2="rev"][data-ret="games"]') && typeof window.c2RevStart === 'function') { window.c2RevStart('games'); return; }
