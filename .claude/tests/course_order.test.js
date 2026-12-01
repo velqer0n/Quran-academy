@@ -49,6 +49,19 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
       [m.fact[0], m.fact[1], m.txt[0], m.txt[1]].forEach(x => (String(x).match(/[\u0621-\u0652\u0670\u0671\u06D6-\u06ED]+/g) || []).forEach(w => check(null, kn, w, 'текст', bad)));
       const k = Object.keys(bad); if (k.length) out.push('слово ' + m.id + ' [' + k.length + ']: ' + k.slice(0, 5).join('; '));
     });
+    // 7.118: в каждом задании ровно один верный ответ и нет одинаковых вариантов (ru и kk)
+    ['ru', 'kk'].forEach(lg => { state.settings.lang = lg; c2AllLessons().forEach(l => { for (let tt = 0; tt < 4; tt++) { let st = []; try { st = c2Steps(l); } catch (e) { out.push('ошибка ' + l.id + ': ' + e.message); return; }
+      st.forEach(s => { const o = s.o; if (!o || !o.length) return; const uniq = new Set(o).size === o.length;
+        const right = s.k === 'meaning' ? s.mean : s.k === 'listenword' ? s.w.ar : (s.k === 'readword' || s.k === 'readsyl') ? s.ans : s.k === 'listensyl' ? s.ar : null;
+        if (right != null && o.indexOf(right) < 0) out.push(lg + ' ' + l.id + ' ' + s.k + ': нет верного ответа среди вариантов');
+        if (right != null && !uniq) out.push(lg + ' ' + l.id + ' ' + s.k + ': одинаковые варианты ' + o.join(' / ')); }); } }); }); state.settings.lang = 'ru';
+    // 7.118: транскрипция в объяснениях правил = транскрипция сайта (ru и kk); формы «без остановки» — намеренные
+    const WASL_OK = ['рабби', 'с̱умма', 'с̱уммә', 'бун', 'бин', 'бан', 'бән', 'китаабун', 'китәәбун', 'ляху', 'бихи', 'ләһу', 'биһи'];
+    const RXT = /([\u0621-\u06ED][\u0621-\u06ED ]*[\u0621-\u06ED])\s*(?:=|—|→)?\s*«([^»]{2,30})»/g, seenT = {};
+    c2AllLessons().forEach(l => { if (l.type !== 'rule' || seenT[l.rule]) return; seenT[l.rule] = 1; const R = c2Rule(l.rule);
+      [0, 1].forEach(li => { const s = R.meet[li]; let m; RXT.lastIndex = 0; while ((m = RXT.exec(s))) { const ar = m[1].trim().split(' ').slice(-3).join(' '), hand = m[2];
+        if (WASL_OK.indexOf(hand) >= 0) continue; state.settings.lang = li ? 'kk' : 'ru'; const eng = c2Tr(ar); state.settings.lang = 'ru';
+        if (hand.toLowerCase() !== eng.toLowerCase()) out.push('транскрипция в «' + l.rule + '» (' + (li ? 'kk' : 'ru') + '): ' + ar + ' «' + hand + '», у сайта «' + eng + '»'); } }); });
     // 7.113: у каждого правила курса — ссылка «Подробнее в Теории» на существующую карточку
     const seenR = {}; c2AllLessons().forEach(l => { if (l.type !== 'rule' || seenR[l.rule]) return; seenR[l.rule] = 1; const k = c2RefKey(l.rule);
       const ok = k === 'MS' || (k.indexOf('H:') === 0 && HARAKAT.some(h => h.name === k.slice(2))) || (k.indexOf('R:') === 0 && TAJWEED_RULES.concat(ARABIC_RULES).some(x => x.title === k.slice(2)));
