@@ -9938,7 +9938,7 @@ function speakLetter(ch, name, ttsOnly) {
       if (sb) {
         root.querySelectorAll('.hk-cell.on,.hk-len-btn.on').forEach(function(x) { x.classList.remove('on'); });
         sb.classList.add('on');
-        try { speakArText(sb.getAttribute('data-hk-say'), sb.hasAttribute('data-hk-slow') ? 0.55 : 0.7); } catch(err) {}
+        try { if (!speakArText(sb.getAttribute('data-hk-say'), sb.hasAttribute('data-hk-slow') ? 0.55 : 0.7) && (!window._hkNoRecT || Date.now() - window._hkNoRecT > 8000)) { window._hkNoRecT = Date.now(); toast(isKk() ? 'Буындардың қари жазбасы жоқ — өзіңіз оқыңыз; Құран сөздері төменде қари дауысымен.' : 'Записей слогов нет — читайте сами; слова Корана ниже звучат голосом чтеца.'); } } catch(err) {} // 7.113
         return;
       }
       const qo = t.closest('[data-hkq]');
@@ -10093,6 +10093,8 @@ function speakLetter(ch, name, ttsOnly) {
 
 
     function speakArText(text, rate) {
+      // 7.113: вместо голоса телефона — записи: буква → запись буквы, слово из учебных сур → чтец
+      try { var rc = (typeof c2RecFor === 'function') ? c2RecFor(text) : null; if (rc && rc.t === 'L') return !!playLetterRec(rc.ch); if (rc && rc.t === 'W') { c2PlayWord(rc); return true; } } catch (e) {}
       return false; // 7.73: без синтеза речи телефона
       text = (text || '').toString();
       text = text.replace(/[۝ۣۖۗۘۙۚۛۜ۟۠ۡۢۤۥۦۧۨ۩۪]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -11742,10 +11744,15 @@ function speakLetter(ch, name, ttsOnly) {
         showView('learn');
         setTimeout(function() {
           if (v.indexOf('L:') === 0) { var i = ARABIC_LETTERS.findIndex(function(l) { return l.ch === v.slice(2); }); refOpenHit({ tab: 'alphabet', letter: i }); }
+          else if (v === 'MS') refOpenHit({ tab: 'harakat', sel: '.ms-signs' }); // 7.113
+          else if (v.indexOf('H:') === 0) { var hi = HARAKAT.findIndex(function (h) { return h.name === v.slice(2); }); refOpenHit({ tab: 'harakat', card: 'hk' + Math.max(0, hi) }); }
           else {
             var title = v.slice(2), ti = (typeof TAJWEED_RULES !== 'undefined') ? TAJWEED_RULES.findIndex(function(x) { return x.title === title; }) : -1;
             if (ti >= 0) refOpenHit({ tab: 'tajweed', card: String(ti) });
-            else { var wi2 = ARABIC_RULES.findIndex(function(x) { return x.title === title; }); refOpenHit({ tab: 'rules', card: 'wr' + Math.max(0, wi2) }); }
+            else { // 7.113: карточки «Письма» на экране — wr-<ключ темы>, а не wr<номер>
+              var WK = [['Направление', 'dir'], ['Соединение', 'join'], ['Четыре формы', 'forms'], ['Огласовки', 'harakat'], ['Танвин', 'harakat'], ['Алиф-лям', 'al'], ['Хамза', 'hamza'], ['Та марбута', 'tam']].filter(function (k) { return title.indexOf(k[0]) >= 0; })[0];
+              refOpenHit({ tab: 'rules', card: WK ? 'wr-' + WK[1] : 'wr-dir' });
+            }
           }
         }, 120);
       }
@@ -12796,6 +12803,13 @@ function speakLetter(ch, name, ttsOnly) {
     var C2_NOON_NAMES = { izhar: ['Изхар — ясно', 'Изһар — анық'], idgham: ['Идгам — слияние', 'Идғам — қосылу'], iqlab: ['Иклаб — в «м»', 'Иқлаб — «м»-ге'], ikhfa: ['Ихфа — скрыто', 'Ихфа — жасырын'] };
     // ссылка в Теория по правилу (поиск по заголовку)
     function c2RefKey(rule) {
+      // 7.113: явная карточка Теории для каждого правила (раньше поиск по кусочку: «Ал» находил «Калькаля», а сукун/шадда/танвин и др. — ничего)
+      var RM = { sukun: 'H:Сукун', shadda: 'H:Шадда', tanween: 'H:Танвин фатх', mushaf: 'MS', madd: 'Мадд', maddf: 'Виды мадда', tamarbuta: 'Та марбута', sunmoon: 'Солнечные и лунные', allah: 'Тяжёлые и лёгкие', hamza: 'Хамза', wasl: 'Как останавливаться', waqf: 'Вакф', ra: 'Тяжёлые и лёгкие' };
+      var rm = RM[rule];
+      if (rm === 'MS') return 'MS';
+      if (rm && rm.indexOf('H:') === 0) return (typeof HARAKAT !== 'undefined' && HARAKAT.some(function (h) { return h.name === rm.slice(2); })) ? rm : '';
+      var ruPart = function (x) { var s = String(x.title); var i = s.indexOf('·'); return (i >= 0 ? s.slice(i + 1) : s).trim(); };
+      if (rm) { try { var h1 = TAJWEED_RULES.find(function (x) { return ruPart(x).indexOf(rm) === 0; }); if (h1) return 'R:' + h1.title; var h2 = ARABIC_RULES.find(function (x) { return ruPart(x).indexOf(rm) === 0; }); if (h2) return 'R:' + h2.title; } catch (e) {} }
       var r = c2Rule(rule); if (!r || !r.ref) return ''; // 7.107: без темы в Теории — без ссылки (пустой ref совпадал с первым правилом)
       try {
         var hit = (typeof TAJWEED_RULES !== 'undefined') && TAJWEED_RULES.find(function (x) { return String(x.title).toLowerCase().indexOf(String(r.ref).toLowerCase()) >= 0; });
@@ -29885,7 +29899,7 @@ function renderDictation(area) {
         { t: kk ? 'Садака дегеніміз не' : 'Что такое садака', b:
 'Садака (صدقة) — слово от корня «сидк» (искренность, правдивость): милостыня названа так, потому что она — подтверждение искренности веры человека делом, а не только словами.\n\n' +
 'Отличие от закята: закят — третий столп ислама, обязанность (фард) при достижении нисаба; садака — добровольна (нафль), кроме нескольких обязательных подвидов (садака аль-фитр перед Ид, каффара за нарушенные обеты и клятвы). Подробнее — в карточке «Отличие от закята».\n\n' +
-'Хадис (аль-Бухари 6021; Муслим 1005):\n«Куллу маʿрӯфин ṣадака» — «Каждое доброе дело — садака.»\n\n' +
+'Хадис (аль-Бухари 6021; Муслим 1005):\n«Куллу ма‘руфин садака» — «Каждое доброе дело — садака.»\n\n' +
 'Хадис (ат-Тирмизи 1956):\n«Улыбка в лицо твоего брата — садака.»\n\n' +
 'Хадис (Муслим 1006) — сподвижники спросили Пророка ﷺ, разве есть награда за близость с собственной женой; он ответил: «А что, если бы он вложил её в запретное — разве не было бы на нём греха? Так и если вложит в дозволенное — ему за это награда» — показывая, что садака в широком смысле охватывает даже дозволенные супружеские отношения, если совершаются с намерением остерегаться харама.\n\n' +
 'Хадис (аль-Бухари 2989, Муслим 1009) перечисляет десятки форм неимущественной садаки: справедливое слово, помощь человеку сесть на транспорт, устранение вреда с дороги, каждый шаг к намазу — разбор см. в карточке «Виды садаки».\n\n' +

@@ -49,6 +49,10 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
       [m.fact[0], m.fact[1], m.txt[0], m.txt[1]].forEach(x => (String(x).match(/[\u0621-\u0652\u0670\u0671\u06D6-\u06ED]+/g) || []).forEach(w => check(null, kn, w, 'текст', bad)));
       const k = Object.keys(bad); if (k.length) out.push('слово ' + m.id + ' [' + k.length + ']: ' + k.slice(0, 5).join('; '));
     });
+    // 7.113: у каждого правила курса — ссылка «Подробнее в Теории» на существующую карточку
+    const seenR = {}; c2AllLessons().forEach(l => { if (l.type !== 'rule' || seenR[l.rule]) return; seenR[l.rule] = 1; const k = c2RefKey(l.rule);
+      const ok = k === 'MS' || (k.indexOf('H:') === 0 && HARAKAT.some(h => h.name === k.slice(2))) || (k.indexOf('R:') === 0 && TAJWEED_RULES.concat(ARABIC_RULES).some(x => x.title === k.slice(2)));
+      if (!ok) out.push('нет ссылки в Теорию у правила ' + l.rule + (k ? ' (' + k + ')' : '')); });
     // 7.111: числа «слов Корана» на конце урока — есть у каждого урока и не убывают по ходу курса
     let prev = -1; c2AllLessons().forEach(l => { const q = C2_QSTAT[l.id]; if (!q) out.push('нет чисел слов Корана у урока ' + l.id); else { if (q[0] < prev) out.push('числа слов убывают на ' + l.id); prev = q[0]; } });
     return out;
