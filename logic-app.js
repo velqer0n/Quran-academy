@@ -699,7 +699,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     // 7.58: на компьютере меню слева — к главным вкладкам добавлены «Время намаза», «Как читать намаз»,
     // «Данные», «Обновления» и «Настройки» (на телефоне этот блок скрыт стилями)
     var SIDE_NAV_ITEMS = [
-      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз оқу тәртібі'],
+      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'],
       ['cache', 'Данные', 'Деректер'], ['changelog', 'Обновления', 'Жаңартулар'], ['settings', 'Настройки', 'Баптаулар']
     ];
     function renderSideNav(kk) {
@@ -724,7 +724,13 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     // 7.110: голос телефона (синтез речи) отключён во всём сайте — звучат только записи чтецов и записи букв.
     // Старые места, которые его вызывали, получают «ошибку» и идут своим запасным путём (сообщение/без звука).
     (function () { try { var ss = window.speechSynthesis; if (!ss) return; ss.getVoices = function () { return []; }; ss.speak = function (u) { setTimeout(function () { try { if (u && u.onerror) u.onerror({ error: 'not-allowed' }); } catch (e) {} }, 0); }; } catch (e) {} })();
+    // 7.111: подписи главных вкладок — явно по языку
+    var MAIN_TAB_LABELS = { dailyhub: ['Главная', 'Басты бет'], home: ['Суры', 'Сүрелер'], study: ['Учёба', 'Оқу'], bookmarks: ['Папки', 'Қалталар'], more: ['Ещё', 'Тағы'] };
+    function applyMainTabLabels(kk) {
+      try { document.querySelectorAll('#main-nav button[data-view]').forEach(function (b) { var L = MAIN_TAB_LABELS[b.getAttribute('data-view')]; if (!L) return; b.textContent = L[kk ? 1 : 0]; b.setAttribute('data-ru-base', L[0]); }); } catch (e) {}
+    }
     function applyLanguage() {
+      try { setTimeout(function () { var kk0 = (state.settings && state.settings.lang) === 'kk'; applyMainTabLabels(kk0); try { if (document.getElementById('view-dailyhub') && typeof renderDailyHub === 'function') renderDailyHub(); } catch (e) {} }, 0); } catch (e) {}
       // 7.109: плеер перерисовываем на новом языке (перевод, транскрипция, «аят N из M»); раньше менялся только следующий аят
       try { setTimeout(function () { var el = document.getElementById('pl-now'); if (!el || typeof audioQueue === 'undefined' || !audioQueue[audioQueueIdx]) return; el.dataset.k = ''; el.dataset.s = ''; el._plAy = null; el.classList.remove('pl-list'); plNowUpdate(audioQueue[audioQueueIdx]); }, 700); } catch (e) {}
       const lang = (state.settings && state.settings.lang) || 'ru';
@@ -964,7 +970,10 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
         var raw = (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) ? el.textContent.trim() : '';
         if (!raw) return;
         if (!el.getAttribute('data-ru-base')) {
-          if (isKk) return; // не кэшировать казахский текст как «русский оригинал»
+          // 7.111: сайт открыт сразу на казахском — русский текст из страницы узнаём по словарю и переводим
+          // (раньше такие надписи пропускались и оставались по-русски); казахский — по обратному словарю возвращаем русский
+          if (isKk) { if (!phrase[raw]) return; }
+          else { var rr = (reversePhrase[raw] && !phrase[raw]) ? reversePhrase[raw] : (typeof window.kkRevExtra === 'function' ? window.kkRevExtra(raw) : raw); if (rr !== raw) { el.setAttribute('data-ru-base', rr); el.textContent = rr; return; } if (/[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/.test(raw)) return; } // казахский без русского оригинала — не запоминаем (раньше он закреплялся как «русский»)
           el.setAttribute('data-ru-base', raw);
         }
         var base = el.getAttribute('data-ru-base');
@@ -978,7 +987,8 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
         var raw = (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) ? el.textContent.trim() : '';
         if (!raw) return;
         if (!el.getAttribute('data-ru-base')) {
-          if (isKk) return;
+          if (isKk) { if (!phrase[raw]) return; } // 7.111: см. выше
+          else { var rr2 = (reversePhrase[raw] && !phrase[raw]) ? reversePhrase[raw] : (typeof window.kkRevExtra === 'function' ? window.kkRevExtra(raw) : raw); if (rr2 !== raw) { el.setAttribute('data-ru-base', rr2); el.textContent = rr2; return; } if (/[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/.test(raw)) return; }
           el.setAttribute('data-ru-base', raw);
         }
         var base = el.getAttribute('data-ru-base');
@@ -13805,7 +13815,7 @@ function speakLetter(ch, name, ttsOnly) {
       try { showView('teacher'); } catch (e) {}
       c2Save(); c2Render(); try { window.scrollTo(0, 0); } catch (e) {}
     }
-    function c2Save() { var S = c2St(); if (C2.lesson && (C2.lesson.type === 'test' || C2.lesson.type === 'revday' || C2.lesson.type === 'arcade' || C2.lesson.type === 'practice')) { try { saveState(); } catch (e) {} return; } S.cur = C2.lesson ? { id: C2.lesson.id, steps: C2.steps, i: C2.i, ok: C2.ok, n: C2.n } : null; try { saveState(); } catch (e) {} }
+    function c2Save() { var S = c2St(); if (C2.lesson && (C2.lesson.type === 'mile' || C2.lesson.type === 'test' || C2.lesson.type === 'revday' || C2.lesson.type === 'arcade' || C2.lesson.type === 'practice')) { try { saveState(); } catch (e) {} return; } S.cur = C2.lesson ? { id: C2.lesson.id, steps: C2.steps, i: C2.i, ok: C2.ok, n: C2.n } : null; try { saveState(); } catch (e) {} }
     function c2Exit() { var ret = C2.ret; C2.ret = null; clearInterval(C2.tm); C2.lesson = null; try { saveState(); } catch (e) {} if (ret && ret !== 'teacher') { try { showView(ret); } catch (e) {} try { if (typeof qzHubRefresh === 'function') qzHubRefresh(); } catch (e) {} return; } c2Home(); }
     window.c2Back = function () {
       var v = document.getElementById('view-teacher');
@@ -13816,7 +13826,7 @@ function speakLetter(ch, name, ttsOnly) {
     function c2Ar(t, cls) { return '<span class="c2-ar' + (cls ? ' ' + cls : '') + '" dir="rtl" lang="ar">' + c2Esc(t) + '</span>'; }
     function c2Render() {
       var root = c2Root(); if (!root || !C2.lesson) return;
-      var s = C2.steps[C2.i]; if (!s) { if (C2.lesson.type === 'test') c2TestFinish(); else if (C2.lesson.type === 'revday') c2RevFinish(); else if (C2.lesson.type === 'practice') c2PracFinish(); else c2Finish(); return; }
+      var s = C2.steps[C2.i]; if (!s) { if (C2.lesson.type === 'test') c2TestFinish(); else if (C2.lesson.type === 'revday') c2RevFinish(); else if (C2.lesson.type === 'practice') c2PracFinish(); else if (C2.lesson.type === 'mile') c2MileFinish(); else c2Finish(); return; }
       C2.answered = false;
       var total = C2.steps.length, pct = Math.round(C2.i / total * 100), arc = C2.lesson.type === 'arcade';
       if (arc) pct = Math.min(100, Math.round((Date.now() - C2.t0) / C2.dur * 100));
@@ -14027,6 +14037,16 @@ function speakLetter(ch, name, ttsOnly) {
       var kk = isKk(), h = '';
       if (s.rev) h += '<div class="c2-rev">🔁 ' + c2T('Повторение', 'Қайталау') + '</div>';
       switch (s.k) {
+        case 'drawword':
+          return h + '<div class="c2-q">' + c2T('Напишите слово пальцем — обведите бледный образец, потом нажмите «Готово — сравнить»', 'Сөзді саусақпен жазыңыз — бозғылт үлгіні айналдырып, «Дайын — салыстыру» басыңыз') + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div id="c2-draw"></div><button type="button" class="btn btn-primary c2-next" id="c2-draw-next" data-c2="next" hidden>' + c2T('Дальше', 'Әрі қарай') + '</button>';
+        case 'place': {
+          var pws = c2PlaceWords(s), pctx = c2ReadCtx(c2KnownDone()), pdim = 0;
+          var prow = pws.map(function (x, i) { if (i + 1 === +s.wi) return '<button type="button" class="c2-gap" data-c2="placego" aria-label="' + c2T('Место слова', 'Сөздің орны') + '">⋯</button>'; var ok = false; try { ok = c2ClOk(_wrClusters(x.ar), pctx); } catch (e) {} if (!ok) pdim++; return '<span class="c2-pw' + (ok ? '' : ' c2-dim') + '">' + c2Esc(x.ar) + '</span>'; }).join(' ');
+          return h + '<div class="c2-q">' + c2T('Положите своё слово на его место в аяте', 'Сөзіңізді аяттағы орнына қойыңыз') + ' (' + s.s + ':' + s.a + ')</div><div class="c2-ayah c2-place" dir="rtl" lang="ar">' + prow + '</div>' +
+            (pdim ? '<div class="c2-mut" style="text-align:center">' + c2T('Бледные слова вы прочитаете позже — курс к ним приведёт.', 'Бозғылт сөздерді кейін оқисыз — курс соған жеткізеді.') + '</div>' : '') +
+            '<div style="text-align:center;margin:0.8rem 0"><button type="button" class="c2-ptile c2-big" data-c2="placego">' + c2Ar(s.word) + '</button></div>' +
+            '<button type="button" class="btn btn-primary c2-next" id="c2-place-next" data-c2="next" hidden>' + c2T('Дальше', 'Әрі қарай') + '</button>';
+        }
         case 'info':
           return h + '<div class="c2-info"><div class="c2-ico">' + (s.ico || '💡') + '</div><p>' + c2Esc(c2T(s.txt[0], s.txt[1])) + '</p>' + (s.ar ? '<div class="c2-big c2-tap" data-c2="say" data-ar="' + c2Esc(s.ar) + '">' + c2Ar(s.ar) + '<small>🔊</small></div>' : '') + '</div><button type="button" class="btn btn-primary c2-next" data-c2="next">' + c2T('Дальше', 'Әрі қарай') + '</button>';
         case 'meet': {
@@ -14200,6 +14220,7 @@ function speakLetter(ch, name, ttsOnly) {
       if (s.k === 'order' && s.auto) setTimeout(function () { try { c2PlayWord(s.w); } catch (e) {} }, 300);
       if (s.k === 'memory') s._open = [];
       if (s.k === 'catch') c2CatchRun(s);
+      if (s.k === 'drawword') c2DrawRun(s);
       if (s.k === 'ayah' && isKk()) c2AyahTrFill(root.querySelector('[data-c2-tr]'), s.s, s.a, '');
     }
     // 7.83: «Слово рассыпалось» — целое слово, потом кусочки разлетаются по полю
@@ -14391,7 +14412,7 @@ function speakLetter(ch, name, ttsOnly) {
       C2.i++; c2Save(); c2Render(); try { window.scrollTo(0, 0); } catch (e) {}
     }
     // 7.98: сколько слов Корана (с повторами, из 77 438; текст Усмани, alquran.cloud) читается после урока — посчитано той же проверкой c2ClOk по всему Корану; второе число — % слов аль-Фатихи
-    var C2_QTOTAL = 77438, C2_QSTAT = {"c1_orient":[0,0],"c2_bt":[0,0],"c2_bt2":[0,0],"c2_fatha":[0,0],"c2_ku":[0,0],"c2_jhk":[1,0],"c2_dr":[22,0],"c2_dr2":[66,0],"c2_read":[66,0],"c2_final":[66,0],"c3_ss":[84,0],"c3_sd":[100,0],"c3_tz":[103,0],"c3_ag":[140,0],"c3_fq":[211,0],"c3_kl":[597,0],"c3_mn":[1414,0],"c3_hwy":[2571,0],"c3_forms":[2571,0],"c3_check":[2571,0],"c3_final":[2571,0],"c4_sukun":[9737,21],"c4_madd":[27107,34],"c4_shadda":[34543,41],"c4_tanween":[36072,41],"c4_lines":[36072,41],"c4_words":[36072,41],"c4_final":[36072,41],"c5_al":[36072,41],"c5_hamza":[59655,97],"c5_ta":[59655,97],"c5_allah":[59655,97],"c5_final":[59655,97],"c6_izhar":[59655,97],"c6_idgham":[59655,97],"c6_iqlab":[59655,97],"c6_ikhfa":[59655,97],"c6_meem":[59655,97],"c6_ghunna":[59655,97],"c6_check":[59655,97],"c6_final":[59655,97],"c7_qalqala":[59655,97],"c7_maddf":[59655,97],"c7_ra":[59655,97],"c7_waqf":[76943,100],"c7_final":[76943,100],"c8_f1":[76943,100],"c8_f2":[76943,100],"c8_f3":[76943,100],"c9_112":[76943,100],"c9_113":[76943,100],"c9_114":[76943,100],"c9_108":[76943,100],"c9_103":[76943,100]};
+    var C2_QTOTAL = 77438, C2_QSTAT = {"c1_orient":[0,0],"c2_bt":[0,0],"c2_bt2":[0,0],"c2_fatha":[0,0],"c3_mn":[0,0],"c2_ku":[434,0],"c3_kl":[672,0],"c2_read":[672,0],"c2_final":[672,0],"c4_sukun":[1516,0],"c3_hwy":[3806,3],"c4_madd":[9842,10],"c3_len":[9842,10],"c2_dr":[11079,10],"c2_dr2":[11770,10],"c3_ss":[12475,14],"c3_fq":[16648,14],"c3_final":[16648,14],"c2_jhk":[18479,14],"c3_sd":[19048,14],"c3_ag":[23395,31],"c3_tz":[23910,34],"c3_forms":[23910,34],"c4_final":[23910,34],"c4_shadda":[30861,41],"c4_tanween":[32187,41],"c4_lines":[32187,41],"c5_hamza":[42311,52],"c5_al":[53063,97],"c5_ta":[59655,97],"c5_wasl":[59655,97],"c4_words":[59655,97],"c5_final":[59655,97],"c6_ghunna":[59655,97],"c6_izhar":[59655,97],"c6_idgham":[59655,97],"c6_iqlab":[59655,97],"c6_ikhfa":[59655,97],"c6_meem":[59655,97],"c6_final":[59655,97],"c7_qalqala":[59655,97],"c7_maddf":[59655,97],"c5_allah":[59655,97],"c7_ra":[59655,97],"c7_waqf":[73002,100],"c7_signs":[76943,100],"c7_final":[76943,100],"c8_f1":[76943,100],"c8_f2":[76943,100],"c8_f3":[76943,100],"c8_final":[76943,100],"c9_112":[76943,100],"c9_108":[76943,100],"c9_103":[76943,100],"c9_113":[76943,100],"c9_114":[76943,100],"c9_final":[76943,100]}; // 7.111: пересчитано под порядок уроков 7.104–7.110 (тот же текст Усмани alquran.cloud и та же проверка c2ClOk)
     function c2QPrefix() { var S = c2St(), last = null, all = c2AllLessons(); for (var i = 0; i < all.length; i++) { if (!S.done[all[i].id]) break; last = all[i].id; } return last; }
     function c2QCard(id, prevId) {
       var q = C2_QSTAT[id]; if (!q) return ''; var kk = isKk(), fmt = function (n) { return Number(n).toLocaleString(kk ? 'kk' : 'ru'); }, h = '';
@@ -14401,6 +14422,77 @@ function speakLetter(ch, name, ttsOnly) {
     }
     var C2_MARK_WHY = [['َ', 'фатха — черта над буквой → «а»', 'фатха — әріп үстіндегі сызық → «а»'], ['ِ', 'кясра — черта под буквой → «и»', 'кәсра — әріп астындағы сызық → «и»'], ['ُ', 'дамма — «запятая» над буквой → «у»', 'дамма — әріп үстіндегі «үтір» → «у»'], ['ْ', 'сукун — кружок: буква без гласного', 'сукун — дөңгелек: әріп дауыссыз'], ['ّ', 'шадда — буква звучит дважды', 'шәдда — әріп екі рет айтылады'], ['ً', 'танвин фатха → «ан»', 'тәнуин фатха → «ан»'], ['ٍ', 'танвин кясра → «ин»', 'тәнуин кәсра → «ин»'], ['ٌ', 'танвин дамма → «ун»', 'тәнуин дамма → «ун»'], ['ٰ', 'маленький алиф — долгое «а»', 'кішкене әліп — созылған «а»']];
     function c2MarkWhy(ar) { var seen = [], kk = isKk(); C2_MARK_WHY.forEach(function (m) { if (String(ar).indexOf(m[0]) >= 0 && seen.length < 3) seen.push(kk ? m[2] : m[1]); }); return seen.length ? (kk ? 'Белгілерге қараңыз: ' : 'Смотрите на знаки: ') + seen.join('; ') + '.' : ''; }
+    // ===== 7.111: «Мои первые слова» — важное слово открывается, как только пройдены все его буквы и знаки =====
+    // Факты сверены по тексту Усмани (alquran.cloud): имя Аллаха — 2699 раз (с басмалой Фатихи, без басмал в начале сур);
+    // со слова قُلْ начинаются суры 72, 109, 112, 113, 114; басмалой начинаются все суры, кроме 9-й.
+    var C2_MILES = [
+      { id: 'allah1', after: 'c3_hwy', ar: 'الله', bare: 1, rec: [112, 1, 3], cl: ['ا', 'ل', 'ل', 'ه'], draw: 1, ay: [112, 1, 3],
+        t: ['Имя Аллаха — الله', 'Аллаһтың есімі — الله'],
+        txt: ['Новость: вы знаете все буквы имени Аллаха — алиф, два лям и ха. Сейчас вы услышите его голосом чтеца, соберёте из букв, напишете сами и положите на его место в аяте. Знаки над ним (шадда и соединительный алиф) пройдём в главе 5.', 'Жаңалық: сіз Аллаһтың есіміндегі барлық әріпті білесіз — әліп, екі ләм және һә. Қазір оны қаридің дауысымен естисіз, әріптерден құрайсыз, өзіңіз жазасыз және аяттағы орнына қоясыз. Үстіндегі белгілерді (шәдда мен жалғаушы әліп) 5-тарауда өтеміз.'],
+        fact: ['Имя Аллаха встречается в Коране 2699 раз.', 'Аллаһ есімі Құранда 2699 рет кездеседі.'] },
+      { id: 'bism', after: 'c3_ss', ar: 'بِسْمِ', rec: [1, 1, 1], ay: [1, 1, 1], draw: 1,
+        t: ['Первое слово Корана — بِسْمِ', 'Құранның алғашқы сөзі — بِسْمِ'],
+        txt: ['Вы можете сами прочитать первое слово Корана: بِسْمِ — «с именем». С него начинается Фатиха.', 'Сіз Құранның алғашқы сөзін өзіңіз оқи аласыз: بِسْمِ — «атымен». Фатиха осыдан басталады.'],
+        fact: ['Басмалой — بِسْمِ ٱللَّهِ… — начинаются все суры Корана, кроме девятой.', 'Басмаламен Құранның тоғызыншыдан басқа барлық сүресі басталады.'] },
+      { id: 'qul', after: 'c3_fq', ar: 'قُلْ', rec: [112, 1, 1], ay: [112, 1, 1],
+        t: ['«Скажи» — قُلْ', '«Айт» — قُلْ'],
+        txt: ['قُلْ — «Скажи». Вы знаете обе его буквы и сукун — читайте сами.', 'قُلْ — «Айт». Оның екі әрпін де, сукунды да білесіз — өзіңіз оқыңыз.'],
+        fact: ['Со слова قُلْ начинаются пять сур: 72, 109, 112, 113 и 114.', 'قُلْ сөзінен бес сүре басталады: 72, 109, 112, 113 және 114.'] },
+      { id: 'rabb', after: 'c4_shadda', ar: 'رَبِّ', rec: [1, 2, 3], ay: [1, 2, 3],
+        t: ['«Господь» — رَبِّ', '«Раббы» — رَبِّ'],
+        txt: ['رَبِّ — «Господь». Шадда удваивает ب: «рабби».', 'رَبِّ — «Раббы». Шәдда ب-ны қосарлайды: «рабби».'],
+        fact: ['Это слово есть уже во втором аяте Фатихи.', 'Бұл сөз Фатиханың екінші аятында-ақ бар.'] },
+      { id: 'allah2', after: 'c5_al', ar: 'ٱللَّهِ', rec: [1, 1, 2], ay: [1, 1, 2], readAyah: 1,
+        t: ['Имя Аллаха целиком и басмала', 'Аллаһ есімі толық және басмала'],
+        txt: ['Теперь вы знаете и шадду, и соединительный алиф — имя ٱللَّهِ читается полностью, как в мусхафе. Положите его на место и прочитайте басмалу целиком сами, потом сверьтесь с чтецом.', 'Енді шәдданы да, жалғаушы әліпті де білесіз — ٱللَّهِ есімі мұсхафтағыдай толық оқылады. Оны орнына қойып, басмаланы өзіңіз толық оқыңыз, сосын қаримен салыстырыңыз.'],
+        fact: ['С басмалы начинают чтение каждой суры, кроме девятой.', 'Басмаламен тоғызыншыдан басқа әр сүрені оқу басталады.'] }
+    ];
+    function c2Mile(id) { return C2_MILES.filter(function (m) { return m.id === id; })[0] || null; }
+    function c2MileSteps(m) {
+      var kn = c2Known(m.after, true), st = [], recW = { s: m.rec[0], a: m.rec[1], w: m.rec[2], ar: m.ar };
+      st.push({ k: 'info', ico: '🌟', txt: m.txt, ar: m.ar });
+      var oth = c2Pick(c2ReadableWords(kn).filter(function (w) { return w.ar !== m.ar && w.s && w.a && w.w; }), 2).map(function (w) { return w.ar; });
+      if (oth.length === 2) st.push({ k: 'listenword', w: recW, o: shuffle([m.ar].concat(oth)) });
+      var os = c2OrderStep({ s: m.rec[0], a: m.rec[1], w: m.rec[2], ar: m.ar, cl: m.cl || _wrClusters(m.ar) }); if (os) { delete os.must; st.push(os); }
+      if (m.draw) st.push({ k: 'drawword', ar: m.ar });
+      st.push({ k: 'place', s: m.ay[0], a: m.ay[1], wi: m.ay[2], word: m.ar, mid: m.id });
+      if (m.readAyah) st.push({ k: 'ayah', s: m.ay[0], a: m.ay[1] });
+      return st;
+    }
+    function c2MileStart(id) {
+      var m = c2Mile(id); if (!m) return;
+      try { showView('teacher'); } catch (e) {}
+      C2.lesson = { id: 'mile_' + id, ch: null, t: m.t, type: 'mile', mile: id };
+      C2.steps = c2MileSteps(m); C2.i = 0; C2.ok = 0; C2.n = 0; C2.ret = null;
+      c2Render(); try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    function c2MileFinish() {
+      var l = C2.lesson, m = c2Mile(l.mile), S = c2St(); C2.lesson = null;
+      if (!S.miles) S.miles = {}; if (m) S.miles[m.id] = Date.now(); try { saveState(); } catch (e) {}
+      var root = c2Root(); if (!root || !m) return;
+      var next = c2NextLesson();
+      root.innerHTML = '<div class="c2-end"><div class="c2-endico c2-cele">🌟</div><h3>' + c2T('Слово — в вашем альбоме «Мои первые слова»', 'Сөз — «Алғашқы сөздерім» альбомыңызда') + '</h3>' +
+        '<div class="card c2-endw"><button type="button" class="c2-big c2-tap" data-c2="mileplay" data-id="' + m.id + '">' + c2Ar(m.ar) + '<small>🔊</small></button><div class="c2-mut">' + c2Esc(c2T(m.fact[0], m.fact[1])) + '</div></div>' +
+        (next ? '<button type="button" class="btn btn-primary c2-next" data-c2="go" data-id="' + next.id + '">' + c2T('Дальше по курсу', 'Курс бойынша әрі қарай') + ': ' + c2Esc(c2Title(next)) + '</button>' : '') +
+        '<button type="button" class="btn c2-later" data-c2="home">' + c2T('К карте курса', 'Курс картасына') + '</button></div>';
+    }
+    function c2MilePlay(id) { var m = c2Mile(id); if (m) c2PlayWord({ s: m.rec[0], a: m.rec[1], w: m.rec[2], ar: m.ar }); }
+    // «напиши пальцем»
+    function c2DrawRun(s) {
+      var box = document.getElementById('c2-draw'); if (!box) return;
+      try { renderLetterWriteCanvas(box, s.ar, { guide: 'fill', fs: 'min(24vw,110px)' }); } catch (e) {}
+      var cmp = document.getElementById('write-compare'), nx = document.getElementById('c2-draw-next');
+      if (cmp && nx) cmp.addEventListener('click', function () { nx.hidden = false; });
+    }
+    // «положи слово на его место в аяте»
+    function c2PlaceWords(s) { var ay = (typeof wbwStudyAyahsFor === 'function' ? wbwStudyAyahsFor(s.s) : []).filter(function (x) { return +x.ayah === +s.a; })[0]; return ay ? (ay.words || []) : []; }
+    function c2PlaceGo() {
+      var s = C2.steps[C2.i]; if (!s || s.k !== 'place' || C2.answered) return; C2.answered = true;
+      var g = document.querySelector('.c2-gap'); if (g) { g.textContent = s.word; g.classList.add('on'); }
+      var tl = document.querySelector('.c2-ptile'); if (tl) tl.remove();
+      var nx = document.getElementById('c2-place-next'); if (nx) nx.hidden = false;
+      var ws = c2PlaceWords(s); try { _twPlayWords(s.s, s.a, ws.map(function (x, i) { return i + 1; }), null, ws.map(function (x) { return x.ar; }).join(' ')); } catch (e) { c2PlayWord({ s: s.s, a: s.a, w: s.wi, ar: s.word }); }
+    }
     function c2Finish() {
       var l = C2.lesson, S = c2St();
       S.done[l.id] = Date.now();
@@ -14440,6 +14532,8 @@ function speakLetter(ch, name, ttsOnly) {
       try { var allL = c2AllLessons(), li0 = allL.findIndex(function (x) { return x.id === l.id; }); if (['practice', 'arcade', 'revday', 'test'].indexOf(l.type) < 0 && l.ch !== 'c1') h += c2QCard(l.id, li0 > 0 ? allL[li0 - 1].id : null); } catch (e) {}
       if (l.type === 'final') { h += '<button type="button" class="btn c2-chshare" data-c2="chshare" data-ch="' + l.ch + '">📤 ' + c2T('Поделиться: глава пройдена', 'Бөлісу: тарау өтілді') + '</button>'; }
       if (adaptMsg) h += '<div class="card c2-adapt">' + adaptMsg + '</div>';
+      // 7.111: «Мои первые слова» — открылось важное слово
+      C2_MILES.filter(function (m) { return m.after === l.id; }).forEach(function (m) { var dn = S.miles && S.miles[m.id]; h += '<div class="card c2-mile"><div class="c2-mut">🌟 ' + c2T('Новое важное слово', 'Жаңа маңызды сөз') + '</div><div class="c2-big">' + c2Ar(m.ar) + '</div><b>' + c2Esc(c2T(m.t[0], m.t[1])) + '</b><button type="button" class="btn ' + (dn ? '' : 'btn-primary ') + 'c2-next" data-c2="mile" data-id="' + m.id + '">' + (dn ? '↻ ' + c2T('Ещё раз', 'Тағы бір рет') : '✨ ' + c2T('Открыть (2 минуты)', 'Ашу (2 минут)')) + '</button></div>'; });
       try { h += c2Observe(l); } catch (e) {}
       if (insp) h += '<div class="card c2-insp"><div class="c2-mut">' + c2T('Вдохновение', 'Шабыт') + '</div><div class="c2-ar c2-insp-ar" dir="rtl">' + insp.ar + '</div><div>' + c2Esc(c2T(insp.ru, insp.kk)) + '</div><div class="c2-mut">' + insp.ref + '</div></div>';
       if (exPct != null) {
@@ -14498,6 +14592,8 @@ function speakLetter(ch, name, ttsOnly) {
       // 7.90: без вопроса «с нуля / уже читаю» — сразу следующий урок; любой урок можно открыть на карте
       // 7.81: прогресс понятными числами
       var kd = c2KnownDone(), nDone = Object.keys(S.done).filter(function (id) { return !!c2Lesson(id); }).length;
+      // 7.111: альбом «Мои первые слова»
+      try { var mdone = C2_MILES.filter(function (m) { return S.miles && S.miles[m.id]; }); if (mdone.length) h += '<div class="card c2-album"><div class="c2-mut">📒 ' + c2T('Мои первые слова', 'Алғашқы сөздерім') + '</div><div class="c2-album-row" dir="rtl">' + mdone.map(function (m) { return '<button type="button" class="c2-chip c2-ar c2-tap" data-c2="mileplay" data-id="' + m.id + '" title="' + c2Esc(c2T(m.t[0], m.t[1])) + '">' + c2Ar(m.ar) + '</button>'; }).join('') + '</div></div>'; } catch (e) {}
       if (nDone) {
         var nRules = c2AllLessons().filter(function (l) { return l.type === 'rule'; }).length;
         var kr = { letters: kd.letters, marks: kd.marks, rules: kd.rules }, nW = 0, nAll = 0;
@@ -14662,6 +14758,9 @@ function speakLetter(ch, name, ttsOnly) {
       if (k === 'exit') { c2Exit(); return; }
       if (k === 'home') { c2Home(); try { window.scrollTo(0, 0); } catch (e2) {} return; }
       if (k === 'go') { c2St().started = 1; c2Start(b.getAttribute('data-id'), !!b.getAttribute('data-resume')); return; }
+      if (k === 'mile') { c2MileStart(b.getAttribute('data-id')); return; }
+      if (k === 'mileplay') { c2MilePlay(b.getAttribute('data-id')); return; }
+      if (k === 'placego') { c2PlaceGo(); return; }
       if (k === 'known') { c2St().started = 1; var S2 = c2St(); S2.openCh = { c2: 1, c3: 1, c4: 1 }; c2Home(); toast(c2T('Любой урок можно открыть сразу — начните с того, что ещё не знаете.', 'Кез келген сабақты бірден ашуға болады — әлі білмейтініңізден бастаңыз.')); return; }
       if (k === 'test') { c2Test(b.getAttribute('data-ch')); return; }
       if (k === 'rev') { c2RevStart(b.getAttribute('data-ret') || null); return; }
@@ -23973,7 +24072,7 @@ function renderLetterWriteCanvas(container, ch, opts) {
   container.innerHTML =
     '<div style="position:relative;width:100%;max-width:320px;margin:0 auto;aspect-ratio:1;border:1px solid var(--border);border-radius:0.6rem;overflow:hidden;background:var(--bg)">' +
     '<canvas id="write-canvas" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas>' +
-    '<div id="write-ghost" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-family:Amiri,serif;font-size:min(60vw,220px);color:var(--accent);opacity:0.45;pointer-events:none" dir="rtl">' + ch + '</div>' +
+    '<div id="write-ghost" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-family:Amiri,serif;font-size:' + (opts.fs || 'min(60vw,220px)') + ';color:var(--accent);opacity:0.45;pointer-events:none" dir="rtl">' + ch + '</div>' +
     '</div>' +
     '<div class="ayah-translation" style="text-align:center;margin-top:0.4rem;font-size:0.8rem">' + (kkW ? 'Есте сақтап жазыңыз, содан кейін салыстырыңыз' : 'Напишите по памяти, затем сравните') + '</div>' +
     '<div style="display:flex;gap:0.4rem;margin-top:0.5rem;max-width:320px;margin-left:auto;margin-right:auto">' +
@@ -45245,7 +45344,7 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
           ar: h.ar,
           ru: h.ru,
           kk: h.kk,
-          src: hadithLabelLocal(h.srcLabel),
+          src: h.srcLabel, // 7.111: подпись переводится при показе (hadithLabelLocal) — список запоминается один раз и не должен держать язык
           full: (h.from ? (h.from + ': «' + h.ru + '»') : h.ru),
           topic: h.topic
         };
@@ -46194,7 +46293,7 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
             kicker: isKk ? 'Күн хадисі' : 'Хадис дня',
             arabic: had.ar,
             translation: (isKk && had.kk) ? had.kk : had.ru,
-            source: had.src,
+            source: hadithLabelLocal(had.src),
             kk: isKk
           });
         });

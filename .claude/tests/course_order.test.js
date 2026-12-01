@@ -36,6 +36,19 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
       }
       const k = Object.keys(bad); if (k.length) out.push(l.id + ' [' + k.length + ']: ' + k.slice(0, 6).join('; '));
     });
+    // 7.111: «Мои первые слова» — тоже только пройденное к уроку, после которого слово открывается
+    (typeof C2_MILES !== 'undefined' ? C2_MILES : []).forEach(m => {
+      const kn = c2Known(m.after, true), bad = {};
+      if (!c2Lesson(m.after)) bad['нет урока ' + m.after] = 1;
+      for (let t = 0; t < 5; t++) c2MileSteps(m).forEach(s => {
+        if (s.k === 'info' || s.k === 'place') { check(null, kn, s.ar || s.word || '', s.k, bad); return; }
+        if (s.k === 'ayah') { const ay = (wbwStudyAyahsFor(s.s) || []).filter(x => +x.ayah === +s.a)[0]; (ay ? ay.words : []).forEach(w => check(null, kn, w.ar, 'ayah', bad)); return; }
+        (JSON.stringify(s).match(/[\u0621-\u0652\u0670\u0671\u06D6-\u06ED]+/g) || []).forEach(w => check(null, kn, w, s.k, bad));
+      });
+      const k = Object.keys(bad); if (k.length) out.push('слово ' + m.id + ' [' + k.length + ']: ' + k.slice(0, 5).join('; '));
+    });
+    // 7.111: числа «слов Корана» на конце урока — есть у каждого урока и не убывают по ходу курса
+    let prev = -1; c2AllLessons().forEach(l => { const q = C2_QSTAT[l.id]; if (!q) out.push('нет чисел слов Корана у урока ' + l.id); else { if (q[0] < prev) out.push('числа слов убывают на ' + l.id); prev = q[0]; } });
     return out;
   });
   if (errs.length) res.push('ошибки страницы: ' + errs.slice(0, 3).join(' | '));

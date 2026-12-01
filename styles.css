@@ -6436,3 +6436,14 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
   .audio-bar .pl-kbd kbd { display: inline-block; min-width: 1.4rem; padding: 0 0.35rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.74rem; text-align: center; }
 }
 @media (hover: none) { .audio-bar .pl-kbd { display: none !important; } }
+
+/* 7.111: «Мои первые слова» */
+.c2-place { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.6rem; font-size: calc(1.7rem * var(--ar-scale, 1)); line-height: 2; padding: 0.6rem 0.4rem; }
+.c2-place .c2-pw.c2-dim { opacity: 0.35; }
+.c2-gap { min-width: 4.2rem; padding: 0 0.6rem; border: 2px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); font: inherit; font-family: inherit; cursor: pointer; line-height: 1.6; }
+.c2-gap.on { border-style: solid; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); animation: plAyIn .5s ease both; }
+.c2-ptile { border: 2px solid var(--accent); border-radius: 14px; background: var(--bg-card); padding: 0.2rem 1.2rem; cursor: pointer; color: var(--text); }
+.c2-mile { text-align: center; border-color: var(--accent); }
+.c2-mile .c2-big { margin: 0.2rem 0; }
+.c2-album-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+@media (prefers-reduced-motion: reduce) { .c2-gap.on { animation: none; } }
