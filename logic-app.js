@@ -13739,13 +13739,20 @@ function speakLetter(ch, name, ttsOnly) {
       if (weak.length) { var wl = c2Lesson(weak[weak.length - 1]); return { act: 'lesson:' + wl.id, t: c2T('Повторить урок', 'Сабақты қайталау'), s: '🟡 ' + c2Title(wl) + c2T(' — в нём было много ошибок', ' — онда қате көп болды') }; }
       var last = null; c2AllLessons().forEach(function (l) { if (S.done[l.id]) last = l; });
       var ty = last ? last.type : '', g = 'letters', why = ['закрепить пройденные буквы', 'өтілген әріптерді бекіту'];
+      // 7.114: после уроков букв — по очереди разные игры на новые буквы (раньше всегда «Узнай букву»)
+      if (ty === 'letters') { var LG = [['letters', 'узнать новые буквы по названию', 'жаңа әріптерді атауынан тану'], ['minimal-pairs', 'отличить новые буквы на слух', 'жаңа әріптерді естіп ажырату'], ['quick', 'поймать новые буквы', 'жаңа әріптерді ұстау'], ['listenwrite', 'услышать букву и найти её', 'әріпті естіп, табу']]; var nL = c2AllLessons().filter(function (x) { return x.type === 'letters' && S.done[x.id]; }).length; var lg = LG[nL % LG.length]; g = lg[0]; why = [lg[1], lg[2]]; }
       if (ty === 'mark') { g = 'blend'; why = ['новая огласовка — собрать слоги', 'жаңа қозғалыс — буын құрау']; }
       else if (ty === 'review' || ty === 'forms' || ty === 'check-letters') { g = 'minimal-pairs'; why = ['различать похожие звуки', 'ұқсас дыбыстарды ажырату']; }
-      else if (ty === 'rule' && (last.rule === 'sukun' || last.rule === 'madd')) { g = 'qaida'; why = ['строки с новым знаком, как в Каиде', 'жаңа белгісі бар жолдар, Қайдадағыдай']; }
+      else if (ty === 'rule' && (last.rule === 'sukun' || last.rule === 'madd') || ty === 'len') { g = 'qaida'; why = ty === 'len' ? ['долгие и краткие слоги в строках, как в Каиде', 'ұзын және қысқа буындар жолдарда, Қайдадағыдай'] : ['строки с новым знаком, как в Каиде', 'жаңа белгісі бар жолдар, Қайдадағыдай']; }
+      else if (ty === 'rule' && (last.rule === 'wasl' || last.rule === 'mushaf' || last.rule === 'allah')) { g = 'sr-word'; why = last.rule === 'wasl' ? ['длинные слова Корана с «аль-» и хамзой', '«әл-» және һамзасы бар ұзын Құран сөздері'] : last.rule === 'mushaf' ? ['слова Корана со знаками мусхафа', 'мұсхаф белгілері бар Құран сөздері'] : ['слова Корана со словом «Аллах»', '«Аллаһ» сөзі бар Құран сөздері']; }
+      else if (ty === 'rule' && last.rule === 'waqf') { g = 'sr-ayah'; why = ['прочитать аят сами и остановиться правильно', 'аятты өзіңіз оқып, дұрыс тоқтау']; }
       else if (ty === 'rule' && ['shadda', 'tanween', 'hamza', 'sunmoon', 'tamarbuta'].indexOf(last.rule) >= 0 || ty === 'lines' || ty === 'words') { g = 'sr-word'; why = ['читать слова Корана с новым правилом', 'жаңа ережемен Құран сөздерін оқу']; }
       else if (ty === 'rule' || ty === 'check-rules') { g = 'findrule'; why = ['найти правило в настоящем аяте', 'ережені нақты аяттан табу']; }
       else if (ty === 'surah') { g = 'sr-ayah'; why = ['прочитать аят самому и сверить с чтецом', 'аятты өзіңіз оқып, қаримен салыстыру']; }
-      else if (ty === 'final') { g = 'sr-word'; why = ['читать слова Корана из пройденного', 'өтілгеннен Құран сөздерін оқу']; }
+      else if (ty === 'final') { // 7.114: после экзамена — по теме главы
+        if (last.ch === 'c6' || last.ch === 'c7') { g = 'findrule'; why = ['найти правила главы в настоящем аяте', 'тарау ережелерін нақты аяттан табу']; }
+        else if (last.ch === 'c8' || last.ch === 'c9') { g = 'sr-ayah'; why = ['прочитать аят самому и сверить с чтецом', 'аятты өзіңіз оқып, қаримен салыстыру']; }
+        else { g = 'sr-word'; why = ['читать слова Корана из пройденного', 'өтілгеннен Құран сөздерін оқу']; } }
       var pick = function (gg) { for (var lv = Math.min(c2PRec(gg), 3); lv >= 1; lv--) { try { if (c2PSteps(gg, lv).length >= 3) return lv; } catch (e) {} } return 0; };
       var lv = pick(g); if (!lv) { g = 'letters'; why = ['закрепить пройденные буквы', 'өтілген әріптерді бекіту']; lv = pick(g); }
       if (!lv) { var nx = c2NextLesson(); return nx ? { act: 'lesson:' + nx.id, t: c2T('Продолжить Курс', 'Курсты жалғастыру'), s: c2Title(nx) + c2T(' — для игр пока мало пройденного', ' — ойындарға өтілгені әзірге аз') } : null; }
