@@ -12538,10 +12538,12 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c4_sukun', t: ['Сукун — закрытый слог', 'Сукун — жабық буын'], type: 'rule', rule: 'sukun', old: ['sukun'] },
         { id: 'c3_hwy', t: ['ه و ي — و и ي нужны для долготы', 'ه و ي — و мен ي созылуға керек'], type: 'letters', letters: 'هوي', old: ['letters_13', 'letters_14'] },
         { id: 'c4_madd', t: ['Долгие гласные', 'Созылыңқы дауыстылар'], type: 'rule', rule: 'madd', old: ['standing_vowels', 'madd_tabii'] },
+        { id: 'c3_len', t: ['Краткое или долгое', 'Қысқа ма, ұзын ба'], type: 'len', old: [] },
         { id: 'c2_dr', t: ['د ذ — не соединяются слева', 'د ذ — сол жағынан жалғанбайды'], type: 'letters', letters: 'دذ', old: ['letters_4'] },
         { id: 'c2_dr2', t: ['ر ز — тоже не соединяются слева', 'ر ز — бұлар да сол жағынан жалғанбайды'], type: 'letters', letters: 'رز', old: ['letters_4', 'letters_5'] },
         { id: 'c3_ss', t: ['س ش — три зубчика', 'س ش — үш тісше'], type: 'letters', letters: 'سش', old: ['letters_6'] },
         { id: 'c3_fq', t: ['ف ق — одна и две точки', 'ف ق — бір және екі нүкте'], type: 'letters', letters: 'فق', old: ['letters_10', 'letters_11'] },
+        { id: 'c3_check2', t: ['Проверка: сукун и долгота', 'Тексеру: сукун мен созылу'], type: 'check-rules', rules: 'sukun,madd', old: [] },
         { id: 'c3_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
       ] },
       { id: 'c4', t: ['Остальные буквы', 'Қалған әріптер'], lessons: [
@@ -12560,7 +12562,9 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c5_hamza', t: ['Хамза и соединительный алиф', 'Һамза және жалғаушы әліп'], type: 'rule', rule: 'hamza', old: ['hamza_forms'] },
         { id: 'c5_al', t: ['Артикль ال: солнечные и лунные буквы', 'ال артиклі: күн және ай әріптері'], type: 'rule', rule: 'sunmoon', old: ['sun_moon'] },
         { id: 'c5_ta', t: ['Та-марбута и алиф-максура', 'Тә-марбута және әліп-мақсура'], type: 'rule', rule: 'tamarbuta', old: ['taa_marbuta', 'alif_maqsura'] },
+        { id: 'c5_wasl', t: ['Читаем слитно: стыки слов', 'Жалғап оқимыз: сөз түйісі'], type: 'rule', rule: 'wasl', old: [] },
         { id: 'c4_words', t: ['Читаем слова из Корана', 'Құран сөздерін оқимыз'], type: 'words', old: ['syllables_mixed', 'construct_2', 'qaida_lines_1'] },
+        { id: 'c5_check', t: ['Проверка: шадда, танвин, письмо Корана', 'Тексеру: шәдда, тәнуин, Құран жазуы'], type: 'check-rules', rules: 'shadda,tanween,hamza,sunmoon,wasl,tamarbuta', old: [] },
         { id: 'c5_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
       ] },
       { id: 'c6', t: ['Таджвид: нун и мим', 'Тәжуид: нұн мен мим'], lessons: [
@@ -12579,6 +12583,8 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c5_allah', t: ['Слово «Аллах» и буквы в начале сур', '«Аллаһ» сөзі және сүре басындағы әріптер'], type: 'rule', rule: 'allah', old: ['lafzul_jalalah', 'muqattaat'] },
         { id: 'c7_ra', t: ['Буква ر: твёрдая и мягкая', 'ر әрпі: жуан және жіңішке'], type: 'rule', rule: 'ra', old: ['raa_rules'] },
         { id: 'c7_waqf', t: ['Знаки остановки', 'Тоқтау белгілері'], type: 'rule', rule: 'waqf', old: ['waqf'] },
+        { id: 'c7_signs', t: ['Знаки мусхафа', 'Мұсхаф белгілері'], type: 'rule', rule: 'mushaf', old: [] },
+        { id: 'c7_check', t: ['Проверка: звуки, долготы, остановки', 'Тексеру: дыбыстар, созылу, тоқтау'], type: 'check-rules', rules: 'qalqala,maddf,allah,ra,waqf,mushaf', old: [] },
         { id: 'c7_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
       ] },
       { id: 'c8', t: ['Читаем Фатиху', 'Фатиханы оқимыз'], lessons: [
@@ -12660,6 +12666,17 @@ function speakLetter(ch, name, ttsOnly) {
               { a: ['الضَّآلِّينَ: после долготы шадда — сколько тянем?', 'الضَّآلِّينَ: созылудан кейін шәдда — қанша созамыз?'], o: [['6 счётов', '6 есеп'], ['2 счёта', '2 есеп'], ['4 счёта', '4 есеп']] }] },
         ra: { ref: 'Тяжёлые и лёгкие', read: ['رَبِّ', 'رُسُلُ', 'رِزْقًا', 'فِرْعَوْنَ', 'مَرْيَمَ'], meet: ['ر твёрдая (густая) с фатхой и даммой: رَبِّ, رُسُلُ. Мягкая с кясрой: رِجَالٌ. ر с сукуном берёт качество предыдущей огласовки: مَرْيَمَ — твёрдая, فِرْعَوْنَ — мягкая. Есть исключения (например, قِرْطَاسٍ — твёрдая) и правила для остановки — они в Теории.', 'ر фатха мен даммада жуан: رَبِّ, رُسُلُ. Кәсрада жіңішке: رِجَالٌ. Сукунды ر алдыңғы қозғалыстың сапасын алады: مَرْيَمَ — жуан, فِرْعَوْنَ — жіңішке. Ерекшеліктер (мысалы, قِرْطَاسٍ — жуан) және тоқтау ережелері бар — олар Теорияда.'],
           cls: { a: ['Как звучит ر в этом слове?', 'Бұл сөзде ر қалай естіледі?'], items: [['رَبِّ', 0], ['رُسُلُ', 0], ['مَرْيَمَ', 0], ['قُرْآنٌ', 0], ['رِجَالٌ', 1], ['فِرْعَوْنَ', 1], ['رِزْقًا', 1]], o: [['Твёрдо', 'Жуан'], ['Мягко', 'Жіңішке']] } },
+        // 7.107: стыки слов — примеры в уроке берутся из настоящих аятов (Фатиха, суры 90–114), транскрипция — движком сайта
+        wasl: { ref: 'останавливаться', phr: true, meet: ['В Коране слова читают слитно, без остановки на каждом. На стыке: ٱ в середине фразы не читается, а долгая гласная перед ним становится краткой — فِى ٱلْأَرْضِ «филь-ард», ٱهْدِنَا ٱلصِّرَٰطَ «ихдина-с-сират». Танвин перед ٱ получает «и»: أَحَدٌ ٱللَّهُ «ахадуни-ллах».', 'Құранда сөздер әрқайсысында тоқтамай, жалғап оқылады. Түйісте: сөйлем ортасындағы ٱ оқылмайды, ал оның алдындағы ұзын дауысты қысқарады — فِى ٱلْأَرْضِ «фил-әрд», ٱهْدِنَا ٱلصِّرَٰطَ «иһдинә-с-сират». ٱ алдындағы тәнуин «и» алады: أَحَدٌ ٱللَّهُ «әхәдуни-лләһ».'],
+          q: [{ a: ['Читается ли ٱ в середине фразы?', 'Сөйлем ортасында ٱ оқыла ма?'], o: [['Нет — читаем слитно', 'Жоқ — жалғап оқимыз'], ['Да, как «а»', 'Иә, «а» болып'], ['Да, как «и»', 'Иә, «и» болып']] },
+              { a: ['Как прочитать فِى ٱلْأَرْضِ слитно?', 'فِى ٱلْأَرْضِ қалай жалғап оқылады?'], o: [['«филь-ард» — долгое «и» стало кратким', '«фил-әрд» — ұзын «и» қысқарды'], ['«фии аль-ард» — с остановкой', '«фии әл-әрд» — тоқтаумен'], ['«фии-ль-ард»', '«фии-л-әрд»']] },
+              { a: ['Танвин перед ٱ: как прочитать أَحَدٌ ٱللَّهُ слитно?', 'ٱ алдындағы тәнуин: أَحَدٌ ٱللَّهُ қалай жалғап оқылады?'], o: [['«ахадуни-ллах»', '«әхәдуни-лләһ»'], ['«ахадун аллах»', '«әхәдун аллаһ»'], ['«ахад аллах»', '«әхәд аллаһ»']] }] },
+        // 7.107: знаки мусхафа; примеры — слова из учебных данных Корана (сверены с текстом в data-quran-learning.js)
+        mushaf: { ref: '', meet: ['Маленькие знаки мусхафа подсказывают чтение. Кружок ۟ над буквой — буква пишется, но не читается: كَفَرُوا۟ «кафару», أُو۟لَٰٓئِكَ «уля-ика» (не путайте с сукуном ۡ — там буква читается, только без гласной). Маленькая و после ه — долгое «у»: لَهُۥ «ляху», маленькая ي — долгое «и»: بِهِۦ «бихи»; при остановке на таком слове долгота пропадает: لَهُۥ → «лах». Маленькая م над нун — иклаб: مِنۢ بَعْدِ «мим-баʻди». ۜ — сакта: короткая пауза без вдоха.', 'Мұсхафтың кішкентай белгілері оқуды көрсетеді. Әріп үстіндегі ۟ дөңгелегі — әріп жазылады, бірақ оқылмайды: كَفَرُوا۟ «кәфәру», أُو۟لَٰٓئِكَ «улә-ик» (ۡ сукунмен шатастырмаңыз — онда әріп оқылады, тек дауыссыз). ه-дан кейінгі кішкентай و — ұзын «у»: لَهُۥ «ләһу», кішкентай ي — ұзын «и»: بِهِۦ «биһи»; мұндай сөзде тоқтағанда созылу түсіп қалады: لَهُۥ → «ләһ». Нұн үстіндегі кішкентай م — иқлаб: مِنۢ بَعْدِ «мим-бәʻди». ۜ — сакта: демсіз қысқа үзіліс.'],
+          read: ['كَفَرُوا۟', 'أُو۟لَٰٓئِكَ', 'ءَامَنُوا۟', 'وَعَمِلُوا۟'],
+          q: [{ a: ['Что значит кружок ۟ над буквой?', 'Әріп үстіндегі ۟ дөңгелегі нені білдіреді?'], o: [['Буква не читается', 'Әріп оқылмайды'], ['Сукун — гласной нет', 'Сукун — дауысты жоқ'], ['Буква удваивается', 'Әріп қосарланады']] },
+              { a: ['Маленькая و после ه (لَهُۥ) — как читаем?', 'ه-дан кейінгі кішкентай و (لَهُۥ) — қалай оқимыз?'], o: [['Тянем «у» на 2 счёта', '«у»-ны 2 есепке созамыз'], ['Читаем как «в»', '«в» деп оқимыз'], ['Не читаем вовсе', 'Мүлде оқымаймыз']] }],
+          cls: { a: ['Что подсказывает маленький знак в этом слове?', 'Бұл сөздегі кішкентай белгі нені көрсетеді?'], items: [['أُو۟لَٰٓئِكَ', 0], ['كَفَرُوا۟', 0], ['لَهُۥ', 1], ['بِهِۦ', 2], ['مِنۢ بَعْدِ', 3], ['عِوَجًا ۜ', 4]], o: [['Буква не читается', 'Әріп оқылмайды'], ['Долгое «у»', 'Ұзын «у»'], ['Долгое «и»', 'Ұзын «и»'], ['«н» → «м» (иклаб)', '«н» → «м» (иқлаб)'], ['Пауза без вдоха (сакта)', 'Демсіз үзіліс (сакта)']] } },
         waqf: { ref: 'Вакф', meet: ['Маленькие знаки над строкой подсказывают, где останавливаться: ۘ — обязательно остановиться, ۙ — не останавливаться (на конце аята — можно), ۚ — можно, ۖ — лучше продолжить, ۗ — лучше остановиться, ۛ … ۛ — остановиться на одном из двух мест. Как останавливаться: последняя огласовка и танвин не читаются (أَحَدٌ → «ахад»), танвин с фатхой — долгое «а» (أَفْوَاجًا → «афвааджаа»), ة — лёгкое «х».', 'Жол үстіндегі кішкентай белгілер қай жерде тоқтауды көрсетеді: ۘ — міндетті түрде тоқтау, ۙ — тоқтамау (аят соңында — болады), ۚ — тоқтауға болады, ۖ — жалғастырған жақсы, ۗ — тоқтаған жақсы, ۛ … ۛ — екі жердің бірінде тоқтау. Қалай тоқтау керек: соңғы қозғалыс пен тәнуин оқылмайды (أَحَدٌ → «ахад»), фатхалы тәнуин — ұзын «а» (أَفْوَاجًا → «афуәәджәә»), ة — жеңіл «һ».'],
           q: [{ a: ['Как прочитать أَحَدٌ, если остановиться на нём?', 'أَحَدٌ сөзінде тоқтасақ, қалай оқимыз?'], o: [['«ахад» — без огласовки и без «н»', '«ахад» — қозғалыссыз әрі «н»-сыз'], ['«ахадун»', '«ахадун»'], ['«ахада»', '«ахада»']] },
               { a: ['Как прочитать أَفْوَاجًا при остановке?', 'أَفْوَاجًا сөзінде тоқтағанда қалай оқимыз?'], o: [['«афвааджаа» — танвин с фатхой становится долгим «а»', '«афуәәджәә» — фатхалы тәнуин ұзын «а» болады'], ['«афвааджан»', '«афуәәджән»'], ['«афваадж»', '«афуәәдж»']] },
@@ -12672,7 +12689,7 @@ function speakLetter(ch, name, ttsOnly) {
     var C2_NOON_NAMES = { izhar: ['Изхар — ясно', 'Изһар — анық'], idgham: ['Идгам — слияние', 'Идғам — қосылу'], iqlab: ['Иклаб — в «м»', 'Иқлаб — «м»-ге'], ikhfa: ['Ихфа — скрыто', 'Ихфа — жасырын'] };
     // ссылка в Теория по правилу (поиск по заголовку)
     function c2RefKey(rule) {
-      var r = c2Rule(rule); if (!r) return '';
+      var r = c2Rule(rule); if (!r || !r.ref) return ''; // 7.107: без темы в Теории — без ссылки (пустой ref совпадал с первым правилом)
       try {
         var hit = (typeof TAJWEED_RULES !== 'undefined') && TAJWEED_RULES.find(function (x) { return String(x.title).toLowerCase().indexOf(String(r.ref).toLowerCase()) >= 0; });
         if (hit) return 'R:' + hit.title;
@@ -12701,7 +12718,7 @@ function speakLetter(ch, name, ttsOnly) {
       var mk = { 'َ': kn.marks.indexOf('fatha') >= 0, 'ِ': kn.marks.indexOf('kasra') >= 0, 'ُ': kn.marks.indexOf('damma') >= 0,
         'ْ': kn.rules.indexOf('sukun') >= 0, 'ّ': kn.rules.indexOf('shadda') >= 0, 'ً': kn.rules.indexOf('tanween') >= 0, 'ٌ': kn.rules.indexOf('tanween') >= 0, 'ٍ': kn.rules.indexOf('tanween') >= 0,
         'ٰ': kn.rules.indexOf('madd') >= 0, 'ۡ': kn.rules.indexOf('sukun') >= 0 };
-      return { set: set, mk: mk, hamzaOk: kn.rules.indexOf('hamza') >= 0, alOk: kn.rules.indexOf('sunmoon') >= 0, taOk: kn.rules.indexOf('tamarbuta') >= 0, waqf: kn.rules.indexOf('waqf') >= 0 };
+      return { set: set, mk: mk, hamzaOk: kn.rules.indexOf('hamza') >= 0, alOk: kn.rules.indexOf('sunmoon') >= 0, taOk: kn.rules.indexOf('tamarbuta') >= 0, waqf: kn.rules.indexOf('waqf') >= 0, mushafOk: kn.rules.indexOf('mushaf') >= 0 };
     }
     // 7.82: можно ли прочитать слово (по буквенным кластерам) с этими знаниями
     function c2ClOk(cl, x) {
@@ -12711,9 +12728,10 @@ function speakLetter(ch, name, ttsOnly) {
         if (base === 'ٱ' && !x.alOk) return false;
         if ((base === 'ة' || base === 'ى') && !x.taOk) return false; // 7.104: ة и ى — только после урока «Та-марбута и алиф-максура»
         if (c.length === 1 && !x.mk['ٰ']) return false; // буква без знака — долгота или немая: только после урока о долгих
+        if (base === 'ۥ' || base === 'ۦ') return !!x.mushafOk && Array.from(c.slice(1)).every(function (m) { return /[ۖ-ۭٕٓٔ]/.test(m) && x.waqf; }); // 7.107: маленькие و/ي — после урока «Знаки мусхафа»
         var b = C2_NORM[base] || base;
         if (!x.set[b]) return false;
-        return Array.from(c.slice(1)).every(function (m) { return x.mk[m] === true || /[ۖ-ۭٕٓٔ]/.test(m) && x.waqf; });
+        return Array.from(c.slice(1)).every(function (m) { return x.mk[m] === true || (m === '\u06DF' ? !!x.mushafOk : /[ۖ-ۭٕٓٔ]/.test(m) && x.waqf); });
       });
     }
     function c2ReadableWords(kn) {
@@ -12868,6 +12886,22 @@ function speakLetter(ch, name, ttsOnly) {
         var ms = c2MatchSyl(lets, knIn.marks.slice(-Math.max(1, marks.length + 1))); if (ms) p2.push(ms);
         return st.concat(shuffle(p2)).concat(c2Review(kn, 2));
       }
+      // 7.107: «Краткое или долгое» — самая частая явная ошибка: слышать и читать разницу 1 и 2 счёта
+      if (lesson.type === 'len') {
+        st.push({ k: 'info', ico: '⏱', txt: ['Огласовка — краткий звук на 1 счёт: بَ «ба». С буквой долготы — вдвое дольше, 2 счёта: بَا «баа». Сократить долгое или растянуть краткое — явная ошибка: меняется слово. Слушайте и читайте внимательно.', 'Қозғалыс — 1 есептік қысқа дыбыс: بَ «бә». Созылу әрпімен — екі есе ұзақ, 2 есеп: بَا «бәә». Ұзынды қысқарту не қысқаны созу — анық қате: сөз өзгереді. Мұқият тыңдап, оқыңыз.'] });
+        var lensL = knIn.letters.filter(function (c) { return 'اوي'.indexOf(c) < 0; }), LV = [['fatha', 'ا'], ['kasra', 'ي'], ['damma', 'و']].filter(function (x) { return knIn.marks.indexOf(x[0]) >= 0 && (x[1] === 'ا' || knIn.letters.indexOf(x[1]) >= 0); });
+        var pl = [], lensyl = function (ch, v, long) { var s = c2Syl(ch, C2_MARKS[v[0]]); return long ? s + s.slice(-1) : s; };
+        for (var li2 = 0; li2 < 4 && LV.length; li2++) { var lc = c2Pick(lensL, 1)[0], lv2 = c2Pick(LV, 1)[0], sh = lc + C2_MARKS[lv2[0]].h, lg = sh + lv2[1], isL = Math.random() < 0.5; pl.push({ k: 'listensyl', ar: isL ? lg : sh, o: shuffle([sh, lg]), key: 'R:madd' }); }
+        for (var li3 = 0; li3 < 4 && LV.length; li3++) { var lc3 = c2Pick(lensL, 1)[0], lv3 = c2Pick(LV, 1)[0], oth3 = c2Pick(LV.filter(function (x) { return x !== lv3; }), 1)[0] || lv3, isL3 = Math.random() < 0.5;
+          var a3 = lensyl(lc3, lv3, isL3); pl.push({ k: 'readsyl', ar: lc3 + C2_MARKS[lv3[0]].h + (isL3 ? lv3[1] : ''), ans: a3, o: c2Uniq(a3, [lensyl(lc3, lv3, !isL3), lensyl(lc3, oth3, isL3)], 3), key: 'R:madd' }); }
+        // слова Корана с долготой: неверный вариант — то же слово, прочитанное кратко
+        shuffle(c2ReadableWords(knIn).filter(function (w) { return /َا|ِي|ُو|ٰ/.test(w.ar); })).slice(0, 12).some(function (w) {
+          var tr = c2Tr(w.ar), shrt = tr.replace(/(аа|ии|уу|әә)/, function (m) { return m.charAt(0); });
+          if (shrt !== tr) pl.push({ k: 'readword', ar: w.ar, ans: tr, o: c2Uniq(tr, [shrt, tr.replace(/([аиуә])(?![аиуә])/, '$1$1')].filter(function (x) { return x !== tr; }), 3), key: 'R:madd' });
+          return pl.filter(function (x) { return x.k === 'readword'; }).length >= 3;
+        });
+        return st.concat(shuffle(pl)).concat(c2Review(kn, 2));
+      }
       if (lesson.type === 'review' || lesson.type === 'forms' || lesson.type === 'check-letters') {
         var letsR = knIn.letters, pr = [];
         if (lesson.type === 'forms') {
@@ -12898,13 +12932,14 @@ function speakLetter(ch, name, ttsOnly) {
           // 7.104: слова-примеры — только из пройденных букв и знаков (раньше, например, إِنَّ стояло в уроке о шадде до урока о хамзе)
           var rdList = (R2.read || []).filter(function (ar) { try { return c2ClOk(_wrClusters(ar), c2ReadCtx(knIn)); } catch (e) { return false; } });
           if (R2.read && rdList.length < 4) {
-            var mkRe = { sukun: /[ْۡ]/, shadda: /ّ/, tanween: /[ًٌٍ]/, madd: /َا|ِي|ُو|ٰ/ }[rid];
+            var mkRe = { sukun: /[ْۡ]/, shadda: /ّ/, tanween: /[ًٌٍ]/, madd: /َا|ِي|ُو|ٰ/, mushaf: /\u06DF/ }[rid];
             if (mkRe) shuffle(c2ReadableWords(knIn).filter(function (w) { return mkRe.test(w.ar) && rdList.indexOf(w.ar) < 0; })).slice(0, 6 - rdList.length).forEach(function (w) { rdList.push(w.ar); });
           }
           if (rdList.length) c2Pick(rdList, lesson.type === 'rule' ? 4 : 2).forEach(function (ar) {
             var others = c2Pick(rdList.filter(function (x) { return x !== ar; }), 2);
             pr2.push({ k: 'readword', ar: ar, ans: c2Tr(ar), o: c2Uniq(c2Tr(ar), others.map(c2Tr), 3), key: 'R:' + rid });
           });
+          if (R2.phr) { var phs = c2WaslPhrases(knIn); c2Pick(phs, lesson.type === 'rule' ? 5 : 2).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(phs.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); }
           if (R2.cls) c2Pick(R2.cls.items, lesson.type === 'rule' ? 5 : 2).forEach(function (it) { pr2.push({ k: 'cls', r: rid, item: it[0], ans: it[1], key: 'R:' + rid }); });
           if (R2.noon) {
             // 7.99: спрашиваем только о пройденных правилах нуна; остальные буквы — «другое правило (дальше)»
@@ -12998,6 +13033,18 @@ function speakLetter(ch, name, ttsOnly) {
       return st;
     }
 
+    // 7.107: пары слов на стыке с ٱ из настоящих аятов: ar — пара, tr — слитное чтение, sep — чтение по словам с остановкой (неверный вариант)
+    function c2WaslPhrases(kn) {
+      var ctx = c2ReadCtx(kn), out = [], seen = {}, surs = [1];
+      try { Object.keys(WBW_STUDY_SURAHS || {}).forEach(function (n) { surs.push(+n); }); } catch (e) {}
+      surs.forEach(function (sn) { (typeof wbwStudyAyahsFor === 'function' ? wbwStudyAyahsFor(sn) : []).forEach(function (ay) { var ws = ay.words || []; for (var j = 0; j + 1 < ws.length; j++) {
+        var a = ws[j].ar, b = ws[j + 1].ar; if (!a || !b || !/^ٱ/.test(b)) continue;
+        var ph = a + ' ' + b; if (seen[ph]) continue; seen[ph] = 1;
+        try { if (!c2ClOk(_wrClusters(a), ctx) || !c2ClOk(_wrClusters(b), ctx)) continue; } catch (e) { continue; }
+        var tr = c2Tr(ph), sep = c2Tr(a) + ' ' + c2Tr(b); if (tr && sep && tr !== sep) out.push({ ar: ph, tr: tr, sep: sep, s: sn, a: ay.ayah });
+      } }); });
+      return out;
+    }
     // ---------- плеер урока ----------
     var C2 = { lesson: null, steps: null, i: 0, ok: 0, n: 0, answered: false, bt: [] };
     // ---------- 7.81: короткие уроки, темп, повторение дня, прогресс, шпаргалка, напоминание ----------
@@ -13276,7 +13323,7 @@ function speakLetter(ch, name, ttsOnly) {
     function c2PStarted() { var d = c2St().done || {}; return Object.keys(d).some(function (id) { return id !== 'c1_orient' && !!c2Lesson(id); }); }
     var C2_KN_LET = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', C2_KN_NORM = { 'ى': 'ي', 'ة': 'ت', 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ؤ': 'و', 'ئ': 'ي', 'ء': 'ا' };
     var C2_KN_MK = { 'َ': 'fatha', 'ِ': 'kasra', 'ُ': 'damma' }, C2_KN_RL = { 'ْ': 'sukun', 'ۡ': 'sukun', 'ّ': 'shadda', 'ً': 'tanween', 'ٌ': 'tanween', 'ٍ': 'tanween', 'ٰ': 'madd', 'ٓ': 'madd' };
-    var C2_KN_SP = { 'ء': 'hamza', 'أ': 'hamza', 'إ': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza', 'ٱ': 'hamza', 'آ': 'hamza', 'ة': 'tamarbuta', 'ى': 'tamarbuta' };
+    var C2_KN_SP = { 'ء': 'hamza', 'أ': 'hamza', 'إ': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza', 'ٱ': 'hamza', 'آ': 'hamza', 'ة': 'tamarbuta', 'ى': 'tamarbuta', '\u06DF': 'mushaf', '\u06E5': 'mushaf', '\u06E6': 'mushaf' };
     // все ли буквы и знаки в тексте (или в задании целиком) уже пройдены
     function c2PKnOk(x, kn) {
       var s = typeof x === 'string' ? x : JSON.stringify(x), m = s.match(/[\u0621-\u0652\u0670\u0671]+/g) || [];
@@ -13608,7 +13655,7 @@ function speakLetter(ch, name, ttsOnly) {
     function c2NodeIco(l) {
       if (l.letters) return '<span class="c2-ar">' + c2Esc(Array.from(l.letters).join(' ')) + '</span>';
       if (l.type === 'mark') return '<span class="c2-ar">' + c2Esc(l.mark.split(',').map(function (m) { return 'ب' + C2_MARKS[m].h; }).join(' ')) + '</span>';
-      return { orient: '↩', review: '🔁', forms: '🔀', 'check-letters': '✅', 'check-rules': '✅', rule: '📘', words: '📝', surah: '📖', final: '🌟' }[l.type] || '○';
+      return { len: '⏱', orient: '↩', review: '🔁', forms: '🔀', 'check-letters': '✅', 'check-rules': '✅', rule: '📘', words: '📝', surah: '📖', final: '🌟' }[l.type] || '○';
     }
     function c2Root() { return document.getElementById('teacher-body'); }
     function c2Start(id, resume) {
@@ -13945,7 +13992,7 @@ function speakLetter(ch, name, ttsOnly) {
         case 'readsyl': case 'readword':
           if (s.join) return h + '<div class="c2-q">' + c2T('Из каких букв состоит слово?', 'Сөз қай әріптерден тұрады?') + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o)); }).join('') + '</div>';
           // 7.99: слоги из строки чтения — «слог», слова — «слово» (раньше одинаково, и бессмысленные слоги выглядели как слова)
-          return h + '<div class="c2-q">' + (s.line || s.k === 'readsyl' ? c2T('Как читается этот слог?', 'Бұл буын қалай оқылады?') : c2T('Как читается это слово?', 'Бұл сөз қалай оқылады?')) + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
+          return h + '<div class="c2-q">' + (s.phr ? c2T('Как читаются эти слова слитно?', 'Бұл сөздер жалғап қалай оқылады?') : s.line || s.k === 'readsyl' ? c2T('Как читается этот слог?', 'Бұл буын қалай оқылады?') : c2T('Как читается это слово?', 'Бұл сөз қалай оқылады?')) + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
         case 'listensyl':
           return h + '<div class="c2-q">' + c2T('Послушайте и выберите слог', 'Тыңдап, буынды таңдаңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button><div class="c2-opts">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o), 'c2-big-opt'); }).join('') + '</div>';
         case 'listenword':

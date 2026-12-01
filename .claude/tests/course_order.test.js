@@ -11,7 +11,7 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
   const res = await p.evaluate(() => {
     const out = [], LET = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
     const MK = { 'َ': 'fatha', 'ِ': 'kasra', 'ُ': 'damma' }, RL = { 'ْ': 'sukun', 'ۡ': 'sukun', 'ّ': 'shadda', 'ً': 'tanween', 'ٌ': 'tanween', 'ٍ': 'tanween', 'ٰ': 'madd', 'ٓ': 'maddf' };
-    const SPEC = { 'ء': 'hamza', 'أ': 'hamza', 'إ': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza', 'ٱ': 'hamza', 'آ': 'hamza', 'ة': 'tamarbuta', 'ى': 'tamarbuta' };
+    const SPEC = { 'ء': 'hamza', 'أ': 'hamza', 'إ': 'hamza', 'ؤ': 'hamza', 'ئ': 'hamza', 'ٱ': 'hamza', 'آ': 'hamza', 'ة': 'tamarbuta', 'ى': 'tamarbuta', '\u06DF': 'mushaf', '\u06E5': 'mushaf', '\u06E6': 'mushaf' };
     const NORM = { 'ى': 'ي', 'ة': 'ت', 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ؤ': 'و', 'ئ': 'ي' };
     const check = (l, kn, w, where, bad) => {
       for (const ch of w) {
