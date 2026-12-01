@@ -13855,7 +13855,7 @@ function speakLetter(ch, name, ttsOnly) {
       C2.answered = false;
       var total = C2.steps.length, pct = Math.round(C2.i / total * 100), arc = C2.lesson.type === 'arcade';
       if (arc) pct = Math.min(100, Math.round((Date.now() - C2.t0) / C2.dur * 100));
-      var h = '<div class="c2-top"><button type="button" class="c2-x" data-c2="exit" aria-label="' + c2T('Выйти', 'Шығу') + '">✕</button><div class="c2-pb' + (arc ? ' c2-pbt' : '') + '"><i style="width:' + pct + '%"></i></div><span class="c2-cnt">' + (arc ? '<span data-c2-clock>' + c2Clock() + '</span> · ' + c2T('ур.', 'дең.') + ' ' + (C2.lvl || 1) : (C2.i + 1) + '/' + total) + '</span></div>';
+      var h = '<div class="c2-top"><button type="button" class="c2-x" data-c2="exit" aria-label="' + c2T('Выйти', 'Шығу') + '">✕</button><div class="c2-pb' + (arc ? ' c2-pbt' : '') + '"><i style="width:' + pct + '%"></i></div><span class="c2-cnt">' + (arc ? '<span data-c2-clock>' + c2Clock() + '</span> · ' + c2T('ур.', 'дең.') + ' ' + (C2.lvl || 1) : (C2.i + 1) + '/' + total) + '</span><button type="button" class="c2-slow' + (c2St().slow ? ' on' : '') + '" data-c2="slowtg" title="' + c2T('Чтец медленнее (0,75×)', 'Қари баяуырақ (0,75×)') + '" aria-label="' + c2T('Чтец медленнее', 'Қари баяуырақ') + '">🐢</button></div>';
       try { root.classList.toggle('c2-kids', !!c2St().kids); } catch (e) {}
       try { var tabOn = C2.ret === 'games' ? 'games' : 'teacher'; document.querySelectorAll('#view-teacher .study-switch-btn').forEach(function (bt) { bt.classList.toggle('btn-primary', bt.getAttribute('data-study') === tabOn); }); var sttl = document.querySelector('#view-teacher .section-title'); if (sttl) sttl.textContent = tabOn === 'games' ? c2T('Практика', 'Машықтану') : c2T('Курс', 'Курс'); } catch (e) {}
       // 7.81: подсказка «как отвечать» при первой встрече с заданием; упрощение после ошибок; кнопка «Подсказка»
@@ -14702,6 +14702,8 @@ function speakLetter(ch, name, ttsOnly) {
       var seg2 = function (k, on, offL, onL) { return '<div class="c2-seg">' + [[0, offL], [1, onL]].map(function (x) { return '<button type="button" class="' + ((on ? 1 : 0) === x[0] ? 'on' : '') + '" data-c2="opt" data-k="' + k + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
       h += '<div class="card c2-setrow"><div class="c2-mut">' + c2T('Темп уроков', 'Сабақ қарқыны') + '</div><div class="c2-seg">' +
         [['calm', 'Спокойно', 'Баяу'], ['normal', 'Обычно', 'Қалыпты'], ['fast', 'Быстро', 'Жылдам']].map(function (x) { return '<button type="button" class="' + (pc === x[0] ? 'on' : '') + '" data-c2="pace" data-v="' + x[0] + '">' + c2T(x[1], x[2]) + '</button>'; }).join('') + '</div>' +
+        '<div class="c2-mut" style="margin-top:0.6rem">🎙 ' + c2T('Чтец курса и практики: Мишари Рашид аль-Афаси (буквы — отдельные записи названий)', 'Курс пен машықтану қарисы: Мишари Рашид әл-Афаси (әріптер — атауларының бөлек жазбалары)') + '</div>' +
+        '<div class="c2-mut" style="margin-top:0.6rem">' + c2T('Скорость чтеца', 'Қари жылдамдығы') + '</div>' + seg2('slow', !!S.slow, c2T('Обычная', 'Қалыпты'), '🐢 ' + c2T('Медленнее (0,75×)', 'Баяуырақ (0,75×)')) +
         '<div class="c2-mut" style="margin-top:0.6rem">' + c2T('Звук и вибрация ответа (курс и практика)', 'Жауап дыбысы мен дірілі (курс және машықтану)') + '</div>' + seg2('sfx', S.sfx !== false, c2T('Выкл', 'Өшік'), c2T('Вкл', 'Қосулы')) +
         '<div class="c2-mut" style="margin-top:0.6rem">' + c2T('Детский режим — крупнее, больше звука и игр', 'Балалар режимі — ірірек, дыбыс пен ойын көбірек') + '</div>' + seg2('kids', !!S.kids, c2T('Выкл', 'Өшік'), c2T('Вкл', 'Қосулы')) +
         '<div class="c2-mut" style="margin-top:0.6rem">' + c2T('Напоминание об уроке', 'Сабақ туралы еске салу') + '</div>';
@@ -14849,6 +14851,7 @@ function speakLetter(ch, name, ttsOnly) {
       if (k === 'lall') { c2Root().querySelectorAll('.c2-lch small').forEach(function (x) { x.hidden = false; }); return; }
       if (k === 'arcade') { c2ArcadeStart(b.getAttribute('data-ret') || null); return; }
       if (k === 'back') { C2.lesson = null; var rt = b.getAttribute('data-ret') || 'games'; if (rt === 'teacher') { c2Home(); return; } try { showView(rt); } catch (e) {} try { if (typeof qzHubRefresh === 'function') qzHubRefresh(); } catch (e) {} return; }
+      if (k === 'slowtg') { var S12 = c2St(); S12.slow = !S12.slow; try { saveState(); } catch (e12) {} b.classList.toggle('on', !!S12.slow); toast(S12.slow ? c2T('Чтец — медленнее (0,75×)', 'Қари — баяуырақ (0,75×)') : c2T('Чтец — обычная скорость', 'Қари — қалыпты жылдамдық')); return; }
       if (k === 'opt') { var S11 = c2St(), ok2 = b.getAttribute('data-k'); S11[ok2] = b.getAttribute('data-v') === '1'; try { saveState(); } catch (e11) {} c2Home(); if (ok2 === 'sfx' && S11.sfx) c2Sfx(true); return; }
       if (k === 'racheck' && cur) { var ra = c2Root().querySelector('.c2-ra'); if (ra) ra.hidden = false; c2PlayWord(cur.w); return; }
       if (k === 'sheet') { c2Sheet(b.getAttribute('data-ch')); return; }
@@ -18446,7 +18449,11 @@ function renderMistakes() {
     // 6.98: слово звучит голосом выбранного чтеца — вырезаем его из записи аята по отметкам слов quran.com
     // (api.quran.com, поле segments). Для чтецов без отметок — Хусари (подпись на кнопке это говорит).
     const TW_QDC_RECITATION = { 'ar.alafasy': 7, 'ar.husary': 6, 'ar.husarymuallim': 12, 'ar.abdulsamad': 2, 'ar.abdulbasitmurattal': 2, 'ar.abdulbasitmujawwad': 1, 'ar.shaatree': 4, 'ar.minshawi': 9, 'ar.minshawimujawwad': 8, 'ar.hanirifai': 5, 'ar.tablawi': 11, 'ar.sudais': 3, 'ar.shuraim': 10 };
+    // 7.117: в Курсе и Практике (экран «Курс») всегда один чтец — Мишари Рашид аль-Афаси (разметка слов на quran.com, recitation 7)
+    function _twInCourse() { try { var tv = document.getElementById('view-teacher'); return !!(tv && tv.offsetParent !== null); } catch (e) { return false; } }
+    function _twRate() { try { return _twInCourse() && c2St().slow ? 0.75 : 1; } catch (e) { return 1; } }
     function _twWordReciter() {
+      if (_twInCourse()) return { rid: 7, own: true };
       var r = (state.settings && state.settings.reciter) || '';
       return TW_QDC_RECITATION[r] ? { rid: TW_QDC_RECITATION[r], own: true } : { rid: 6, own: false };
     }
@@ -18490,6 +18497,7 @@ function renderMistakes() {
         var start = function() {
           if (run !== _twSegRun) return;
           try { au.currentTime = from; } catch(e) {}
+          try { au.playbackRate = _twRate(); au.preservesPitch = true; } catch(e) {} // 7.117: «🐢 медленнее» в Курсе
           var pr = au.play(); if (pr && pr.catch) pr.catch(function() {});
           var tick = function() {
             if (run !== _twSegRun) return;

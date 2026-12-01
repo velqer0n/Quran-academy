@@ -6447,3 +6447,7 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .c2-mile .c2-big { margin: 0.2rem 0; }
 .c2-album-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
 @media (prefers-reduced-motion: reduce) { .c2-gap.on { animation: none; } }
+
+/* 7.117: «🐢 медленнее» в полоске урока */
+.c2-slow { border: 1px solid var(--border); background: var(--bg-card); border-radius: 999px; padding: 0.1rem 0.45rem; font-size: 0.95rem; cursor: pointer; opacity: 0.55; margin-left: 0.3rem; }
+.c2-slow.on { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
