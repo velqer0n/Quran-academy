@@ -13160,6 +13160,7 @@ function speakLetter(ch, name, ttsOnly) {
           var firstBig = (ayahs.filter(function (ay) { return (ay.words || []).length >= 3; })[0] || {}).ayah; // 7.109
           ayahs.forEach(function (ay) {
             st.push({ k: 'ayah', s: lesson.s, a: ay.ayah });
+            st.push({ k: 'shadow', s: lesson.s, a: ay.ayah }); // 7.116: послушать чтеца и повторить вслух
             var words = (ay.words || []).map(function (w, i) { return { s: lesson.s, a: ay.ayah, w: i + 1, ar: w.ar, m: w.meaning || '' }; });
             var _seenW = {}; words = words.filter(function (x) { if (_seenW[x.ar]) return false; _seenW[x.ar] = 1; return true; });
             if (words.length >= 3 && ay.ayah === firstBig) { var wcl = words.map(function (x) { x.cl = _wrClusters(x.ar); return x; }), ow = c2ScatterFrom(wcl, 1, c2GameLvl(lesson)); if (!ow.length) ow = c2OrderFrom(wcl, 1); st = st.concat(ow); }
@@ -14061,6 +14062,8 @@ function speakLetter(ch, name, ttsOnly) {
       var kk = isKk(), h = '';
       if (s.rev) h += '<div class="c2-rev">🔁 ' + c2T('Повторение', 'Қайталау') + '</div>';
       switch (s.k) {
+        case 'shadow':
+          return h + '<div class="c2-q">🔁 ' + c2T('Повторяйте за чтецом: нажмите «Весь аят», послушайте и прочитайте вслух так же — с теми же долготами, гунной и остановкой в конце. Трудное слово нажмите отдельно. Повторите 2–3 раза.', 'Қаридің артынан қайталаңыз: «Толық аят» басып, тыңдап, дәл солай дауыстап оқыңыз — сол созылулармен, ғуннамен және соңында тоқтаумен. Қиын сөзді жеке басыңыз. 2–3 рет қайталаңыз.') + '</div>' + c2AyahHtml(s) + '<button type="button" class="btn btn-primary c2-next" data-c2="next">✓ ' + c2T('Повторил(а)', 'Қайталадым') + '</button>';
         case 'drawword':
           return h + '<div class="c2-q">' + c2T('Напишите слово пальцем — обведите бледный образец, потом нажмите «Готово — сравнить»', 'Сөзді саусақпен жазыңыз — бозғылт үлгіні айналдырып, «Дайын — салыстыру» басыңыз') + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div id="c2-draw"></div><button type="button" class="btn btn-primary c2-next" id="c2-draw-next" data-c2="next" style="display:none">' + c2T('Дальше', 'Әрі қарай') + '</button>';
         case 'place': {
@@ -14446,6 +14449,28 @@ function speakLetter(ch, name, ttsOnly) {
     }
     var C2_MARK_WHY = [['َ', 'фатха — черта над буквой → «а»', 'фатха — әріп үстіндегі сызық → «а»'], ['ِ', 'кясра — черта под буквой → «и»', 'кәсра — әріп астындағы сызық → «и»'], ['ُ', 'дамма — «запятая» над буквой → «у»', 'дамма — әріп үстіндегі «үтір» → «у»'], ['ْ', 'сукун — кружок: буква без гласного', 'сукун — дөңгелек: әріп дауыссыз'], ['ّ', 'шадда — буква звучит дважды', 'шәдда — әріп екі рет айтылады'], ['ً', 'танвин фатха → «ан»', 'тәнуин фатха → «ан»'], ['ٍ', 'танвин кясра → «ин»', 'тәнуин кәсра → «ин»'], ['ٌ', 'танвин дамма → «ун»', 'тәнуин дамма → «ун»'], ['ٰ', 'маленький алиф — долгое «а»', 'кішкене әліп — созылған «а»']];
     function c2MarkWhy(ar) { var seen = [], kk = isKk(); C2_MARK_WHY.forEach(function (m) { if (String(ar).indexOf(m[0]) >= 0 && seen.length < 3) seen.push(kk ? m[2] : m[1]); }); return seen.length ? (kk ? 'Белгілерге қараңыз: ' : 'Смотрите на знаки: ') + seen.join('; ') + '.' : ''; }
+    // 7.116: курс пройден — итог (самооценка) и что делать дальше
+    function c2AfterCourseHtml() {
+      var S = c2St(), kd = c2KnownDone(), ex = S.exam || {}, exs = Object.keys(ex).sort().map(function (k) { return ex[k]; }), avg = exs.length ? Math.round(exs.reduce(function (a, b) { return a + b; }, 0) / exs.length) : null;
+      var q = C2_QSTAT.c9_final || C2_QSTAT.c7_signs || [0, 0], pct = Math.round(q[0] / C2_QTOTAL * 100), nM = Object.keys(S.miles || {}).length;
+      return '<div class="card c2-result"><div class="c2-mut">🎓 ' + c2T('Итог курса', 'Курс қорытындысы') + '</div>' +
+        '<div class="c2-stats"><div><b>' + kd.letters.length + '</b><span>' + c2T('из 28 букв', '28 әріптен') + '</span></div><div><b>' + kd.rules.length + '</b><span>' + c2T('правил', 'ереже') + '</span></div><div><b>' + pct + '%</b><span>' + c2T('слов Корана — знаками, которые вы знаете', 'Құран сөздері — білетін белгілеріңізбен') + '</span></div></div>' +
+        (avg != null ? '<div>' + c2T('Средний результат экзаменов глав: ', 'Тарау емтихандарының орташа нәтижесі: ') + '<b>' + avg + '%</b></div>' : '') +
+        '<div class="c2-mut" style="margin-top:0.35rem">' + c2T('Это самооценка по заданиям сайта, а не иджаза. Чтение лучше проверить у учителя с иджазой.', 'Бұл — сайт тапсырмалары бойынша өзін-өзі бағалау, ижаза емес. Оқуды ижазасы бар ұстазға тексерткен жөн.') + '</div>' +
+        '<button type="button" class="btn btn-sm c2-next" data-c2="resshare">📤 ' + c2T('Поделиться итогом', 'Қорытындымен бөлісу') + '</button></div>' +
+        '<div class="card c2-after"><div class="c2-mut">🧭 ' + c2T('Что дальше', 'Әрі қарай не істеу керек') + '</div><ol style="margin:0.3rem 0 0 1.1rem;padding:0;line-height:1.6">' +
+        '<li>' + c2T('Читайте суры 90–114 по порядку — у каждого слова есть разбор и голос чтеца («Суры» → «Короткие»).', '90–114 сүрелерді ретімен оқыңыз — әр сөздің талдауы мен қари дауысы бар («Сүрелер» → «Қысқа»).') + '</li>' +
+        '<li>' + c2T('Цель — страница мусхафа в неделю, потом в день. Режим «Мусхаф» листается как книга.', 'Мақсат — аптасына мұсхафтың бір беті, кейін күніне. «Мұсхаф» режимі кітаптай парақталады.') + '</li>' +
+        '<li>' + c2T('Повторение дня — 3 минуты, чтобы не забывать правила.', 'Күн қайталауы — ережелерді ұмытпау үшін 3 минут.') + '</li>' +
+        '<li>' + c2T('Учите короткие суры наизусть: в плеере есть пауза «повторите за чтецом».', 'Қысқа сүрелерді жаттаңыз: ойнатқышта «қаридің артынан қайталаңыз» үзілісі бар.') + '</li></ol>' +
+        '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.4rem"><button type="button" class="btn btn-primary btn-sm" data-c2="aftergo" data-v="home">📖 ' + c2T('К сурам', 'Сүрелерге') + '</button><button type="button" class="btn btn-sm" data-c2="rev">🔁 ' + c2T('Повторение дня', 'Күн қайталауы') + '</button></div></div>';
+    }
+    function c2ResultShare() {
+      var S = c2St(), kd = c2KnownDone(), q = C2_QSTAT.c9_final || [0, 0];
+      var txt = c2T('Я прошёл(а) курс чтения Корана в Quran Academy: ', 'Мен Quran Academy-де Құран оқу курсын аяқтадым: ') + kd.letters.length + c2T(' букв, ', ' әріп, ') + kd.rules.length + c2T(' правил, ', ' ереже, ') + c2T('Фатиха и короткие суры. ', 'Фатиха және қысқа сүрелер. ') + (location.origin && /^http/.test(location.origin) ? location.origin + location.pathname : '');
+      try { if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; } } catch (e) {}
+      try { navigator.clipboard.writeText(txt); toast(c2T('Текст скопирован', 'Мәтін көшірілді')); } catch (e) { toast(txt); }
+    }
     // ===== 7.111: «Мои первые слова» — важное слово открывается, как только пройдены все его буквы и знаки =====
     // Факты сверены по тексту Усмани (alquran.cloud): имя Аллаха — 2699 раз (с басмалой Фатихи, без басмал в начале сур);
     // со слова قُلْ начинаются суры 72, 109, 112, 113, 114; басмалой начинаются все суры, кроме 9-й.
@@ -14567,7 +14592,7 @@ function speakLetter(ch, name, ttsOnly) {
         weak = false; // свои кнопки уже показаны
       }
       if (weak) h += '<div class="card c2-adapt">🟡 ' + c2T('Урок пройден, но ошибок было много (' + wErr + ' из ' + wFst + '). Пройдите его ещё раз — это пара минут, зато следующий урок пойдёт легче.', 'Сабақ өтілді, бірақ қате көп болды (' + wFst + ' ішінен ' + wErr + '). Оны тағы бір рет өтіңіз — бірер минут, ал келесі сабақ жеңілірек болады.') + '</div><button type="button" class="btn btn-primary c2-next" data-c2="go" data-id="' + l.id + '">🔁 ' + c2T('Пройти урок ещё раз', 'Сабақты қайта өту') + '</button>';
-      h += (next ? '<button type="button" class="btn ' + (weak ? '' : 'btn-primary ') + 'c2-next" data-c2="go" data-id="' + next.id + '">' + c2T('Следующий урок', 'Келесі сабақ') + ': ' + c2Esc(c2Title(next)) + '</button>' : '<div class="card">' + c2T('Курс пройден целиком. Читайте Коран в разделе «Суры» — с подсветкой таджвида и чтецом.', 'Курс толық өтілді. Құранды «Сүрелер» бөлімінде — тәжуид түстерімен және қаримен оқыңыз.') + '</div>') +
+      h += (next ? '<button type="button" class="btn ' + (weak ? '' : 'btn-primary ') + 'c2-next" data-c2="go" data-id="' + next.id + '">' + c2T('Следующий урок', 'Келесі сабақ') + ': ' + c2Esc(c2Title(next)) + '</button>' : c2AfterCourseHtml()) +
         '<button type="button" class="btn c2-later" data-c2="home">' + c2T('На сегодня хватит', 'Бүгінге жетеді') + '</button></div>';
       C2.lesson = null; C2._endWord = w;
       root.innerHTML = h;
@@ -14617,6 +14642,7 @@ function speakLetter(ch, name, ttsOnly) {
       // 7.90: без вопроса «с нуля / уже читаю» — сразу следующий урок; любой урок можно открыть на карте
       // 7.81: прогресс понятными числами
       var kd = c2KnownDone(), nDone = Object.keys(S.done).filter(function (id) { return !!c2Lesson(id); }).length;
+      try { if (!c2NextLesson()) h += c2AfterCourseHtml(); } catch (e) {} // 7.116: курс пройден — итог и «Что дальше» на карте
       // 7.112: слова, которые открылись раньше (уроки пройдены до появления «Моих первых слов»), — предлагаем на карте
       try { var mnew = C2_MILES.filter(function (m) { return S.done[m.after] && !(S.miles && S.miles[m.id]); }); if (mnew.length) h += '<div class="card c2-mile"><div class="c2-mut">🌟 ' + c2T('Для вас открыты важные слова', 'Сізге маңызды сөздер ашылды') + '</div><div class="c2-album-row" dir="rtl" style="justify-content:center">' + mnew.map(function (m) { return '<button type="button" class="btn c2-next" data-c2="mile" data-id="' + m.id + '" title="' + c2Esc(c2T(m.t[0], m.t[1])) + '">✨ ' + c2Ar(m.ar) + '</button>'; }).join('') + '</div></div>'; } catch (e) {}
       // 7.111: альбом «Мои первые слова»
@@ -14630,6 +14656,18 @@ function speakLetter(ch, name, ttsOnly) {
           '<div><b>' + nW + '</b><span>' + c2T('слов из сур курса можете прочитать', 'курс сүрелерінің сөзін оқи аласыз') + '</span></div></div>';
         try { var qp = c2QPrefix(); if (qp && C2_QSTAT[qp]) h += c2QCard(qp, null); } catch (e) {}
       }
+      // 7.116: сколько осталось — по примерной длине уроков (буквы ~5 мин, правило ~4, экзамен ~7, сура ~5), при 15 минутах в день
+      try {
+        var LMIN = { letters: 5, mark: 4, rule: 4, len: 4, review: 4, forms: 4, final: 7, surah: 5, words: 4, lines: 4, orient: 2 };
+        var leftL = c2AllLessons().filter(function (l) { return !S.done[l.id]; }), minAll = 0, minFat = 0, fatSeen = false;
+        leftL.forEach(function (l) { var m = LMIN[l.type] || 4; minAll += m; if (!fatSeen) minFat += m; if (l.id === 'c8_f3') fatSeen = true; });
+        if (leftL.length) {
+          var days = function (m) { return Math.max(1, Math.ceil(m / 15)); }, fatLeft = !S.done.c8_f3;
+          h += '<div class="card c2-eta"><div class="c2-mut">⏳ ' + c2T('Сколько осталось', 'Қанша қалды') + '</div>' +
+            '<div>' + c2T('Уроков: ', 'Сабақ: ') + '<b>' + leftL.length + '</b> · ' + c2T('около ', 'шамамен ') + '<b>' + Math.round(minAll / 60 * 10) / 10 + '</b> ' + c2T('ч', 'сағ') + '</div>' +
+            '<div>' + c2T('По 15 минут в день — курс за ', 'Күніне 15 минуттан — курс ') + '<b>' + days(minAll) + '</b> ' + c2T('дн.', 'күнде') + (fatLeft ? c2T(', до чтения Фатихи — ', ', Фатиханы оқуға дейін — ') + '<b>' + days(minFat) + '</b> ' + c2T('дн.', 'күн') : '') + '</div></div>';
+        }
+      } catch (e) {}
       // 7.81: повторение дня; после перерыва — «с возвращением»
       if (nDone && S.revDay !== c2Today() && kd.letters.length) {
         var away = S.lastT && Date.now() - S.lastT > 3 * 86400000;
@@ -14786,6 +14824,8 @@ function speakLetter(ch, name, ttsOnly) {
       if (k === 'home') { c2Home(); try { window.scrollTo(0, 0); } catch (e2) {} return; }
       if (k === 'go') { c2St().started = 1; c2Start(b.getAttribute('data-id'), !!b.getAttribute('data-resume')); return; }
       if (k === 'mile') { c2MileStart(b.getAttribute('data-id')); return; }
+      if (k === 'resshare') { c2ResultShare(); return; }
+      if (k === 'aftergo') { try { showView(b.getAttribute('data-v') || 'home'); } catch (e) {} return; }
       if (k === 'mileplay') { c2MilePlay(b.getAttribute('data-id')); return; }
       if (k === 'placego') { c2PlaceGo(); return; }
       if (k === 'known') { c2St().started = 1; var S2 = c2St(); S2.openCh = { c2: 1, c3: 1, c4: 1 }; c2Home(); toast(c2T('Любой урок можно открыть сразу — начните с того, что ещё не знаете.', 'Кез келген сабақты бірден ашуға болады — әлі білмейтініңізден бастаңыз.')); return; }
