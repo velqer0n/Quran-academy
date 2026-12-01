@@ -721,6 +721,9 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
       }
       SIDE_NAV_ITEMS.forEach(function(it) { var b = nav.querySelector('[data-view="' + it[0] + '"]'); if (b) b.textContent = kk ? it[2] : it[1]; });
     }
+    // 7.110: голос телефона (синтез речи) отключён во всём сайте — звучат только записи чтецов и записи букв.
+    // Старые места, которые его вызывали, получают «ошибку» и идут своим запасным путём (сообщение/без звука).
+    (function () { try { var ss = window.speechSynthesis; if (!ss) return; ss.getVoices = function () { return []; }; ss.speak = function (u) { setTimeout(function () { try { if (u && u.onerror) u.onerror({ error: 'not-allowed' }); } catch (e) {} }, 0); }; } catch (e) {} })();
     function applyLanguage() {
       // 7.109: плеер перерисовываем на новом языке (перевод, транскрипция, «аят N из M»); раньше менялся только следующий аят
       try { setTimeout(function () { var el = document.getElementById('pl-now'); if (!el || typeof audioQueue === 'undefined' || !audioQueue[audioQueueIdx]) return; el.dataset.k = ''; el.dataset.s = ''; el._plAy = null; el.classList.remove('pl-list'); plNowUpdate(audioQueue[audioQueueIdx]); }, 700); } catch (e) {}
@@ -5065,6 +5068,10 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
     // Озвучка дуа/азкаров без записи чтеца: голос устройства (build 6.53: Google TTS убран).
     // Очередь (next/prev/повтор/подсветка) продолжает работать как обычно.
     function playTtsQueueItem(item, idx) {
+      // 7.110: голос телефона отключён: у этого текста нет записи чтеца — сообщаем и не играем (раньше читал синтезатор)
+      try { paintQueueItemUi(item); } catch (e) {}
+      toast(isKk() ? 'Бұл мәтіннің қари жазбасы жоқ — телефон дауысы өшірілген. Мәтінді өзіңіз оқыңыз.' : 'Для этого текста нет записи чтеца — голос телефона отключён. Прочитайте текст сами.');
+      return;
       try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e) {}
       window._ttsPlaying = false;
       const text = (item.ar || '').trim();
@@ -9854,7 +9861,7 @@ function speakLetter(ch, name, ttsOnly) {
       const kkH = isKk();
       const L0 = el._hkL || 'ب';
       el.innerHTML =
-        '<p class="ayah-translation" style="margin-bottom:0.6rem;text-align:left" dir="ltr">' + (kkH ? 'Харакаттар — оқудың кілті. Кестедегі буынды басыңыз — тыңдаңыз; әріпті жоғарыдан ауыстырыңыз.' : 'Огласовки — ключ к чтению. Нажмите слог в таблице — прозвучит; букву можно сменить сверху.') + '</p>' +
+        '<p class="ayah-translation" style="margin-bottom:0.6rem;text-align:left" dir="ltr">' + (kkH ? 'Харакаттар — оқудың кілті. Кестеде әріпті жоғарыдан таңдаңыз (оның жазбасы естіледі), буындарды өзіңіз оқыңыз; Құрандағы сөздерді төменде қаридің дауысымен тыңдаңыз.' : 'Огласовки — ключ к чтению. В таблице выберите букву сверху (прозвучит её запись), слоги читайте сами; слова из Корана ниже — голосом чтеца.') + '</p>' +
         harakatDemoHtml() +
         // 7.50: порядок — знаки → как звучат в Коране → краткая/долгая → таблица → тренажёр
         // карточки знаков — свёрнуты
@@ -12560,7 +12567,50 @@ function speakLetter(ch, name, ttsOnly) {
     function c2TrF(ar) { try { var t = window.arTransFullLang ? window.arTransFullLang(ar, isKk()) : c2Tr(ar); return String(t || c2Tr(ar)).toLowerCase(); } catch (e) { return c2Tr(ar); } }
     function c2Tr(ar) { try { var r = window.arTrans ? window.arTrans(ar, isKk()) : ar; return /^А[лл]лаа?[хһ]/.test(r) ? r : r.charAt(0).toLowerCase() + r.slice(1); } catch (e) { return ar; } } // 7.99: варианты ответа — со строчной, как у слогов
     function c2SayLetter(ch) { try { if (!playLetterRec(ch)) speakArText(ch, 0.7); } catch (e) {} }
-    function c2Say(ar, rate) { try { speakArText(ar, rate || 0.6); } catch (e) {} }
+    // 7.110: без синтеза речи телефона. Буква — запись буквы, слово (или пара слов) из Корана — запись чтеца;
+    // для слогов записей нет — там 🔊 не показываем, а пишем, что найти/собрать.
+    var _c2RecIdx = null;
+    function c2RecNorm(s) { return String(s || '').replace(/[\u06D6-\u06ED\u0640]/g, '').replace(/\s+/g, ' ').trim(); }
+    function c2RecFor(ar) {
+      ar = String(ar || '').trim(); if (!ar) return null;
+      if (/^[\u0627-\u064A]$/.test(ar) && c2Letter(ar)) return { t: 'L', ch: ar };
+      if (!_c2RecIdx) {
+        _c2RecIdx = {};
+        var addW = function (s, a, w, x) { if (!x || !s || !a || !w) return; var k = c2RecNorm(x); if (!_c2RecIdx[k]) _c2RecIdx[k] = { t: 'W', s: s, a: a, w: w, ar: x }; };
+        try { c2WordsAll().forEach(function (w) { addW(w.s, w.a, w.w, w.ar); }); } catch (e) {}
+        try { var surs = [1]; Object.keys(WBW_STUDY_SURAHS || {}).forEach(function (n) { surs.push(+n); }); surs.forEach(function (sn) { (wbwStudyAyahsFor(sn) || []).forEach(function (ay) { (ay.words || []).forEach(function (x, i) { addW(sn, ay.ayah, i + 1, x.ar); }); }); }); } catch (e) {}
+      }
+      return _c2RecIdx[c2RecNorm(ar)] || null;
+    }
+    function c2Say(ar) {
+      var rc = c2RecFor(ar);
+      if (rc && rc.t === 'L') { c2SayLetter(rc.ch); return true; }
+      if (rc && rc.t === 'W') { c2PlayWord(rc); return true; }
+      try { if (!c2Say._t || Date.now() - c2Say._t > 8000) { c2Say._t = Date.now(); toast(c2T('Для этого слога нет записи чтеца — прочитайте сами.', 'Бұл буынның қари жазбасы жоқ — өзіңіз оқыңыз.')); } } catch (e) {}
+      return false;
+    }
+    // кнопки 🔊 без записи — убираем (у слогов), чтобы не было немых кнопок
+    function c2FixSay(root) {
+      if (!root) return;
+      root.querySelectorAll('[data-c2="say"]').forEach(function (b) {
+        if (c2RecFor(b.getAttribute('data-ar'))) return;
+        if (b.classList.contains('c2-play')) { b.remove(); return; }
+        b.removeAttribute('data-c2'); b.classList.remove('c2-tap'); var sm = b.querySelector('small'); if (sm && /🔊/.test(sm.textContent)) sm.remove();
+      });
+    }
+    (function () { var tb = document.getElementById('teacher-body'); if (!tb || typeof MutationObserver === 'undefined') return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { c2FixSay(tb); } catch (e) {} }, 0); }).observe(tb, { childList: true, subtree: true }); })();
+    // слог без записи в заданиях «послушайте/соберите» — письменная подсказка; варианты с той же записью кириллицей убираем, чтобы ответ был один
+    function c2CueFix(steps) {
+      (steps || []).forEach(function (s) {
+        if ((s.k !== 'listensyl' && s.k !== 'build') || c2RecFor(s.ar)) return;
+        s.cue = c2TrF(s.ar);
+        if (s.k === 'listensyl' && s.o) {
+          s.o = s.o.filter(function (o) { return o === s.ar || c2TrF(o) !== s.cue; });
+          if (s.o.length < 2) { var base = Array.from(s.ar)[0]; ['َ', 'ِ', 'ُ'].forEach(function (h) { var x = base + h; if (s.o.length < 3 && s.o.indexOf(x) < 0 && c2TrF(x) !== s.cue) s.o.push(x); }); s.o = shuffle(s.o); }
+        }
+      });
+      return steps;
+    }
 
     // ---------- данные курса ----------
     // t: [ru, kk]; type — генератор шагов; old — уроки старого курса (для переноса прогресса)
@@ -12694,7 +12744,7 @@ function speakLetter(ch, name, ttsOnly) {
           q: [{ a: ['Как читается ة, если остановиться на слове?', 'Сөзде тоқтасақ, ة қалай оқылады?'], o: [['Как лёгкое «х»: «джаннах»', 'Жеңіл «һ» болып: «джәннәһ»'], ['Как «т»', '«т» болып'], ['Не читается вовсе', 'Мүлде оқылмайды']] },
               { a: ['Как читается ى без точек в конце слова?', 'Сөз соңындағы нүктесіз ى қалай оқылады?'], o: [['По огласовке перед ней: после фатхи — «аа», после кясры — «ии»', 'Алдындағы қозғалысқа қарай: фатхадан кейін — «аа», кәсрадан кейін — «ии»'], ['Всегда как долгое «а»', 'Әрқашан ұзын «а» болып'], ['Как буква «й»', '«Й» әрпі болып']] }],
           cls: { a: ['Как читается ى в этом слове?', 'Бұл сөздегі ى қалай оқылады?'], items: [['عَلَى', 0], ['هُدًى', 0], ['مُوسَىٰ', 0], ['فِى', 1], ['ٱلَّذِى', 1], ['يُؤْتِى', 1]], o: [['Долгое «а»', 'Ұзын «а»'], ['Долгое «и»', 'Ұзын «и»']] } },
-        allah: { ref: 'Аллах', meet: ['В слове «Аллах» ل звучит твёрдо после фатхи и даммы (قَالَ ٱللَّهُ, رَسُولُ ٱللَّهِ) и мягко после кясры (بِسْمِ ٱللَّهِ). Буквы в начале некоторых сур (الٓمٓ) читаются по названиям: «Алиф Лям Мим».', '«Аллаһ» сөзінде ل фатха мен даммадан кейін жуан (قَالَ ٱللَّهُ, رَسُولُ ٱللَّهِ), кәсрадан кейін жіңішке (بِسْمِ ٱللَّهِ) оқылады. Кейбір сүрелердің басындағы әріптер (الٓمٓ) атауымен оқылады: «Әліф Ләм Мим».'],
+        allah: { ref: 'Аллах', alh: true, meet: ['В слове «Аллах» ل звучит твёрдо после фатхи и даммы (قَالَ ٱللَّهُ, رَسُولُ ٱللَّهِ) и мягко после кясры (بِسْمِ ٱللَّهِ). Буквы в начале некоторых сур (الٓمٓ) читаются по названиям: «Алиф Лям Мим».', '«Аллаһ» сөзінде ل фатха мен даммадан кейін жуан (قَالَ ٱللَّهُ, رَسُولُ ٱللَّهِ), кәсрадан кейін жіңішке (بِسْمِ ٱللَّهِ) оқылады. Кейбір сүрелердің басындағы әріптер (الٓمٓ) атауымен оқылады: «Әліф Ләм Мим».'],
           cls: { a: ['Как звучит ل в слове «Аллах» здесь?', 'Мұнда «Аллаһ» сөзіндегі ل қалай естіледі?'], items: [['قَالَ ٱللَّهُ', 0], ['رَسُولُ ٱللَّهِ', 0], ['نَصْرُ ٱللَّهِ', 0], ['بِسْمِ ٱللَّهِ', 1], ['بِٱللَّهِ', 1], ['لِلَّهِ', 1]], o: [['Твёрдо', 'Жуан'], ['Мягко', 'Жіңішке']] },
           q: [{ a: ['Как читается الٓمٓ в начале суры?', 'Сүре басындағы الٓمٓ қалай оқылады?'], o: [['Алиф Лям Мим — по названиям букв', 'Әліф Ләм Мим — әріп атауларымен'], ['«Алам»', '«Әләм»'], ['Не читается', 'Оқылмайды']] }] },
         izhar: { ref: 'Изхар', tags: [], noon: true, izh: true, meet: ['Нун с сукуном или танвин перед буквами горла ء ه ع ح غ خ читается ясно, без гунны: مِنْ هَادٍ — «мин хаад».', 'Сукунды нұн немесе тануин тамақ әріптерінің (ء ه ع ح غ خ) алдында гуннасыз, анық оқылады: مِنْ هَادٍ — «мин һәәд».'] },
@@ -12883,7 +12933,7 @@ function speakLetter(ch, name, ttsOnly) {
       return out;
     }
     // 7.104: знания урока действуют на «Почини слово» только во время сборки урока (игры Практики — по своим уровням)
-    function c2Steps(lesson) { try { return c2StepsBuild(lesson); } finally { _c2FixKn = null; } }
+    function c2Steps(lesson) { try { return c2CueFix(c2StepsBuild(lesson)); } finally { _c2FixKn = null; } }
     function c2StepsBuild(lesson) {
       var kn = c2Known(lesson.id, false), knIn = c2Known(lesson.id, true), st = [];
       _c2FixKn = knIn;
@@ -12947,6 +12997,9 @@ function speakLetter(ch, name, ttsOnly) {
           if (shrt !== tr) pl.push({ k: 'readword', ar: w.ar, ans: tr, o: c2Uniq(tr, [shrt, tr.replace(/([аиуә])(?![аиуә])/, '$1$1')].filter(function (x) { return x !== tr; }), 3), key: 'R:madd' });
           return pl.filter(function (x) { return x.k === 'readword'; }).length >= 3;
         });
+        // 7.110: на слух — настоящий чтец (слова Корана с долготой), а не голос телефона
+        var lwPool = c2ReadableWords(knIn).filter(function (w) { return /َا|ِي|ُو|ٰ/.test(w.ar) && w.s && w.a && w.w; });
+        c2Pick(lwPool, 2).forEach(function (w) { var oth = c2Pick(lwPool.filter(function (x) { return x.ar !== w.ar; }), 2); if (oth.length === 2) pl.push({ k: 'listenword', w: w, o: shuffle([w].concat(oth)).map(function (x) { return x.ar; }), key: 'R:madd' }); });
         return st.concat(shuffle(pl)).concat(c2Review(kn, 2));
       }
       if (lesson.type === 'review' || lesson.type === 'forms' || lesson.type === 'check-letters') {
@@ -12987,6 +13040,7 @@ function speakLetter(ch, name, ttsOnly) {
             pr2.push({ k: 'readword', ar: ar, ans: c2Tr(ar), o: c2Uniq(c2Tr(ar), others.map(c2Tr), 3), key: 'R:' + rid });
           });
           if (R2.izh) { var izs = c2PairPhrases(knIn, function (a, b) { return /(نْ|[ًٌٍ])$/.test(a) && /^[ءأإآعحغخه]/.test(b); }); c2Pick(izs, lesson.type === 'rule' ? 3 : 1).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(izs.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); }
+          if (R2.alh) { var als = c2PairPhrases(knIn, function (a, b) { return /^ٱللَّه/.test(b); }); c2Pick(als, lesson.type === 'rule' ? 3 : 1).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(als.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); } // 7.110: «Аллах» в настоящих фразах из аятов
           if (R2.phr) { var phs = c2WaslPhrases(knIn); c2Pick(phs, lesson.type === 'rule' ? 5 : 2).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(phs.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); }
           if (R2.cls) c2Pick(R2.cls.items, lesson.type === 'rule' ? 5 : 2).forEach(function (it) { pr2.push({ k: 'cls', r: rid, item: it[0], ans: it[1], key: 'R:' + rid }); });
           if (R2.noon) {
@@ -13549,7 +13603,7 @@ function speakLetter(ch, name, ttsOnly) {
         if (st && kn.started && !c2PKnOk(st, kn)) st = null; // 7.104: задание с непройденной буквой или знаком — не показываем
         if (st) { st = JSON.parse(JSON.stringify(st)); delete st.must; if (!out.some(function (x) { return JSON.stringify(x) === JSON.stringify(st); })) out.push(st); }
       }
-      return out;
+      return c2CueFix(out);
     }
     // «Найди в слове»: 1 — короткое слово, буква показана; 2 — любое слово, только название; 3 — все места в аяте
     function c2FindStep(ch, ws, lvl) {
@@ -14071,13 +14125,13 @@ function speakLetter(ch, name, ttsOnly) {
           // 7.99: слоги из строки чтения — «слог», слова — «слово» (раньше одинаково, и бессмысленные слоги выглядели как слова)
           return h + '<div class="c2-q">' + (s.phr ? c2T('Как читаются эти слова слитно?', 'Бұл сөздер жалғап қалай оқылады?') : s.line || s.k === 'readsyl' ? c2T('Как читается этот слог?', 'Бұл буын қалай оқылады?') : c2T('Как читается это слово?', 'Бұл сөз қалай оқылады?')) + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
         case 'listensyl':
-          return h + '<div class="c2-q">' + c2T('Послушайте и выберите слог', 'Тыңдап, буынды таңдаңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button><div class="c2-opts">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o), 'c2-big-opt'); }).join('') + '</div>';
+          return h + (s.cue ? '<div class="c2-q">' + c2T('Найдите слог', 'Буынды табыңыз') + ' «<b>' + c2Esc(s.cue) + '</b>»</div>' : '<div class="c2-q">' + c2T('Послушайте и выберите слог', 'Тыңдап, буынды таңдаңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button>') + '<div class="c2-opts">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o), 'c2-big-opt'); }).join('') + '</div>';
         case 'listenword':
           return h + '<div class="c2-q">' + c2T('Послушайте чтеца и выберите слово', 'Қариді тыңдап, сөзді таңдаңыз') + '</div><button type="button" class="c2-play" data-c2="word">🔊</button><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o)); }).join('') + '</div>';
         case 'meaning':
           return h + '<div class="c2-q">' + c2T('Что значит это слово?', 'Бұл сөз нені білдіреді?') + '</div><div class="c2-big c2-tap" data-c2="word">' + c2Ar(s.w.ar) + '<small>🔊</small></div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
         case 'build':
-          return h + '<div class="c2-q">' + c2T('Соберите слог', 'Буынды құрастырыңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button><div class="c2-slot" dir="rtl"></div><div class="c2-tiles" dir="rtl">' + s.tiles.map(function (t, i) { return '<button type="button" class="c2-tile" data-c2-t="' + i + '">' + c2Ar(t) + '</button>'; }).join('') + '</div><button type="button" class="btn btn-sm c2-clear" data-c2="clr">↺ ' + c2T('Заново', 'Қайтадан') + '</button>';
+          return h + (s.cue ? '<div class="c2-q">' + c2T('Соберите слог', 'Буынды құрастырыңыз') + ' «<b>' + c2Esc(s.cue) + '</b>»</div>' : '<div class="c2-q">' + c2T('Соберите слог', 'Буынды құрастырыңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button>') + '<div class="c2-slot" dir="rtl"></div><div class="c2-tiles" dir="rtl">' + s.tiles.map(function (t, i) { return '<button type="button" class="c2-tile" data-c2-t="' + i + '">' + c2Ar(t) + '</button>'; }).join('') + '</div><button type="button" class="btn btn-sm c2-clear" data-c2="clr">↺ ' + c2T('Заново', 'Қайтадан') + '</button>';
         case 'cls': {
           var R2 = c2Rule(s.r).cls;
           return h + '<div class="c2-q">' + c2Esc(c2T(R2.a[0], R2.a[1])) + '</div><div class="c2-big' + (R2.big ? ' c2-huge' : '') + '">' + c2Ar((R2.show || '') + s.item) + '</div><div class="c2-opts c2-col">' + R2.o.map(function (o, i) { return c2OptBtn(i, c2Esc(c2T(o[0], o[1]))); }).join('') + '</div>';
@@ -16694,6 +16748,9 @@ function renderMistakes() {
     // Запуск анимации: по кнопке «Показать звук» (вместе со звуком буквы) и при нажатии на обычные
     // кнопки «Произнести» в «Теории» и «Учителе» (звук там играют их собственные обработчики).
     function mouthSaySyl(txt) {
+      // 7.110: голос телефона отключён — буква играет записью, слог без записи не озвучивается
+      try { var t0 = String(txt || '').trim(); if (/^[\u0627-\u064A]$/.test(t0) && typeof playLetterRec === 'function') playLetterRec(t0); } catch (e) {}
+      return;
       try {
         if (!window.speechSynthesis) return;
         window.speechSynthesis.cancel();
