@@ -6409,3 +6409,30 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .qw-pf b{font-family:var(--font-arabic,'Amiri'),serif;font-size:1.5rem;line-height:1.4;color:var(--accent)}
 .qw-pf i{font-style:normal;font-size:0.76rem;text-align:center}
 .qw-pf small{font-size:0.68rem;color:var(--text-muted)}
+
+/* 7.108: плавный переход между аятами в плеере — выделение и текст меняются мягко, без рывка */
+.pl-now .pl-ay { transition: background-color .5s ease, opacity .5s ease; }
+.pl-now .pl-ay.on > .pl-now-ar, .pl-now .pl-ay.on > .pl-now-tl, .pl-now .pl-ay.on > .pl-now-tr, .pl-now:not(.pl-list) > .pl-now-ar { animation: plAyIn .55s ease both; }
+@keyframes plAyIn { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pl-now .pl-notm { text-align: center; font-size: .8rem; margin: .1rem 0 .4rem; }
+.pl-now .pl-loading-t { text-align: center; }
+/* 7.108: звук грузится — кнопка ▶ мягко пульсирует, время пишет «загрузка…» */
+.audio-bar.pl-loading #audio-play-pause { animation: plLoadPulse 1.2s ease-in-out infinite; }
+@keyframes plLoadPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .pl-now .pl-ay, .pl-now .pl-ay.on > * , .pl-now:not(.pl-list) > .pl-now-ar { animation: none !important; transition: none !important; } .audio-bar.pl-loading #audio-play-pause { animation: none; } }
+
+/* 7.108: плеер на компьютере */
+@media (min-width: 1000px) {
+  /* свёрнутый плеер — по центру области с содержимым (раньше прижимался к боковому меню) */
+  body.mode-desktop:not(.force-narrow) .audio-bar.visible.collapsed { left: 248px; right: 0; transform: none; width: min(860px, calc(100vw - 248px - 2rem)); margin: 0 auto; }
+  /* развёрнутый: лента аятов по центру правой колонки, арабский справа, перевод и транскрипция — ровной колонкой слева */
+  .audio-bar.visible:not(.collapsed) > .pl-now { max-width: 980px; width: 100%; justify-self: center; padding: 0.5rem 0.75rem 4rem; }
+  .audio-bar.visible:not(.collapsed) .pl-now .pl-ay { text-align: right; padding: 0.85rem 1.1rem; }
+  .audio-bar.visible:not(.collapsed) .pl-now .pl-ay .pl-ay-tr, .audio-bar.visible:not(.collapsed) .pl-now .pl-ay .pl-now-tr, .audio-bar.visible:not(.collapsed) .pl-now .pl-ay .pl-now-tl { text-align: left; }
+  .audio-bar.visible:not(.collapsed) .pl-now .pl-ay .pl-now-ar { text-align: right; }
+  .audio-bar.visible:not(.collapsed) .pl-now .pl-ay.on { box-shadow: inset 3px 0 0 var(--accent); }
+  .audio-bar .pl-kbd { display: none; }
+  .audio-bar.visible:not(.collapsed) .pl-kbd { display: block; margin-top: 0.8rem; padding: 0.6rem 0.8rem; border: 1px dashed var(--border); border-radius: 12px; font-size: 0.78rem; line-height: 1.7; color: var(--text-muted); }
+  .audio-bar .pl-kbd kbd { display: inline-block; min-width: 1.4rem; padding: 0 0.35rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.74rem; text-align: center; }
+}
+@media (hover: none) { .audio-bar .pl-kbd { display: none !important; } }

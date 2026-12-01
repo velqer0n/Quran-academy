@@ -6063,7 +6063,8 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       };
       if (r.timings) {
         var done = false, fin = function(tm) { if (done) return; done = true; begin(tm); };
-        fetchWholeTimings(r, item.surah).then(function(tm) { item._tm = tm; fin(tm); });
+        item._tmPending = true; // 7.108: пока разметка грузится, плеер пишет «загружаю», а не «у чтеца нет разметки»
+        fetchWholeTimings(r, item.surah).then(function(tm) { item._tm = tm; item._tmPending = false; fin(tm); try { if (audioQueue[audioQueueIdx] === item) { plNowUpdate(item); plPaintActs(); } } catch (e) {} }, function () { item._tmPending = false; try { if (audioQueue[audioQueueIdx] === item) plNowUpdate(item); } catch (e) {} });
         setTimeout(function() { fin(_wholeTm[r.read + ':' + item.surah] || null); }, item.startAyah > 1 ? 3000 : 400);
       } else begin(null);
     }
@@ -6401,6 +6402,8 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       } catch (e) { return isKk() ? 'Таңдаңыз' : 'Выберите'; }
     }
     function qaSelPick(sel) {
+      // 7.108: чтец для «Сур» — окно выбора из плеера, а не простой список
+      if ((sel.id === 'home-reciter-select' || sel.id === 'setting-reciter') && typeof plRecOpen === 'function') { try { setReciterCtx('surahs'); } catch (e) {} plRecOpen(); return; }
       var esc = function(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
       var opts = [];
       Array.prototype.forEach.call(sel.querySelectorAll('option, optgroup'), function(o) {
@@ -6502,28 +6505,42 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       try { var _rh = document.getElementById('pl-rec-h'); if (_rh) _rh.textContent = '🎙 ' + (plRecName(item) || (kk ? 'Қари' : 'Чтец')) + ' ▾'; } catch (e) {}
       try { fsMarkPlaying(); } catch (e) {}
       var hasTm = !!(item.whole && item._tm && item._tm.length);
-      var key = s + ':' + (item.whole ? (hasTm ? 'w' + a : 'all') : a) + (item.zero ? 'z' : '');
+      var key = s + ':' + (item.whole ? (hasTm ? 'w' + a : (item._tmPending ? 'load' : 'all')) : a) + (item.zero ? 'z' : '');
       if (el.dataset.k === key) return;
       el.dataset.k = key;
       if (item.zero) { el.innerHTML = zeroPlayLines(s).map(function (z) { return zeroLineHtml(z, { ar: 'pl-now-ar arabic', tl: 'pl-now-tl', tr: 'pl-now-tr' }); }).join(''); try { plApplyTextPrefs(); } catch (e) {} try { fsMarkPlaying(); } catch (e) {} return; }
       if (!a && !item.whole) { el.innerHTML = '<div class="pl-now-big">' + nm + '</div>'; return; }
       try { setTimeout(plPaintActs, 0); } catch(e) {}
-      if (item.whole && !hasTm) { // 7.24: разметки аятов нет — вся сура текстом, прокручивается
+      if (item.whole && !hasTm) {
+        // 7.108: разметка ещё грузится — так и пишем (раньше сразу «у чтеца нет разметки» и голый арабский текст)
+        if (item._tmPending) { el.classList.remove('pl-list'); el.innerHTML = '<div class="pl-now-big">' + nm + '</div><div class="pl-now-tr pl-loading-t">⏳ ' + (kk ? 'Аяттар белгісі жүктелуде…' : 'Загружаю разметку аятов…') + '</div>'; return; }
+        // разметки нет — сура списком аятов с переводом (как в обычном режиме, только без подсветки текущего)
         el.innerHTML = '<div class="pl-now-big">' + nm + '</div>';
-        try { fetchSurah(s).then(function(d) { if (el.dataset.k !== key || !d || !d.ayahs) return; el.innerHTML = '<div class="pl-now-all arabic" dir="rtl" lang="ar">' + d.ayahs.map(function(x) { return String(x.text || '').replace(/</g, '&lt;') + ' <span class="pl-now-n">﴿' + (typeof toArabicDigits === 'function' ? toArabicDigits(x.number) : x.number) + '﴾</span>'; }).join(' ') + '</div><div class="pl-now-tr">' + (kk ? 'Бұл қаридің аят белгілері жоқ — бүкіл сүре көрсетілген.' : 'У этого чтеца нет разметки аятов — показана вся сура.') + '</div>'; }).catch(function() {}); } catch(e) {}
+        try { fetchSurah(s).then(function(d) { if (el.dataset.k !== key || !d || !d.ayahs) return; el.innerHTML = '<div class="pl-now-tr pl-notm">' + (kk ? 'Бұл қаридің аят белгілері жоқ — сүре толық, аят жарықтанбайды.' : 'У этого чтеца нет разметки аятов — сура целиком, без подсветки аята.') + '</div>' + d.ayahs.map(function (x) { return plAyCompact(x); }).join(''); el.classList.add('pl-list'); el.dataset.s = s; el._plAy = d.ayahs; try { plApplyTextPrefs(); } catch (e) {} }).catch(function() {}); } catch(e) {}
         return;
       }
       var put = function(ar, tr, tl) {
         if (el.dataset.k !== key) return;
         var words = String(ar || '').trim().split(/\s+/).map(function(w, i) { return '<span class="pl-w" data-wi="' + (i + 1) + '">' + w + '</span>'; }).join(' ');
         if (!tl) { try { tl = ayahTranslitText(s, { number: a, text: ar }); } catch(e) {} }
-        el.innerHTML = '<div class="pl-now-ar arabic" dir="rtl" lang="ar">' + words + '</div>' + (tl ? '<div class="pl-now-tl" dir="ltr">' + String(tl).replace(/</g, '&lt;') + '</div>' : '') + (tr ? '<div class="pl-now-tr">' + tr + '</div>' : '');
+        var full = '<div class="pl-now-ar arabic" dir="rtl" lang="ar">' + words + '</div>' + (tl ? '<div class="pl-now-tl" dir="ltr">' + String(tl).replace(/</g, '&lt;') + '</div>' : '') + (tr ? '<div class="pl-now-tr">' + tr + '</div>' : '');
+        // 7.108: лента аятов уже открыта на этой суре — выделение плавно переходит на новый аят, лента мягко прокручивается
+        var nx = (el.classList.contains('pl-list') && +el.dataset.s === s && el._plAy) ? el.querySelector('.pl-ay[data-pl-ay="' + a + '"]') : null;
+        if (nx) {
+          var old = el.querySelector('.pl-ay.on');
+          if (old && old !== nx) { var ox = el._plAy.find(function (y) { return +y.number === +old.getAttribute('data-pl-ay'); }); old.classList.remove('on'); if (ox) old.innerHTML = plAyCompact(ox, true); }
+          nx.innerHTML = full; nx.classList.add('on');
+          try { plApplyTextPrefs(); } catch(e) {}
+          plListCenter(el, false);
+          return;
+        }
+        el.innerHTML = full;
         try { plApplyTextPrefs(); } catch(e) {}
         try { plListWrap(el, s, a, key); } catch(e) {}
       };
       var dom = (+(state && state.currentSurah) === s) && document.querySelector('#ayah-list .ayah[data-ayah="' + a + '"]');
       if (dom) { var at = dom.querySelector('.ayah-text'), tt = dom.querySelector('.ayah-translation'), tl0 = dom.querySelector('.ayah-translit'); put(at ? at.textContent.trim() : '', tt ? tt.textContent.trim() : '', tl0 ? tl0.textContent.trim() : ''); return; }
-      el.innerHTML = '';
+      if (!(el.classList.contains('pl-list') && +el.dataset.s === s && el._plAy)) el.innerHTML = ''; // 7.108: ленту этой суры не очищаем — следующий аят выделится плавно
       try { fetchSurah(s).then(function(d) { var x = d && d.ayahs ? d.ayahs.find(function(y) { return +y.number === a; }) : null; if (x) put(String(x.text || '').replace(/</g, '&lt;'), String(x.translation || '').replace(/<[^>]+>/g, '')); }).catch(function() {}); } catch(e) {}
     }
     // 7.64: читалка — компактная панель (размер, перевод, транскрипция, ▶) появляется сверху, когда шапка суры ушла с экрана
@@ -6566,13 +6583,18 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         el.innerHTML = d.ayahs.map(function (x) {
           var n = +x.number;
           if (n === a) return '<div class="pl-ay on" data-pl-ay="' + n + '">' + cur + '</div>';
-          return '<div class="pl-ay" data-pl-ay="' + n + '"><div class="pl-ay-ar arabic" dir="rtl" lang="ar">' + esc(x.text) + ' <span class="pl-now-n">' + n + '</span></div>' +
-            (x.translation ? '<div class="pl-ay-tr">' + esc(String(x.translation).replace(/<[^>]+>/g, '')) + '</div>' : '') + '</div>';
+          return plAyCompact(x);
         }).join('');
-        el.classList.add('pl-list');
+        el.classList.add('pl-list'); el.dataset.s = s; el._plAy = d.ayahs;
         try { plApplyTextPrefs(); } catch (e) {}
         plListCenter(el, true);
       }).catch(function () {});
+    }
+    // 7.108: аят в ленте плеера (не текущий); inner — только содержимое, без обёртки
+    function plAyCompact(x, inner) {
+      var esc = function (v) { return String(v || '').replace(/</g, '&lt;'); }, n = +x.number;
+      var h = '<div class="pl-ay-ar arabic" dir="rtl" lang="ar">' + esc(x.text) + ' <span class="pl-now-n">' + n + '</span></div>' + (x.translation ? '<div class="pl-ay-tr">' + esc(String(x.translation).replace(/<[^>]+>/g, '')) + '</div>' : '');
+      return inner ? h : '<div class="pl-ay" data-pl-ay="' + n + '">' + h + '</div>';
     }
     // 7.70: текущий аят держим по центру ленты (лента сама прокручивается, а не весь плеер)
     function plListCenter(el, instant) {
@@ -6604,6 +6626,30 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (it.whole && it._tm && it._tm.length) { var m = it._tm.find(function (x) { return +x.a === n; }); if (m) { try { audioEl.currentTime = m.s / 1000 + 0.01; if (audioEl.paused) audioEl.play(); } catch (er) {} } }
     });
     // полоски: тонкая сверху мини-плеера и «где вы в суре» (по аятам)
+    // 7.108: клавиши плеера на компьютере (когда плеер развёрнут): пробел — пауза, ← → — 5 с, Shift + ← → — аят, Esc — свернуть
+    (function () {
+      var bar = document.getElementById('audio-bar'); if (!bar) return;
+      var hint = document.createElement('div'); hint.className = 'pl-kbd';
+      var paint = function () { var kk = isKk(); hint.innerHTML = '⌨ <kbd>' + (kk ? 'Бос орын' : 'Пробел') + '</kbd> ' + (kk ? 'пауза' : 'пауза') + ' · <kbd>←</kbd><kbd>→</kbd> 5 ' + (kk ? 'сек' : 'с') + ' · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> ' + (kk ? 'аят' : 'аят') + ' · <kbd>Esc</kbd> ' + (kk ? 'жинау' : 'свернуть'); };
+      paint(); bar.appendChild(hint);
+      document.addEventListener('keydown', function (e) {
+        if (!bar.classList.contains('visible') || bar.classList.contains('collapsed')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var tg = e.target, tn = tg && tg.tagName; if (tn === 'INPUT' || tn === 'TEXTAREA' || tn === 'SELECT' || (tg && tg.isContentEditable)) return;
+        if (document.getElementById('pl-pop') || document.getElementById('dz-ov')) return;
+        if (!audioQueue || !audioQueue.length) return;
+        var click = function (id) { var b = document.getElementById(id); if (b && !b.disabled && b.offsetParent !== null) { e.preventDefault(); b.click(); } };
+        if ((e.key === ' ' || e.code === 'Space') && tn !== 'BUTTON') { paint(); click('audio-play-pause'); }
+        else if (e.key === 'ArrowLeft') click(e.shiftKey ? 'audio-prev' : 'audio-back5');
+        else if (e.key === 'ArrowRight') click(e.shiftKey ? 'audio-next' : 'audio-fwd5');
+        else if (e.key === 'Escape') click('audio-collapse');
+      });
+    })();
+    // 7.108: пока звук грузится — «загрузка…» вместо 0:00 и пульсирующая кнопка ▶
+    (function () {
+      var setL = function (on) { var b = document.getElementById('audio-bar'); if (b) b.classList.toggle('pl-loading', !!on); var c = document.getElementById('audio-time-cur'); if (c && on) c.textContent = isKk() ? 'жүктелуде…' : 'загрузка…'; };
+      try { ['loadstart', 'waiting'].forEach(function (ev) { audioEl.addEventListener(ev, function () { if (audioEl.src) setL(true); }); }); ['playing', 'canplay', 'pause', 'error', 'emptied'].forEach(function (ev) { audioEl.addEventListener(ev, function () { setL(false); }); }); } catch (e) {}
+    })();
     function plProg() {
       var it = audioQueue && audioQueue[audioQueueIdx], d = audioEl.duration, c = audioEl.currentTime, f = (d && isFinite(d)) ? Math.min(1, c / d) : 0, tot = f;
       var ab = document.getElementById('pl-ayahbar'), bar = document.getElementById('audio-bar');
@@ -12532,7 +12578,7 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c2_ku', t: ['Кясра и дамма', 'Кәсра мен дамма'], type: 'mark', mark: 'kasra,damma', old: ['harakat_kasra', 'harakat_damma'] },
         { id: 'c3_kl', t: ['ك ل', 'ك ل'], type: 'letters', letters: 'كل', old: ['letters_11', 'letters_12'] },
         { id: 'c2_read', t: ['Читаем слоги вперемешку', 'Буындарды аралас оқимыз'], type: 'review', old: ['blend_1', 'blend_2', 'construct_1'] },
-        { id: 'c2_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c2_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c3', t: ['Сукун, долгота и новые буквы', 'Сукун, созылу және жаңа әріптер'], lessons: [
         { id: 'c4_sukun', t: ['Сукун — закрытый слог', 'Сукун — жабық буын'], type: 'rule', rule: 'sukun', old: ['sukun'] },
@@ -12543,8 +12589,7 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c2_dr2', t: ['ر ز — тоже не соединяются слева', 'ر ز — бұлар да сол жағынан жалғанбайды'], type: 'letters', letters: 'رز', old: ['letters_4', 'letters_5'] },
         { id: 'c3_ss', t: ['س ش — три зубчика', 'س ش — үш тісше'], type: 'letters', letters: 'سش', old: ['letters_6'] },
         { id: 'c3_fq', t: ['ف ق — одна и две точки', 'ف ق — бір және екі нүкте'], type: 'letters', letters: 'فق', old: ['letters_10', 'letters_11'] },
-        { id: 'c3_check2', t: ['Проверка: сукун и долгота', 'Тексеру: сукун мен созылу'], type: 'check-rules', rules: 'sukun,madd', old: [] },
-        { id: 'c3_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c3_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c4', t: ['Остальные буквы', 'Қалған әріптер'], lessons: [
         { id: 'c2_jhk', t: ['ج ح خ — похожие «крючки»', 'ج ح خ — ұқсас «ілмектер»'], type: 'letters', letters: 'جحخ', old: ['letters_3'] },
@@ -12552,8 +12597,7 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c3_ag', t: ['ع غ — звуки горла', 'ع غ — тамақ дыбыстары'], type: 'letters', letters: 'عغ', old: ['letters_9', 'letters_10'] },
         { id: 'c3_tz', t: ['ط ظ — тяжёлые с «палочкой»', 'ط ظ — «таяқшалы» жуан әріптер'], type: 'letters', letters: 'طظ', old: ['letters_8', 'letters_9'] },
         { id: 'c3_forms', t: ['Формы букв и похожие звуки', 'Әріп пішіндері және ұқсас дыбыстар'], type: 'forms', old: ['letter_forms', 'minimal_pairs'] },
-        { id: 'c3_check', t: ['Проверка: все 28 букв', 'Тексеру: барлық 28 әріп'], type: 'check-letters', old: ['check_letters_2'] },
-        { id: 'c4_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c4_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c5', t: ['Шадда, танвин и письмо Корана', 'Шәдда, тәнуин және Құран жазуы'], lessons: [
         { id: 'c4_shadda', t: ['Шадда — удвоение', 'Шәдда — қосарлану'], type: 'rule', rule: 'shadda', old: ['shadda'] },
@@ -12564,8 +12608,7 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c5_ta', t: ['Та-марбута и алиф-максура', 'Тә-марбута және әліп-мақсура'], type: 'rule', rule: 'tamarbuta', old: ['taa_marbuta', 'alif_maqsura'] },
         { id: 'c5_wasl', t: ['Читаем слитно: стыки слов', 'Жалғап оқимыз: сөз түйісі'], type: 'rule', rule: 'wasl', old: [] },
         { id: 'c4_words', t: ['Читаем слова из Корана', 'Құран сөздерін оқимыз'], type: 'words', old: ['syllables_mixed', 'construct_2', 'qaida_lines_1'] },
-        { id: 'c5_check', t: ['Проверка: шадда, танвин, письмо Корана', 'Тексеру: шәдда, тәнуин, Құран жазуы'], type: 'check-rules', rules: 'shadda,tanween,hamza,sunmoon,wasl,tamarbuta', old: [] },
-        { id: 'c5_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c5_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c6', t: ['Таджвид: нун и мим', 'Тәжуид: нұн мен мим'], lessons: [
         { id: 'c6_ghunna', t: ['Гунна — звук в нос', 'Гунна — мұрын дыбысы'], type: 'rule', rule: 'ghunna', old: ['ghunna'] },
@@ -12574,8 +12617,7 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c6_iqlab', t: ['Иклаб — «н» становится «м»', 'Иқлаб — «н» «м»-ге айналады'], type: 'rule', rule: 'iqlab', old: ['iqlab'] },
         { id: 'c6_ikhfa', t: ['Ихфа — скрытое «н»', 'Ихфа — жасырын «н»'], type: 'rule', rule: 'ikhfa', old: ['ikhfa'] },
         { id: 'c6_meem', t: ['Мим с сукуном', 'Сукунды мим'], type: 'rule', rule: 'meem', old: ['meem_sakinah'] },
-        { id: 'c6_check', t: ['Проверка: нун и мим', 'Тексеру: нұн мен мим'], type: 'check-rules', rules: 'izhar,idgham,iqlab,ikhfa,meem,ghunna', old: ['check_noon'] },
-        { id: 'c6_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c6_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c7', t: ['Таджвид: звуки, долготы, остановки', 'Тәжуид: дыбыстар, созылу, тоқтау'], lessons: [
         { id: 'c7_qalqala', t: ['Калькаля — «отскок»', 'Қалқаля — «серпілу»'], type: 'rule', rule: 'qalqala', old: ['qalqalah'] },
@@ -12584,20 +12626,21 @@ function speakLetter(ch, name, ttsOnly) {
         { id: 'c7_ra', t: ['Буква ر: твёрдая и мягкая', 'ر әрпі: жуан және жіңішке'], type: 'rule', rule: 'ra', old: ['raa_rules'] },
         { id: 'c7_waqf', t: ['Знаки остановки', 'Тоқтау белгілері'], type: 'rule', rule: 'waqf', old: ['waqf'] },
         { id: 'c7_signs', t: ['Знаки мусхафа', 'Мұсхаф белгілері'], type: 'rule', rule: 'mushaf', old: [] },
-        { id: 'c7_check', t: ['Проверка: звуки, долготы, остановки', 'Тексеру: дыбыстар, созылу, тоқтау'], type: 'check-rules', rules: 'qalqala,maddf,allah,ra,waqf,mushaf', old: [] },
-        { id: 'c7_final', t: ['Финал главы: читаем Коран сами', 'Тарау финалы: Құранды өзіміз оқимыз'], type: 'final', old: [] }
+        { id: 'c7_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c8', t: ['Читаем Фатиху', 'Фатиханы оқимыз'], lessons: [
         { id: 'c8_f1', t: ['Аяты 1–3', '1–3 аяттар'], type: 'surah', s: 1, from: 1, to: 3, old: ['reading_easy'] },
         { id: 'c8_f2', t: ['Аяты 4–7', '4–7 аяттар'], type: 'surah', s: 1, from: 4, to: 7, old: [] },
-        { id: 'c8_f3', t: ['Вся Фатиха и ваш голос', 'Толық Фатиха және сіздің дауысыңыз'], type: 'surah', s: 1, from: 1, to: 7, whole: true, old: [] }
+        { id: 'c8_f3', t: ['Вся Фатиха и ваш голос', 'Толық Фатиха және сіздің дауысыңыз'], type: 'surah', s: 1, from: 1, to: 7, whole: true, old: [] },
+        { id: 'c8_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] },
       { id: 'c9', t: ['Короткие суры', 'Қысқа сүрелер'], lessons: [
         { id: 'c9_112', t: ['Аль-Ихлас', 'Әл-Ихлас'], type: 'surah', s: 112, from: 1, to: 4, old: ['full_short_surah'] },
         { id: 'c9_108', t: ['Аль-Каусар', 'Әл-Кәусар'], type: 'surah', s: 108, from: 1, to: 3, old: [] },
         { id: 'c9_103', t: ['Аль-Аср', 'Әл-Ағср'], type: 'surah', s: 103, from: 1, to: 3, old: [] },
         { id: 'c9_113', t: ['Аль-Фаляк', 'Әл-Фәләқ'], type: 'surah', s: 113, from: 1, to: 5, old: [] },
-        { id: 'c9_114', t: ['Ан-Нас', 'Ән-Нәс'], type: 'surah', s: 114, from: 1, to: 6, old: [] }
+        { id: 'c9_114', t: ['Ан-Нас', 'Ән-Нәс'], type: 'surah', s: 114, from: 1, to: 6, old: [] },
+        { id: 'c9_final', t: ['Экзамен главы', 'Тарау емтиханы'], type: 'final', old: [] }
       ] }
     ];
     (function () { COURSE2.forEach(function (c) { c.lessons.forEach(function (l) { if (l.letters) Array.from(l.letters).forEach(function (ch) { C2_LETTER_ORDER.push(ch); }); }); }); })();
@@ -12986,6 +13029,16 @@ function speakLetter(ch, name, ttsOnly) {
         var ctxF = c2ReadCtx(knIn), cands = [], surs = [1, 112, 113, 114, 108, 103];
         try { Object.keys(WBW_STUDY_SURAHS || {}).forEach(function (n) { if (surs.indexOf(+n) < 0) surs.push(+n); }); } catch (e) {}
         surs.forEach(function (sn) { (typeof wbwStudyAyahsFor === 'function' ? wbwStudyAyahsFor(sn) : []).forEach(function (ay) { var ws2 = ay.words || []; if (ws2.length >= 2 && ws2.every(function (w) { return w.ar && c2ClOk(_wrClusters(w.ar), ctxF); })) cands.push({ s: sn, a: ay.ayah, n: ws2.length, words: ws2 }); }); });
+        // 7.108: экзамен главы — по 1–2 задания из каждого урока главы вперемешку, 2 задания на прошлое, в конце настоящий аят
+        var exCh = c2Chapter(lesson.ch), exPool = [], exOut = [];
+        (exCh ? exCh.lessons : []).forEach(function (l2) { if (l2 === lesson || l2.type === 'final') return; var ss = []; try { ss = c2StepsBuild(l2); } catch (e) {} ss = ss.filter(function (x) { return C2_PRAC.indexOf(x.k) >= 0 && !x.rev && x.k !== 'catch'; }); if (ss.length) exPool.push({ id: l2.id, ss: shuffle(ss) }); });
+        _c2FixKn = knIn;
+        for (var exR = 0; exR < 4 && exOut.length < 12; exR++) exPool.forEach(function (g2) { if (exOut.length < 12 && g2.ss[exR]) { var cp2 = JSON.parse(JSON.stringify(g2.ss[exR])); cp2.exl = g2.id; delete cp2.must; exOut.push(cp2); } });
+        if (exOut.length) {
+          st.push({ k: 'info', ico: '🎓', txt: ['Экзамен главы: задания по всем её урокам вперемешку, в конце — настоящий аят. Сдано, если с первого раза верно 80% и больше. Если меньше — не страшно: покажу, какие уроки стоит повторить.', 'Тарау емтиханы: оның барлық сабағынан аралас тапсырмалар, соңында — нағыз аят. Бірінші реттен 80% және одан көп дұрыс болса — тапсырылды. Аз болса — қорықпаңыз: қай сабақтарды қайталау керегін көрсетемін.'] });
+          st = st.concat(shuffle(exOut)).concat(c2Review(kn, 2));
+        }
+        if (lesson.ch === 'c8' || lesson.ch === 'c9') return st;
         st.push({ k: 'info', ico: '🌟', txt: ['Финал главы. Всё, что вы прошли, — это уже настоящий Коран. Прочитайте сами, потом проверьте себя голосом чтеца.', 'Тарау финалы. Өткеніңіздің бәрі — нағыз Құран. Алдымен өзіңіз оқыңыз, сосын қаридің дауысымен тексеріңіз.'] });
         var rw = c2ReadableWords(knIn);
         // 7.84: запись голоса «до» — только когда буквы и основные знаки уже пройдены (финал главы 4), по желанию
@@ -13655,7 +13708,7 @@ function speakLetter(ch, name, ttsOnly) {
     function c2NodeIco(l) {
       if (l.letters) return '<span class="c2-ar">' + c2Esc(Array.from(l.letters).join(' ')) + '</span>';
       if (l.type === 'mark') return '<span class="c2-ar">' + c2Esc(l.mark.split(',').map(function (m) { return 'ب' + C2_MARKS[m].h; }).join(' ')) + '</span>';
-      return { len: '⏱', orient: '↩', review: '🔁', forms: '🔀', 'check-letters': '✅', 'check-rules': '✅', rule: '📘', words: '📝', surah: '📖', final: '🌟' }[l.type] || '○';
+      return { len: '⏱', orient: '↩', review: '🔁', forms: '🔀', 'check-letters': '✅', 'check-rules': '✅', rule: '📘', words: '📝', surah: '📖', final: '🎓' }[l.type] || '○';
     }
     function c2Root() { return document.getElementById('teacher-body'); }
     function c2Start(id, resume) {
@@ -14282,6 +14335,9 @@ function speakLetter(ch, name, ttsOnly) {
       // 7.104: много ошибок с первого раза — урок отмечается 🟡 и первой кнопкой предлагается пройти его ещё раз (не блокирует)
       var wFst = C2.steps.filter(function (x) { return !x.rev2 && C2_PRAC.indexOf(x.k) >= 0; }).length, wErr = C2.steps.filter(function (x) { return x.rev2; }).length;
       var weak = wFst >= 5 && wErr / wFst > 0.3 && ['surah', 'orient', 'final'].indexOf(l.type) < 0;
+      // 7.108: экзамен главы — сдан при 80% с первого раза; иначе 🟡 и уроки, где были ошибки
+      var exPct = null, exBad = [];
+      if (l.type === 'final' && wFst >= 5) { exPct = Math.round((wFst - wErr) / wFst * 100); weak = exPct < 80; C2.steps.forEach(function (x) { if (x.rev2 && x.exl && exBad.indexOf(x.exl) < 0) exBad.push(x.exl); }); if (!S.exam) S.exam = {}; S.exam[l.ch] = exPct; }
       if (!S.weak) S.weak = {}; if (weak) S.weak[l.id] = 1; else delete S.weak[l.id];
       if (C2.n >= 5 && ['surah', 'orient', 'words'].indexOf(l.type) < 0) {
         if (errs / C2.n >= 0.3 && (S.adj || 0) < 3) { S.adj = (S.adj || 0) + 1; adaptMsg = c2T('В следующем уроке будет чуть больше практики — так легче запомнить.', 'Келесі сабақта жаттығу сәл көбірек болады — осылай есте сақтау оңай.'); }
@@ -14308,6 +14364,11 @@ function speakLetter(ch, name, ttsOnly) {
       if (adaptMsg) h += '<div class="card c2-adapt">' + adaptMsg + '</div>';
       try { h += c2Observe(l); } catch (e) {}
       if (insp) h += '<div class="card c2-insp"><div class="c2-mut">' + c2T('Вдохновение', 'Шабыт') + '</div><div class="c2-ar c2-insp-ar" dir="rtl">' + insp.ar + '</div><div>' + c2Esc(c2T(insp.ru, insp.kk)) + '</div><div class="c2-mut">' + insp.ref + '</div></div>';
+      if (exPct != null) {
+        h += '<div class="card c2-adapt">' + (exPct >= 80 ? '✅ ' + c2T('Экзамен главы сдан: ', 'Тарау емтиханы тапсырылды: ') + exPct + '%' : '🟡 ' + c2T('Экзамен: ', 'Емтихан: ') + exPct + '%. ' + (exPct >= 65 ? c2T('До 80% чуть-чуть — повторите эти уроки и сдайте ещё раз:', '80%-ға аз қалды — мына сабақтарды қайталап, қайта тапсырыңыз:') : c2T('Пока ниже 80% — повторите эти уроки, потом сдайте ещё раз:', 'Әзірге 80%-дан төмен — мына сабақтарды қайталап, сосын қайта тапсырыңыз:'))) + '</div>';
+        if (exPct < 80) h += exBad.map(function (id) { var bl = c2Lesson(id); return bl ? '<button type="button" class="btn c2-next" data-c2="go" data-id="' + id + '">🔁 ' + c2Esc(c2Title(bl)) + '</button>' : ''; }).join('') + '<button type="button" class="btn btn-primary c2-next" data-c2="go" data-id="' + l.id + '">🎓 ' + c2T('Сдать экзамен ещё раз', 'Емтиханды қайта тапсыру') + '</button>';
+        weak = false; // свои кнопки уже показаны
+      }
       if (weak) h += '<div class="card c2-adapt">🟡 ' + c2T('Урок пройден, но ошибок было много (' + wErr + ' из ' + wFst + '). Пройдите его ещё раз — это пара минут, зато следующий урок пойдёт легче.', 'Сабақ өтілді, бірақ қате көп болды (' + wFst + ' ішінен ' + wErr + '). Оны тағы бір рет өтіңіз — бірер минут, ал келесі сабақ жеңілірек болады.') + '</div><button type="button" class="btn btn-primary c2-next" data-c2="go" data-id="' + l.id + '">🔁 ' + c2T('Пройти урок ещё раз', 'Сабақты қайта өту') + '</button>';
       h += (next ? '<button type="button" class="btn ' + (weak ? '' : 'btn-primary ') + 'c2-next" data-c2="go" data-id="' + next.id + '">' + c2T('Следующий урок', 'Келесі сабақ') + ': ' + c2Esc(c2Title(next)) + '</button>' : '<div class="card">' + c2T('Курс пройден целиком. Читайте Коран в разделе «Суры» — с подсветкой таджвида и чтецом.', 'Курс толық өтілді. Құранды «Сүрелер» бөлімінде — тәжуид түстерімен және қаримен оқыңыз.') + '</div>') +
         '<button type="button" class="btn c2-later" data-c2="home">' + c2T('На сегодня хватит', 'Бүгінге жетеді') + '</button></div>';
