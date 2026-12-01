@@ -12581,6 +12581,7 @@ function speakLetter(ch, name, ttsOnly) {
       if (!isKk()) { C2_SYL_SIMPLE.forEach(function (x) { r = r.replace(x[0], x[1]); }); r = r.replace(/^қ/, 'к').replace(/^ғ/, 'г').replace(/^һ/, 'х'); }
       return r;
     }
+    function c2TrW(ar) { try { var t0 = window.arTransFullLang ? window.arTransFullLang(ar, isKk()) : ''; if (!t0) return c2Tr(ar); return /^А[лл]лаа?[хһ]/.test(t0) ? t0 : t0.charAt(0).toLowerCase() + t0.slice(1); } catch (e) { return c2Tr(ar); } } // 7.115: чтение без остановки
     function c2TrF(ar) { try { var t = window.arTransFullLang ? window.arTransFullLang(ar, isKk()) : c2Tr(ar); return String(t || c2Tr(ar)).toLowerCase(); } catch (e) { return c2Tr(ar); } }
     function c2Tr(ar) { try { var r = window.arTrans ? window.arTrans(ar, isKk()) : ar; return /^А[лл]лаа?[хһ]/.test(r) ? r : r.charAt(0).toLowerCase() + r.slice(1); } catch (e) { return ar; } } // 7.99: варианты ответа — со строчной, как у слогов
     function c2SayLetter(ch) { try { if (!playLetterRec(ch)) speakArText(ch, 0.7); } catch (e) {} }
@@ -12747,7 +12748,7 @@ function speakLetter(ch, name, ttsOnly) {
         shadda: { ref: 'shadda', meet: ['Шадда ّ — буква удваивается: первая закрывает слог, вторая открывает следующий. رَبِّ = «рабби» (на остановке — «рабб»), ثُمَّ = «с̱умма» (на остановке — «с̱умм»).', 'Шәдда ّ — әріп қосарланады: біріншісі буынды жабады, екіншісі келесісін ашады. رَبِّ = «рабби» (тоқтағанда — «рабб»), ثُمَّ = «с̱уммә» (тоқтағанда — «с̱умм»).'],
           read: ['رَبِّ', 'إِنَّ', 'ثُمَّ', 'كُلَّ', 'حَقَّ', 'مَدَّ'],
           q: [{ a: ['Что делает шадда ّ?', 'Шәдда ّ не істейді?'], o: [['Удваивает букву', 'Әріпті қосарлайды'], ['Убирает гласную', 'Дауыстыны алып тастайды'], ['Делает звук тяжёлым', 'Дыбысты жуан етеді']] }] },
-        tanween: { ref: 'tanween', meet: ['Танвин — двойная огласовка в конце слова: добавляет «н». بٌ = «бун», بٍ = «бин», بًا = «бан» (алиф после танвина фатха не читается).', 'Тануин — сөз соңындағы қос қозғалыс: «н» қосады. بٌ = «бун», بٍ = «бин», بًا = «бән» (тануин фатхадан кейінгі әліп оқылмайды).'],
+        tanween: { ref: 'tanween', meet: ['Танвин — двойная огласовка в конце слова: добавляет «н». بٌ = «бун», بٍ = «бин», بًا = «бан» (алиф после танвина фатха не читается). Так — когда читаем дальше: كِتَابٌ — «китаабун». На остановке «н» пропадает: «китааб», а танвин с фатхой даёт долгое «а»: نُورًا — «нуураа».', 'Тануин — сөз соңындағы қос қозғалыс: «н» қосады. بٌ = «бун», بٍ = «бин», بًا = «бән» (тануин фатхадан кейінгі әліп оқылмайды). Бұл — әрі қарай оқығанда: كِتَابٌ — «китәәбун». Тоқтағанда «н» түсіп қалады: «китәәб», ал фатхалы тәнуин ұзын «а» береді: نُورًا — «нуураа».'],
           read: ['كِتَابٌ', 'رَسُولٌ', 'عَلِيمٌ', 'نُورًا', 'بَيْتٍ', 'سَمِيعٌ'],
           q: [{ a: ['Какой звук добавляет танвин?', 'Тануин қандай дыбыс қосады?'], o: [['«н»', '«н»'], ['«м»', '«м»'], ['Долгое «а»', 'Ұзын «а»']] }] },
         sunmoon: { ref: 'Ал', meet: ['Перед «солнечной» буквой ل в ال не читается, а следующая буква удваивается: الشَّمْسُ = «аш-шамс». Перед «лунной» ل читается: الْقَمَرُ = «аль-камар». В Коране вместо ا здесь пишется ٱ (алиф с «хвостиком»): ٱلشَّمْسُ — подробнее в следующем уроке.', '«Күн» әрпінің алдында ال ішіндегі ل оқылмайды, келесі әріп қосарланады: الشَّمْسُ = «әш-шәмс». «Ай» әрпінің алдында ل оқылады: الْقَمَرُ = «әл-қамәр». Құранда мұнда ا орнына ٱ жазылады («құйрықты» әліп): ٱلشَّمْسُ — келесі сабақта толығырақ.'],
@@ -13059,9 +13060,11 @@ function speakLetter(ch, name, ttsOnly) {
             var mkRe = { sukun: /[ْۡ]/, shadda: /ّ/, tanween: /[ًٌٍ]/, madd: /َا|ِي|ُو|ٰ/, mushaf: /\u06DF/ }[rid];
             if (mkRe) shuffle(c2ReadableWords(knIn).filter(function (w) { return mkRe.test(w.ar) && rdList.indexOf(w.ar) < 0; })).slice(0, 6 - rdList.length).forEach(function (w) { rdList.push(w.ar); });
           }
+          // 7.115: в уроке «Танвин» ответы — чтение без остановки, чтобы было видно «н» (на остановке его нет — это урок «Знаки остановки»)
+          var trR = rid === 'tanween' ? c2TrW : c2Tr;
           if (rdList.length) c2Pick(rdList, lesson.type === 'rule' ? 4 : 2).forEach(function (ar) {
             var others = c2Pick(rdList.filter(function (x) { return x !== ar; }), 2);
-            pr2.push({ k: 'readword', ar: ar, ans: c2Tr(ar), o: c2Uniq(c2Tr(ar), others.map(c2Tr), 3), key: 'R:' + rid });
+            pr2.push({ k: 'readword', ar: ar, ans: trR(ar), o: c2Uniq(trR(ar), others.map(trR), 3), key: 'R:' + rid, wasl: rid === 'tanween' ? 1 : 0 });
           });
           if (R2.izh) { var izs = c2PairPhrases(knIn, function (a, b) { return /(نْ|[ًٌٍ])$/.test(a) && /^[ءأإآعحغخه]/.test(b); }); c2Pick(izs, lesson.type === 'rule' ? 3 : 1).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(izs.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); }
           if (R2.alh) { var als = c2PairPhrases(knIn, function (a, b) { return /^ٱللَّه/.test(b); }); c2Pick(als, lesson.type === 'rule' ? 3 : 1).forEach(function (x) { pr2.push({ k: 'readword', phr: 1, ar: x.ar, ans: x.tr, o: c2Uniq(x.tr, [x.sep].concat(c2Pick(als.filter(function (y) { return y.ar !== x.ar; }), 2).map(function (y) { return y.tr; })), 3), key: 'R:' + rid }); }); } // 7.110: «Аллах» в настоящих фразах из аятов
@@ -14164,7 +14167,7 @@ function speakLetter(ch, name, ttsOnly) {
         case 'readsyl': case 'readword':
           if (s.join) return h + '<div class="c2-q">' + c2T('Из каких букв состоит слово?', 'Сөз қай әріптерден тұрады?') + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o)); }).join('') + '</div>';
           // 7.99: слоги из строки чтения — «слог», слова — «слово» (раньше одинаково, и бессмысленные слоги выглядели как слова)
-          return h + '<div class="c2-q">' + (s.phr ? c2T('Как читаются эти слова слитно?', 'Бұл сөздер жалғап қалай оқылады?') : s.line || s.k === 'readsyl' ? c2T('Как читается этот слог?', 'Бұл буын қалай оқылады?') : c2T('Как читается это слово?', 'Бұл сөз қалай оқылады?')) + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
+          return h + '<div class="c2-q">' + (s.wasl ? c2T('Как читается это слово, если читать дальше, без остановки?', 'Әрі қарай, тоқтамай оқысақ, бұл сөз қалай оқылады?') : s.phr ? c2T('Как читаются эти слова слитно?', 'Бұл сөздер жалғап қалай оқылады?') : s.line || s.k === 'readsyl' ? c2T('Как читается этот слог?', 'Бұл буын қалай оқылады?') : c2T('Как читается это слово?', 'Бұл сөз қалай оқылады?')) + '</div><div class="c2-big">' + c2Ar(s.ar) + '</div><div class="c2-opts c2-col">' + s.o.map(function (o) { return c2OptBtn(o, c2Esc(o)); }).join('') + '</div>';
         case 'listensyl':
           return h + (s.cue ? '<div class="c2-q">' + c2T('Найдите слог', 'Буынды табыңыз') + ' «<b>' + c2Esc(s.cue) + '</b>»</div>' : '<div class="c2-q">' + c2T('Послушайте и выберите слог', 'Тыңдап, буынды таңдаңыз') + '</div><button type="button" class="c2-play" data-c2="say" data-ar="' + c2Esc(s.ar) + '">🔊</button>') + '<div class="c2-opts">' + s.o.map(function (o) { return c2OptBtn(o, c2Ar(o), 'c2-big-opt'); }).join('') + '</div>';
         case 'listenword':
