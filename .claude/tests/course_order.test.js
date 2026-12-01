@@ -18,7 +18,7 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
         const b0 = NORM[ch] || ch;
         if (LET.includes(b0) && !kn.letters.includes(b0)) bad['буква ' + b0 + ' (' + where + ': ' + w + ')'] = 1;
         if (MK[ch] && !kn.marks.includes(MK[ch])) bad['огласовка ' + MK[ch] + ' (' + where + ': ' + w + ')'] = 1;
-        if (RL[ch] && !kn.rules.includes(RL[ch]) && !(ch === 'ٓ' && kn.rules.includes('madd'))) bad[RL[ch] + ' (' + where + ': ' + w + ')'] = 1;
+        if (RL[ch] && !kn.rules.includes(RL[ch])) bad[RL[ch] + ' (' + where + ': ' + w + ')'] = 1;
         if (SPEC[ch] && !kn.rules.includes(SPEC[ch])) bad[SPEC[ch] + ' ' + ch + ' (' + where + ': ' + w + ')'] = 1;
       }
     };
@@ -45,6 +45,8 @@ const APP = process.env.APP_DIR || path.resolve(__dirname, '..', '..');
         if (s.k === 'ayah') { const ay = (wbwStudyAyahsFor(s.s) || []).filter(x => +x.ayah === +s.a)[0]; (ay ? ay.words : []).forEach(w => check(null, kn, w.ar, 'ayah', bad)); return; }
         (JSON.stringify(s).match(/[\u0621-\u0652\u0670\u0671\u06D6-\u06ED]+/g) || []).forEach(w => check(null, kn, w, s.k, bad));
       });
+      // итоговый экран слова и тексты занятия
+      [m.fact[0], m.fact[1], m.txt[0], m.txt[1]].forEach(x => (String(x).match(/[\u0621-\u0652\u0670\u0671\u06D6-\u06ED]+/g) || []).forEach(w => check(null, kn, w, 'текст', bad)));
       const k = Object.keys(bad); if (k.length) out.push('слово ' + m.id + ' [' + k.length + ']: ' + k.slice(0, 5).join('; '));
     });
     // 7.111: числа «слов Корана» на конце урока — есть у каждого урока и не убывают по ходу курса
