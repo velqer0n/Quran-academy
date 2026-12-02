@@ -17381,7 +17381,7 @@ function renderMistakes() {
       window.addEventListener('online', function () { qaNetBadge(); try { toast(isKk() ? '✅ Интернет қайта қосылды' : '✅ Интернет снова есть'); } catch (e) {} });
       window.addEventListener('load', function () {
         qaNetBadge();
-        setTimeout(function () { if (QA_WAS_NEW) qaOnboarding(false); else { try { localStorage.setItem('qa_onboard_done', '1'); } catch (e) {} qaWhatsNewOnce(); } }, 1200);
+        setTimeout(function () { if (QA_WAS_NEW) { /* 7.120: приветственное окно пока скрыто (просьба владельца 2026-12-02); вернуть — раскомментировать: qaOnboarding(false); */ } else { try { localStorage.setItem('qa_onboard_done', '1'); } catch (e) {} qaWhatsNewOnce(); } }, 1200);
       });
     }
     // build 6.76: подвал раздела «Ещё»
