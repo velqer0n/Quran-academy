@@ -1280,7 +1280,7 @@ function toast(msg, ms = 2200) {
     // Логика: если начало карточки (заголовок) и так хорошо видно на экране — не трогаем.
     // Если карточка почти скрыта под шапкой сверху, или открылась слишком низко/за экраном —
     // плавно подкручиваем так, чтобы заголовок карточки оказался сразу под шапкой.
-    function scrollCardIntoView(el) {
+    function scrollCardIntoView(el, onlyIfHidden) {
       if (!el) return;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
@@ -1290,7 +1290,7 @@ function toast(msg, ms = 2200) {
             var topPad = headerH + 10;
             var rect = el.getBoundingClientRect();
             var tooHigh = rect.top < topPad;
-            var tooLow = rect.top > window.innerHeight * 0.55;
+            var tooLow = !onlyIfHidden && rect.top > window.innerHeight * 0.55; // 7.122: onlyIfHidden — не тянуть открытую карточку наверх, только если заголовок ушёл под шапку
             if (tooHigh || tooLow) {
               var y = window.pageYOffset + rect.top - topPad;
               window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
@@ -9054,6 +9054,8 @@ document.getElementById('audio-stop').addEventListener('click', () => {
         } catch(err) {}
       }
       state.settings.lang = e.target.value || 'ru';
+      // 7.122: кириллическая транскрипция идёт за языком интерфейса (была «каз.» и после перехода на русский — в плеере, сурах, дуа); латиница и «выкл» не трогаем
+      try { var _tm = state.settings.translitMode; if (_tm === 'ru' || _tm === 'kk') { state.settings.translitMode = state.settings.lang === 'kk' ? 'kk' : 'ru'; var _ts = document.getElementById('setting-translit'); if (_ts) _ts.value = state.settings.translitMode; } } catch (err) {}
       // Язык интерфейса → свой перевод Корана для каждого языка (7.32: запоминается отдельно)
       var _tbl = state.settings.trByLang || {};
       state.settings.translation = _tbl[state.settings.lang] || (state.settings.lang === 'kk' ? 'kk.altai' : 'ru.kuliev');
@@ -33095,7 +33097,7 @@ let body = '';
           } else if (cat === 'qibla') {
             catBody = '<div id="qb-host"></div>';
           } else if (cat === 'guide') {
-            catBody = buildPrayerGuideHtml(loc, methodKey);
+            catBody = '<div data-exp-inplace="1">' + buildPrayerGuideHtml(loc, methodKey) + '</div>'; // 7.122: карточки «Разбора дня» раскрываются на месте, без прокрутки наверх
           } else {
             // Категория «Времена» — первая, открывается по умолчанию
             catBody =
@@ -51052,7 +51054,7 @@ function getMyVocab() {
       try {
         var c = card || (det && det.closest && det.closest('.more-expand, [data-exp]'));
         if (c) c.classList.add('exp-open');
-        scrollCardIntoView(c || det);
+        scrollCardIntoView(c || det, !!(c && c.closest && c.closest('[data-exp-inplace]')));
       } catch(e) {}
     }
     function _expCloseEl(det, sh, hi, card) {
