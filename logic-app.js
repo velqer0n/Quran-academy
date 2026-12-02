@@ -94,7 +94,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     function hijriLocal(s) {
       s = String(s || '');
       if (!(typeof isKk === 'function' && isKk())) return s;
-      return s.replace(/[А-ЯЁ][а-яё]+(?:-[А-ЯЁа-яё]+)?/g, function(w) { return HIJRI_KK[w] || w; });
+      return s.replace(/[А-ЯЁ][а-яё]+(?:-[А-ЯЁа-яё]+)*/g, function(w) { return HIJRI_KK[w] || w; }); // 7.119: и названия с двумя дефисами (Джумада-ль-Ахира)
     }
     function formatDateRu(v) {
       try {
@@ -31082,7 +31082,7 @@ bKk:
           ['99 имён Аллаха', 'Алланың 99 есімі', 'Тексты и толкования — в приложении; озвучка имён — islamicity.org', 'Мәтіндер мен түсіндірмелер — қосымшада; есімдердің дыбысталуы — islamicity.org', U, UK, 'https://www.islamicity.org']
         ]],
         [ 'Намаз, кибла, карта', 'Намаз, құбыла, карта', [
-          ['Как понять время намаза', 'Намаз уақытын қалай түсінуге болады', 'Хадисы: Абу Дауд 393, Муслим 612а и 831 (sunnah.com); «Аль-Фикх аль-Муйассар» (ш. Шафик ар-Рахман ан-Надви); ханафитские ответы: SeekersGuidance, Darul Iftaa (Тринидад и Тобаго), Qibla.com. Полный список — во вкладке «Как понять»', 'Хадистер: Әбу Дәуіт 393, Муслим 612а және 831 (sunnah.com); «Әл-Фиқһ әл-Муяссар» (шайх Шафиқ ар-Рахман ән-Надуи); ханафи жауаптары: SeekersGuidance, Darul Iftaa (Тринидад және Тобаго), Qibla.com. Толық тізім — «Қалай түсінуге болады» қойындысында', U, UK, 'https://sunnah.com/muslim:612a'],
+          ['Разбор дня: как понять время намаза', 'Күн талдауы: намаз уақытын қалай түсінуге болады', 'Хадисы: Абу Дауд 393, Муслим 612а и 831 (sunnah.com); «Аль-Фикх аль-Муйассар» (ш. Шафик ар-Рахман ан-Надви); ханафитские ответы: SeekersGuidance, Darul Iftaa (Тринидад и Тобаго), Qibla.com. Полный список — во вкладке «Как понять»', 'Хадистер: Әбу Дәуіт 393, Муслим 612а және 831 (sunnah.com); «Әл-Фиқһ әл-Муяссар» (шайх Шафиқ ар-Рахман ән-Надуи); ханафи жауаптары: SeekersGuidance, Darul Iftaa (Тринидад және Тобаго), Qibla.com. Толық тізім — «Қалай түсінуге болады» қойындысында', U, UK, 'https://sunnah.com/muslim:612a'],
           ['Время намаза', 'Намаз уақыты', 'ДУМК — API muftyat.kz (официальный API Казахстана) и AlAdhan API; если сервисы недоступны — расчёт в самом приложении (подписано в разделе как «Локальный расчёт»)', 'ҚМДБ — muftyat.kz API (Қазақстанның ресми API-і) және AlAdhan API; қызметтер қолжетімсіз болса — қосымшаның өз есебі', U, UK, 'https://aladhan.com/prayer-times-api'],
           ['Азан (аудио)', 'Азан (аудио)', 'cdn.aladhan.com (Мишари аль-Афаси), islamcan.com', 'cdn.aladhan.com (Мишари әл-Афаси), islamcan.com', U, UK, ''],
           ['Направление киблы', 'Құбыла бағыты', 'Расчёт по формулам сферической геометрии (большой круг) в самом приложении', 'Сфералық геометрия формулалары бойынша (үлкен шеңбер) қосымшаның өзінде есептеледі', 'собственный расчёт', 'өз есебіміз', ''],
@@ -32608,6 +32608,51 @@ bKk:
     // build 6.18: «📖 Как понять» — вкладка во «Времени намаза»: как определить
     // намаз по небу и тени без часов, сколько времени осталось, примеры.
     // Факты — только из источников (список внизу вкладки) и из расчёта сайта.
+    // 7.119: «что сейчас» одной строкой в карточке отсчёта (время какого намаза идёт, Духа, запретное время после восхода)
+    function ptNowLineHtml(t, loc) {
+      try {
+        const kk = (typeof isKk === 'function') && isKk();
+        const T = function(ru, kz) { return kk ? kz : ru; };
+        const now = new Date();
+        const z = (loc && loc.lat != null) ? getPlaceTz(+loc.lat, +loc.lon, now) : -now.getTimezoneOffset() / 60;
+        const P = function(v) { return parseHM(v, now, z); };
+        const F = P(t.fajr), S = P(t.sunrise), Z = P(t.dhuhr), A = P(t.asr), M = P(t.maghrib), I = P(t.isha);
+        if (!F || !S || !Z || !A || !M || !I) return '';
+        const n = now.getTime();
+        let txt;
+        if (n < F.getTime()) txt = T('Сейчас время Иша — до Фаджра (' + t.fajr + ')', 'Қазір Құптан уақыты — Таңға дейін (' + t.fajr + ')');
+        else if (n < S.getTime()) txt = T('Сейчас время Фаджра — до восхода (' + t.sunrise + ')', 'Қазір Таң намазының уақыты — күн шыққанға дейін (' + t.sunrise + ')');
+        else if (n < S.getTime() + 20 * 60000) txt = T('⚠ Сейчас молиться нельзя: солнце восходит (≈20 мин после восхода, Муслим 831)', '⚠ Қазір намаз оқуға болмайды: күн шығып жатыр (күн шыққаннан кейін ≈20 мин, Муслим 831)');
+        else if (n < Z.getTime()) txt = T('Сейчас обязательного намаза нет — время Духа (до Зухра, ' + t.dhuhr + ')', 'Қазір парыз намаз уақыты емес — Духа уақыты (Бесінге дейін, ' + t.dhuhr + ')');
+        else if (n < A.getTime()) txt = T('Сейчас время Зухра — до Асра (' + t.asr + ')', 'Қазір Бесін уақыты — Екінтіге дейін (' + t.asr + ')');
+        else if (n < M.getTime()) txt = T('Сейчас время Асра — до заката (' + t.maghrib + ')', 'Қазір Екінті уақыты — күн батқанға дейін (' + t.maghrib + ')');
+        else if (n < I.getTime()) txt = T('Сейчас время Магриба — до Иша (' + t.isha + ')', 'Қазір Ақшам уақыты — Құптанға дейін (' + t.isha + ')');
+        else txt = T('Сейчас время Иша — лучше успеть до середины ночи', 'Қазір Құптан уақыты — түн ортасына дейін үлгерген жөн');
+        return '<div class="pt-nowline">🕰 ' + txt + '</div>';
+      } catch (e) { return ''; }
+    }
+    // 7.119: шапка «Времени намаза»: город · день недели, дата · дата по хиджре (≈, по Умм аль-Кура)
+    function ptHeadHtml(loc) {
+      const kk = (typeof isKk === 'function') && isKk();
+      let d = new Date();
+      try { if (loc && loc.lat != null) d = ptWall(new Date(), getPlaceTz(+loc.lat, +loc.lon, new Date())); } catch (e) {}
+      const WD = kk ? ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'] : ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+      const MO = kk ? ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'] : ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const greg = kk ? (d.getDate() + ' ' + MO[d.getMonth()] + ', ' + WD[d.getDay()]) : (WD[d.getDay()] + ', ' + d.getDate() + ' ' + MO[d.getMonth()]);
+      let hij = '';
+      try {
+        const HM = ['Мухаррам', 'Сафар', 'Рабиуль-Авваль', 'Рабиуль-Ахир', 'Джумада-ль-Уля', 'Джумада-ль-Ахира', 'Раджаб', 'Шаабан', 'Рамадан', 'Шавваль', 'Зуль-када', 'Зуль-хиджа'];
+        const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+          .formatToParts(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12)));
+        const g = function(k) { const x = parts.find(function(q) { return q.type === k; }); return x ? parseInt(x.value, 10) : NaN; };
+        const hd = g('day'), hm = g('month'), hy = g('year');
+        if (hd && hm && hy && HM[hm - 1]) hij = '≈ ' + hd + ' ' + hijriLocal(HM[hm - 1]) + ' ' + hy + (kk ? ' һ.ж.' : ' г. х.');
+      } catch (e) {}
+      const city = loc && loc.city ? (loc.city === 'GPS' ? (kk ? 'Менің орным' : 'Моё место') : tLabel(loc.city)) : (kk ? 'Қала таңдалмаған' : 'Город не выбран');
+      const tip = kk ? 'Һижри күні Умм әл-Құра күнтізбесі бойынша есептелген — ҚМДБ бекіткен күннен бір күнге айырмашылығы болуы мүмкін' : 'Дата по хиджре — по календарю Умм аль-Кура; утверждённая ДУМК дата может отличаться на день';
+      return '<div class="pt-head"><button type="button" class="pt-head-city" data-pt-goplace="1">📍 ' + String(city).replace(/</g, '&lt;') + ' <span class="pt-head-edit">▾</span></button>' +
+        '<div class="pt-head-date">' + greg + (hij ? ' · <span title="' + tip + '">' + hij + '</span>' : '') + '</div></div>';
+    }
     function buildPrayerGuideHtml(loc, methodKey) {
       const kk = (typeof isKk === 'function') && isKk();
       const T = function(ru, kz) { return kk ? kz : ru; };
@@ -32796,7 +32841,18 @@ bKk:
         '• ' + T('Время Духа и «около копья» — раздел «Духа» этого сайта (Муслим 720, 748). Времена на сегодня — расчёт сайта.', 'Духа уақыты және «найза бойы» — осы сайттың «Духа» бөлімі (Муслим 720, 748). Бүгінгі уақыттар — сайт есебі.') + '</div>' +
         note(T('Это объяснение, а не фетва. Время по расчёту может отличаться от мечети на несколько минут — сверяйтесь с местной мечетью. Мнения в ханафитском мазхабе, о которых тут говорится, взяты из указанных источников.', 'Бұл — түсіндірме, пәтуа емес. Есептелген уақыт мешіттен бірнеше минутқа айырмашылық болуы мүмкін — жергілікті мешітпен салыстырыңыз. Мұнда айтылған ханафи мәзһабындағы пікірлер көрсетілген дереккөздерден алынған.')) + '</div>';
 
-      return nowCard + bar + signsCard + dFajr + dDhuhr + dAsr + dMaghrib + dIsha + dPrefer + dForbid + shadowCard + fistCard + srcCard;
+      // 7.119: «сейчас» показывается в карточке отсчёта на «Временах»; здесь — шкала дня и свёрнутые карточки
+      const fold = function(id, card, short) {
+        const a = card.indexOf('<b>'), b = card.indexOf('</b>');
+        if (a < 0 || b < 0 || card.slice(-6) !== '</div>') return card;
+        return exp(id, '', card.slice(a + 3, b).trim(), short, card.slice(b + 4, -6));
+      };
+      const signsF = fold('pg-signs', signsCard, T('Заря, восход, тень, закат, красная заря — что они значат', 'Таң, күн шығуы, көлеңке, күн батуы, қызыл арай — нені білдіреді'));
+      const shadowF = fold('pg-shadow', shadowCard, T('Зухр — тень начала расти; Аср — тень = 2 × предмет + тень зенита', 'Бесін — көлеңке өсе бастады; Екінті — көлеңке = 2 × зат + зенит көлеңкесі'));
+      const fistF = fold('pg-fist', fistCard, T('Один кулак между солнцем и горизонтом ≈ ', 'Күн мен көкжиек арасы бір жұдырық ≈ ') + fmtDur(fistMin * 60000) + T(' до заката', ' күн батқанға дейін'));
+      const srcF = fold('pg-src', srcCard, T('Книги, хадисы и фетвы, по которым составлен раздел', 'Бөлім негізделген кітаптар, хадистер және пәтуалар'));
+      void nowCard;
+      return bar + signsF + dFajr + dDhuhr + dAsr + dMaghrib + dIsha + dPrefer + dForbid + shadowF + fistF + srcF;
     }
 
     function renderPrayerTimes() {
@@ -32937,7 +32993,7 @@ let body = '';
               } else {
                 const rows = [
                   ['fajr', 'Фаджр', t.fajr],
-                  ['sunrise', 'Восход (конец фаджра)', t.sunrise],
+                  ['sunrise', 'Восход', t.sunrise],
                   ['duha', 'Духа (ориентир)', t.duha || '--:--'],
                   ['dhuhr', 'Зухр', t.dhuhr],
                   ['asr', 'Аср', t.asr],
@@ -32959,8 +33015,8 @@ let body = '';
                   const spanStyle = isSel ? 'color:rgba(255,255,255,0.9)' : (isPast ? 'color:var(--text-muted)' : '');
                   const bStyle = isSel ? 'color:#fff' : (isPast ? 'color:var(--text-muted)' : '');
                   const _kkp = (typeof isKk === 'function') && isKk();
-                  const _noteTah = (key === 'tahajjud') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'түнде, түн ортасынан кейін · таңға дейін' : 'ночью, после полуночи · до фаджра') + '</small>' : '';
-                  const _noteSr = (key === 'sunrise') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'таң намазы аяқталады' : 'фаджр заканчивается') + '</small>' : '';
+                  const _noteTah = (key === 'tahajjud') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'түннің соңғы үштен бірінің басы · таңға дейін' : 'начало последней трети ночи · до фаджра') + '</small>' : '';
+                  const _noteSr = (key === 'sunrise') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'таң намазының уақыты бітеді' : 'время фаджра заканчивается') + '</small>' : '';
                   return '<div class="setting-row" data-select-prayer-pt="'+key+'" style="'+rowStyle+'"><span style="'+spanStyle+'">'+icon+' '+tLabel(label)+(isSel?' ✦':'')+_noteTah+_noteSr+'</span><b id="pt-t-'+key+'" style="'+bStyle+';font-size:1.05rem;font-variant-numeric:tabular-nums">'+val+'</b></div>';
                 }).join('');
                 const srcLabel = t._src === 'cache-muftyat' ? tLabel('ДУМК / muftyat.kz (кэш)') :
@@ -32980,6 +33036,7 @@ let body = '';
                     const frac2 = (typeof prayerProgressFraction === 'function') ? prayerProgressFraction(info) : null;
                     const icon2 = (typeof PRAYER_ICONS !== 'undefined' && PRAYER_ICONS[info.key]) || '🕌';
                     const untilWord2 = selKey ? (kk2 ? 'дейін' : 'До выбранного —') : (kk2 ? 'Келесіге дейін' : 'До ближайшего —');
+                    const nowLine2 = ptNowLineHtml(t, loc);
                     countdownCardHtml = '<div class="card" style="background:linear-gradient(135deg,var(--accent) 0%,color-mix(in srgb, var(--accent) 78%, #000) 100%);box-shadow:0 4px 14px rgba(0,0,0,0.12);border:none">' +
                       '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">' +
                       '<span style="color:rgba(255,255,255,0.92);font-size:0.82rem;font-weight:500">' + icon2 + ' ' + untilWord2 + ' ' + label2 + (info.isTomorrow ? (' <span style="opacity:0.75">(' + (kk2 ? 'ертең' : 'завтра') + ')</span>') : '') + '</span>' +
@@ -32987,6 +33044,7 @@ let body = '';
                       '</div>' +
                       '<div id="pt-prayer-countdown" data-until="' + info.whenDate.getTime() + '" style="color:#fff;font-size:2.1rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0.03em;margin-top:0.2rem;text-shadow:0 1px 3px rgba(0,0,0,0.15)">' + formatCountdownHMS(info.diffMs) + '</div>' +
                       (frac2 != null ? '<div style="height:5px;background:rgba(255,255,255,0.28);border-radius:3px;margin-top:0.55rem;overflow:hidden"><div id="pt-prayer-progress" style="height:100%;width:' + Math.round(frac2*100) + '%;background:#fff;border-radius:3px;transition:width 0.6s linear"></div></div>' : '') +
+                      nowLine2 +
                       (selKey ? '<div data-reset-prayer-pt="1" style="color:rgba(255,255,255,0.9);font-size:0.72rem;margin-top:0.4rem;text-decoration:underline;cursor:pointer">' + (kk2 ? '↻ Автоматты режимге қайту (жақындағыға)' : '↻ Вернуться к ближайшему намазу') + '</div>' : '') +
                       '</div>';
                   }
@@ -33041,9 +33099,9 @@ let body = '';
           } else {
             // Категория «Времена» — первая, открывается по умолчанию
             catBody =
-              '<div class="tabs-row" style="margin-bottom:0.6rem;flex-wrap:wrap">' +
-              [['today','Сегодня'],['week','Неделя'],['month','Месяц']].map(function(p){
-                return '<button type="button" class="btn btn-sm '+(tab===p[0]?'btn-primary':'')+'" data-pt-tab="'+p[0]+'">'+p[1]+'</button>';
+              '<div class="pt-seg">' +
+              [['today',_TA('Сегодня','Бүгін')],['week',_TA('Неделя','Апта')],['month',_TA('Месяц','Ай')]].map(function(p){
+                return '<button type="button" class="pt-seg-b'+(tab===p[0]?' on':'')+'" data-pt-tab="'+p[0]+'">'+p[1]+'</button>';
               }).join('') + '</div>' +
               body +
               placeCard +
@@ -33068,13 +33126,11 @@ let body = '';
               '<button type="button" class="btn btn-sm" id="pt-dl-30">'+tLabel('С сегодня +30 дней')+'</button></div>' +
               '<div id="pt-dl-status" class="ayah-translation" style="margin-top:0.35rem;font-size:calc(0.8rem * var(--ru-scale, 1))"></div></div>';
           }
-          el.innerHTML =
-            '<div class="tabs-row" style="margin-bottom:0.65rem;flex-wrap:wrap">' +
-            '<button type="button" class="btn btn-sm '+(cat==='times'?'btn-primary':'')+'" data-pt-cat="times">'+tLabel('Времена')+'</button>' +
-            '<button type="button" class="btn btn-sm '+(cat==='qibla'?'btn-primary':'')+'" data-pt-cat="qibla">🧭 '+tLabel('Кибла')+'</button>' +
-            '<button type="button" class="btn btn-sm '+(cat==='guide'?'btn-primary':'')+'" data-pt-cat="guide">📖 '+((typeof isKk==='function'&&isKk())?'Қалай түсінуге болады':'Как понять')+'</button>' +
-            '<button type="button" class="btn btn-sm '+(cat==='alerts'?'btn-primary':'')+'" data-pt-cat="alerts">🔔 '+_TA('Уведомления','Хабарландырулар')+'</button>' +
-            '<button type="button" class="btn btn-sm '+(cat==='azan'?'btn-primary':'')+'" data-pt-cat="azan">🕌 '+_TA('Азан','Азан')+'</button>' +
+          el.innerHTML = ptHeadHtml(loc) +
+            '<div class="pt-cats">' +
+            [['times','⏰',_TA('Времена','Уақыттар')],['qibla','🧭',_TA('Кибла','Құбыла')],['guide','📖',_TA('Разбор дня','Күн талдауы')],['alerts','🔔',_TA('Оповещения','Хабарлама')],['azan','🕌',_TA('Азан','Азан')]].map(function(c){
+              return '<button type="button" class="pt-cat'+(cat===c[0]?' on':'')+'" data-pt-cat="'+c[0]+'"><span class="pt-cat-i">'+c[1]+'</span><span class="pt-cat-t">'+c[2]+'</span></button>';
+            }).join('') +
             '</div>' + catBody;
           try { bindExpandableCards(el); } catch(e) {}
           try { if (typeof window.qbStop === 'function') window.qbStop(); } catch(e) {}
@@ -33149,7 +33205,7 @@ let body = '';
           document.removeEventListener('visibilitychange', window._ptVisibilityHandler || function(){});
           window._ptVisibilityHandler = function() {
             if (document.visibilityState !== 'visible') return;
-            // вкладка «Как понять»: при возврате обновить «Сейчас»
+            // вкладка «Разбор дня»: при возврате обновить шкалу дня
             if (window._ptCat === 'guide' && document.querySelector('[data-exp="pg-fajr"]')) { paint(window._ptTab || 'today'); return; }
             const cd = document.getElementById('pt-prayer-countdown');
             if (!cd) return;
@@ -33169,6 +33225,16 @@ let body = '';
 
           el.querySelectorAll('[data-pt-tab]').forEach(function(b){
             b.addEventListener('click', function(){ paint(b.getAttribute('data-pt-tab')); });
+          });
+          el.querySelectorAll('[data-pt-goplace]').forEach(function(b){
+            b.addEventListener('click', function(){
+              if ((window._ptCat || 'times') !== 'times') { window._ptCat = 'times'; paint(window._ptTab || 'today'); }
+              const pc = document.querySelector('#prayertimes-body [data-exp="pt-place"]');
+              if (!pc) return;
+              const det = pc.querySelector('.exp-detail');
+              if (det && det.style.display === 'none') { try { toggleExpCard(pc); } catch(e) {} }
+              try { pc.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e) {}
+            });
           });
           const bindSel = function(id, fn){ const n = document.getElementById(id); if (n) n.addEventListener('change', fn); };
           bindSel('pt-country', function(e){
@@ -55066,7 +55132,7 @@ function startApp() {
             S._mapLoading = false;
             if (!$('qb-map')) return;
             if (ok) initMap();
-            else mapMsg(T('Карта не загрузилась (нужен интернет). Компас ниже работает без неё.', 'Карта жүктелмеді (интернет қажет). Төмендегі компас онсыз жұмыс істейді.'));
+            else mapMsg(T('Карта не загрузилась (нужен интернет). Компас выше работает без неё.', 'Карта жүктелмеді (интернет қажет). Жоғарыдағы компас онсыз жұмыс істейді.'));
           });
           return;
         }
@@ -55336,26 +55402,6 @@ function startApp() {
       function build(host, loc) {
         var has = S.pos;
         host.innerHTML =
-          '<div class="card qb-poscard"><div id="qb-pos-line" class="qb-posline"></div>' +
-          '<div class="qb-coords-row"><span id="qb-coords" class="qb-coords"></span></div>' +
-          '<div id="qb-pos-msg" class="ayah-translation qb-posmsg"></div>' +
-          '<div class="qb-btns"><button type="button" class="btn btn-sm btn-primary" id="qb-locate">📍 ' + T('Определить моё место', 'Орнымды анықтау') + '</button>' +
-          (loc && loc.lat != null ? '<button type="button" class="btn btn-sm" id="qb-usecity">🏙 ' + T('Взять город', 'Қаланы алу') + (loc.city ? ' «' + esc(loc.city) + '»' : '') + '</button>' : '') + '</div></div>' +
-
-          '<div class="card qb-card"><b>🗺 ' + T('Карта', 'Карта') + '</b>' +
-          '<div class="ayah-translation qb-maphint" style="font-size:0.85rem">' + T('Ориентируйтесь по карте: зелёная линия показывает киблу от вашего места и не зависит от датчиков. Компас ниже может сбоить — рядом с металлом, магнитами (чехлы, колонки), в машине или на ходу.', 'Картаға сүйеніңіз: жасыл сызық орныңыздан құбыланы көрсетеді және датчиктерге тәуелді емес. Төмендегі компас қателесуі мүмкін — металл, магниттер (қаптамалар, колонкалар) жанында, көлікте немесе жүргенде.') + '</div>' +
-          '<div class="qb-chips"><button type="button" class="btn btn-sm' + (S.mode === 'near' ? ' btn-primary' : '') + '" data-qb-mode="near">' + T('Рядом', 'Жақын') + '</button>' +
-          '<button type="button" class="btn btn-sm' + (S.mode === 'far' ? ' btn-primary' : '') + '" data-qb-mode="far">' + T('До Мекки', 'Мекке дейін') + '</button>' +
-          '<span class="qb-sp"></span>' +
-          '<button type="button" class="btn btn-sm' + (S.layer === 'osm' ? ' btn-primary' : '') + '" data-qb-layer="osm">' + T('Схема', 'Сызба') + '</button>' +
-          '<button type="button" class="btn btn-sm' + (S.layer === 'sat' ? ' btn-primary' : '') + '" data-qb-layer="sat">' + T('Спутник', 'Спутник') + '</button>' +
-          '<button type="button" class="btn btn-sm" id="qb-recenter" title="' + T('К моему месту', 'Менің орныма') + '">◎</button></div>' +
-          '<div id="qb-map" class="qb-map"></div>' +
-          '<div class="ayah-translation qb-legend">' + T('Синяя точка — вы, зелёная линия со стрелкой — направление на киблу. На спутнике видно здания — сравните их с направлением линии.', 'Көк нүкте — сіз, көрсеткісі бар жасыл сызық — құбыла бағыты. Спутникте ғимараттар көрінеді — оларды сызық бағытымен салыстырыңыз.') + '</div></div>' +
-
-          '<div class="card qb-card"><b>🕌 ' + T('Мечети и намазхана рядом', 'Жақын маңдағы мешіттер мен намазханалар') + '</b>' +
-          '<div id="qb-near" class="qb-near"></div></div>' +
-
           '<div class="card qb-card"><div class="qb-readout"><div class="qb-big"><span id="qb-deg">' + Math.round(S.q || 0) + '</span>°<small id="qb-dirword">' + dirWord(S.q || 0) + '</small></div>' +
           '<div class="qb-sub">' + T('Направление на Каабу · до неё ', 'Қағбаға бағыт · ара қашықтық ') + '<b id="qb-dist">' + fmtDist(S.km || 0) + '</b></div></div>' +
           '<div id="qb-dialwrap" class="qb-dialwrap">' + dialSvg() + '</div>' +
@@ -55376,7 +55422,27 @@ function startApp() {
           '<div id="qb-help" class="qb-help" style="display:none">' +
           '<p><b>' + T('Компас:', 'Компас:') + '</b> ' + T('держите телефон ровно, как поднос, вдали от металла и магнитов (чехлы-магниты, колонки). Если стрелка «плывёт», нарисуйте телефоном в воздухе восьмёрку — это калибровка.', 'телефонды науа сияқты тегіс ұстаңыз, металл мен магниттерден (магнитті қаптар, динамиктер) аулақ. Көрсеткі «қалқыса», телефонмен ауада сегіздік сызыңыз — бұл калибрлеу.') + '</p>' +
           '<p><b>' + T('Погрешность:', 'Қателік:') + '</b> ' + T('компас показывает магнитный север, он обычно отличается от истинного на несколько градусов (зависит от города). Для точности сверяйтесь с линией на карте и ориентирами на местности.', 'компас магнит солтүстігін көрсетеді, ол нақты солтүстіктен әдетте бірнеше градусқа ерекшеленеді (қалаға байланысты). Дәлдік үшін картадағы сызық пен жердегі бағдарларға қараңыз.') + '</p>' +
-          '<p><b>' + T('Без датчика (компьютер):', 'Датчиксіз (компьютер):') + '</b> ' + T('север вверху, стрелка и линия на карте показывают направление от вашего места.', 'солтүстік жоғарыда, көрсеткі мен картадағы сызық орныңыздан бағытты көрсетеді.') + '</p></div></div>';
+          '<p><b>' + T('Без датчика (компьютер):', 'Датчиксіз (компьютер):') + '</b> ' + T('север вверху, стрелка и линия на карте показывают направление от вашего места.', 'солтүстік жоғарыда, көрсеткі мен картадағы сызық орныңыздан бағытты көрсетеді.') + '</p></div></div>' +
+
+          '<div class="card qb-poscard"><div id="qb-pos-line" class="qb-posline"></div>' +
+          '<div class="qb-coords-row"><span id="qb-coords" class="qb-coords"></span></div>' +
+          '<div id="qb-pos-msg" class="ayah-translation qb-posmsg"></div>' +
+          '<div class="qb-btns"><button type="button" class="btn btn-sm btn-primary" id="qb-locate">📍 ' + T('Определить моё место', 'Орнымды анықтау') + '</button>' +
+          (loc && loc.lat != null ? '<button type="button" class="btn btn-sm" id="qb-usecity">🏙 ' + T('Взять город', 'Қаланы алу') + (loc.city ? ' «' + esc(loc.city) + '»' : '') + '</button>' : '') + '</div></div>' +
+
+          '<div class="card qb-card"><b>🗺 ' + T('Карта', 'Карта') + '</b>' +
+          '<div class="ayah-translation qb-maphint" style="font-size:0.85rem">' + T('Ориентируйтесь по карте: зелёная линия показывает киблу от вашего места и не зависит от датчиков. Компас выше может сбоить — рядом с металлом, магнитами (чехлы, колонки), в машине или на ходу.', 'Картаға сүйеніңіз: жасыл сызық орныңыздан құбыланы көрсетеді және датчиктерге тәуелді емес. Жоғарыдағы компас қателесуі мүмкін — металл, магниттер (қаптамалар, колонкалар) жанында, көлікте немесе жүргенде.') + '</div>' +
+          '<div class="qb-chips"><button type="button" class="btn btn-sm' + (S.mode === 'near' ? ' btn-primary' : '') + '" data-qb-mode="near">' + T('Рядом', 'Жақын') + '</button>' +
+          '<button type="button" class="btn btn-sm' + (S.mode === 'far' ? ' btn-primary' : '') + '" data-qb-mode="far">' + T('До Мекки', 'Мекке дейін') + '</button>' +
+          '<span class="qb-sp"></span>' +
+          '<button type="button" class="btn btn-sm' + (S.layer === 'osm' ? ' btn-primary' : '') + '" data-qb-layer="osm">' + T('Схема', 'Сызба') + '</button>' +
+          '<button type="button" class="btn btn-sm' + (S.layer === 'sat' ? ' btn-primary' : '') + '" data-qb-layer="sat">' + T('Спутник', 'Спутник') + '</button>' +
+          '<button type="button" class="btn btn-sm" id="qb-recenter" title="' + T('К моему месту', 'Менің орныма') + '">◎</button></div>' +
+          '<div id="qb-map" class="qb-map"></div>' +
+          '<div class="ayah-translation qb-legend">' + T('Синяя точка — вы, зелёная линия со стрелкой — направление на киблу. На спутнике видно здания — сравните их с направлением линии.', 'Көк нүкте — сіз, көрсеткісі бар жасыл сызық — құбыла бағыты. Спутникте ғимараттар көрінеді — оларды сызық бағытымен салыстырыңыз.') + '</div></div>' +
+
+          '<div class="card qb-card"><b>🕌 ' + T('Мечети и намазхана рядом', 'Жақын маңдағы мешіттер мен намазханалар') + '</b>' +
+          '<div id="qb-near" class="qb-near"></div></div>';
 
         $('qb-locate').addEventListener('click', locate);
         var uc = $('qb-usecity'); if (uc) uc.addEventListener('click', function () { stopGeo(); S.nearKey = null; S.items = null; applyPos({ lat: +loc.lat, lon: +loc.lon, src: 'city', city: loc.city }, false); });

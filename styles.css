@@ -6451,3 +6451,18 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 /* 7.117: «🐢 медленнее» в полоске урока */
 .c2-slow { border: 1px solid var(--border); background: var(--bg-card); border-radius: 999px; padding: 0.1rem 0.45rem; font-size: 0.95rem; cursor: pointer; opacity: 0.55; margin-left: 0.3rem; }
 .c2-slow.on { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* 7.119: «Время намаза» — шапка, значки разделов, переключатель Сегодня/Неделя/Месяц, строка «сейчас» */
+.pt-head { display: flex; flex-direction: column; gap: 0.15rem; margin: 0 0 0.6rem; }
+.pt-head-city { align-self: flex-start; background: none; border: none; padding: 0; color: var(--text); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.pt-head-edit { color: var(--accent); font-size: 0.8rem; }
+.pt-head-date { font-size: 0.82rem; color: var(--text-muted); line-height: 1.4; }
+.pt-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; margin-bottom: 0.7rem; }
+.pt-cat { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.15rem 0.45rem; border-radius: 0.75rem; border: 1px solid var(--border); background: var(--card-bg, var(--bg)); color: var(--text); cursor: pointer; font: inherit; min-width: 0; }
+.pt-cat-i { font-size: 1.35rem; line-height: 1.1; }
+.pt-cat-t { font-size: 0.66rem; line-height: 1.15; text-align: center; overflow-wrap: normal; word-break: normal; max-width: 100%; }
+.pt-cat.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pt-seg { display: flex; padding: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--text) 8%, transparent); margin-bottom: 0.6rem; }
+.pt-seg-b { flex: 1; border: none; background: none; color: var(--text-muted); font: inherit; font-size: 0.82rem; padding: 0.35rem 0.2rem; border-radius: 0.45rem; cursor: pointer; }
+.pt-seg-b.on { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.pt-nowline { color: rgba(255,255,255,0.95); font-size: 0.8rem; line-height: 1.4; margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.25); }
