@@ -6466,3 +6466,13 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .pt-seg-b { flex: 1; border: none; background: none; color: var(--text-muted); font: inherit; font-size: 0.82rem; padding: 0.35rem 0.2rem; border-radius: 0.45rem; cursor: pointer; }
 .pt-seg-b.on { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .pt-nowline { color: rgba(255,255,255,0.95); font-size: 0.8rem; line-height: 1.4; margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.25); }
+
+/* 7.121: Практика — «Повторение дня» на всю ширину, под ним ровные плитки (Ошибки · Карточки · Буквы) не уходят за край */
+.qz-mix { flex-wrap: wrap; }
+.qz-mix .qz-daily { flex: 1 1 100%; }
+.qz-mix .qz-mixmist, .qz-mix .qz-mixsrs, .qz-mix .qz-mixmap { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; align-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem; border-radius: var(--r-lg); font-size: 0.85rem; text-align: center; white-space: normal; line-height: 1.2; }
+.qz-mix .qz-mixmist b { font-size: 1rem; }
+/* «Ступени чтения»: значки «дальше» и «после главы N» — в одной колонке справа */
+.qz-hstep > summary .qz-hnext { margin-left: auto; }
+.qz-hstep > summary .qz-hnext + .qz-after { margin-left: 0.3rem; }
+.qz-hstep > summary:has(.qz-after, .qz-hnext)::after { margin-left: 0.45rem; }
