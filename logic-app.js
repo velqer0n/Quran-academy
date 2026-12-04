@@ -37972,6 +37972,11 @@ function renderDict() {
       var ids = o.ids || [];
       var ov = fsModal('<div class="fs-sheet-title">' + fsEsc(o.title || fsT('Выберите папку', 'Қалтаны таңдаңыз')) + '</div>' +
         '<div class="fs-pick-hint">' + fsT('Нажмите на папку, чтобы выбрать, затем — кнопку внизу.', 'Қалтаны басып таңдаңыз, содан кейін — төмендегі батырманы.') + '</div>' +
+        (function () { // 7.130: последняя папка — одним касанием
+          var lp = fsUiGet('lastPick', ''), lf = lp ? FS.items.get(lp) : null;
+          if (!lf || lf.del || lf.k !== 'folder' || !(o.ids || []).every(function (id) { return fsCanMoveTo(id, lf.id); })) return '';
+          return '<button type="button" class="fs-pick-last" id="fs-pick-last" data-id="' + lf.id + '">⚡ ' + fsT('В последнюю: ', 'Соңғысына: ') + '<b>' + fsEsc(((lf.d && lf.d.icon) || '📁') + ' ' + fsName(lf)) + '</b></button>';
+        })() +
         '<div class="fs-pick" id="fs-pick-list"></div>' +
         '<div class="fs-pick-foot"><button type="button" class="btn btn-primary fs-pick-ok" id="fs-pick-ok" disabled>' + fsT('Выберите папку', 'Қалтаны таңдаңыз') + '</button>' +
         '<div class="fs-pick-foot2"><button type="button" class="btn" id="fs-pick-new">📁＋ ' + fsT('Новая папка', 'Жаңа қалта') + '</button>' +
@@ -38003,7 +38008,8 @@ function renderDict() {
       };
       var openSet = {};
       draw();
-      ov.querySelector('#fs-pick-ok').addEventListener('click', function() { if (sel === undefined) return; fsCloseModal(ov); o.onPick(sel); });
+      ov.querySelector('#fs-pick-ok').addEventListener('click', function() { if (sel === undefined) return; fsCloseModal(ov); if (sel) fsUiSet('lastPick', sel); o.onPick(sel); });
+      var lpb = ov.querySelector('#fs-pick-last'); if (lpb) lpb.addEventListener('click', function() { var id = lpb.getAttribute('data-id'); fsCloseModal(ov); o.onPick(id); });
       ov.querySelector('#fs-pick-new').addEventListener('click', function() {
         var parentId = sel || null;
         if (parentId && fsDepthOf(parentId) >= FS_LIMITS.depth) parentId = (FS.items.get(parentId) || {}).p || null;
@@ -38071,7 +38077,7 @@ function renderDict() {
         var parts = [];
         if (nf0) parts.push(nf0 + ' ' + fsT(fsPlural(nf0, 'папка', 'папки', 'папок'), 'қалта'));
         if (nl0) parts.push(nl0 + ' ' + fsT(fsPlural(nl0, 'запись', 'записи', 'записей'), 'жазба'));
-        return parts.length ? (parts.join(' · ') + (pr ? ' · ✓ ' + pr.done + '/' + pr.n : '')) : fsT('пусто', 'бос');
+        return parts.length ? (parts.join(' · ') + (pr ? ' · ' + fsT('выучено ' + pr.done + ' из ' + pr.n, 'жатталды ' + pr.done + '/' + pr.n) : '')) : fsT('пусто', 'бос');
       }
       return d.title || '';
     }
@@ -38081,7 +38087,7 @@ function renderDict() {
       var ico = it.k === 'folder' ? fsFolderSvg(d.color, fsKindIcon(it), pinned) : '<span class="fs-ico">' + fsKindIcon(it) + (pinned ? '<b>⭐</b>' : '') + '</span>';
       var sub = withPath ? fsPath(it.p).join(' › ') : fsPreview(it);
       var arab = (it.k === 'ayah' && d.ar && !withPath) ? '<span class="fs-ar" dir="rtl">' + fsEsc(d.ar.slice(0, 120)) + '</span>' : '';
-      return '<div class="fs-row' + (sel ? ' fs-sel' : '') + '" data-id="' + it.id + '">' +
+      return '<div class="fs-row' + (sel ? ' fs-sel' : '') + '" data-id="' + it.id + '"' + (it.k === 'folder' ? ' style="--fc:' + fsEsc(d.color || 'var(--accent)') + '"' : '') + '>' +
         (FSUI.selMode ? '<span class="fs-chk">' + (sel ? '✔' : '') + '</span>' : '') + ico +
         '<span class="fs-main"><b class="fs-name">' + fsEsc(fsName(it)) + (it.k === 'ayah' && fsAyahLearned(it) ? ' ✓' : '') + '</b>' + arab + (sub ? '<span class="fs-sub">' + fsEsc(sub) + '</span>' : '') + '</span>' +
         (function () {
@@ -38098,15 +38104,36 @@ function renderDict() {
         })() + '</div>';
     }
     function fsCrumbsHtml() {
-      var parts = [];
+      // 7.130: в корне заголовка-«пилюли» нет; внутри папки — «← Родитель» и имя папки (полный путь — мелко, если глубже)
       var chain = [], cur = FSUI.cur ? FS.items.get(FSUI.cur) : null, g = 0;
       while (cur && g++ < 30) { chain.unshift(cur); cur = cur.p ? FS.items.get(cur.p) : null; }
-      parts.push(chain.length ? '<button type="button" data-act="go" data-id="">' + fsT('Папки', 'Қалталар') + '</button>' : '<b>' + fsT('Папки', 'Қалталар') + '</b>');
-      chain.forEach(function(f, i) {
-        parts.push('<span>›</span>');
-        parts.push(i === chain.length - 1 ? '<b>' + fsEsc(fsName(f)) + '</b>' : '<button type="button" data-act="go" data-id="' + f.id + '">' + fsEsc(fsName(f)) + '</button>');
-      });
-      return '<div class="fs-crumbs">' + parts.join('') + '</div>';
+      if (!chain.length) return '';
+      var me = chain[chain.length - 1], par = chain.length > 1 ? chain[chain.length - 2] : null;
+      return '<div class="fs-nav"><button type="button" class="fs-back" data-act="go" data-id="' + (par ? par.id : '') + '">← ' + fsEsc(par ? fsName(par) : fsT('Все папки', 'Барлық қалталар')) + '</button>' +
+        '<div class="fs-title" style="--fc:' + fsEsc((me.d && me.d.color) || 'var(--accent)') + '">' + fsFolderSvg((me.d && me.d.color), fsKindIcon(me), false) + '<b>' + fsEsc(fsName(me)) + '</b>' +
+        '<button type="button" class="fs-more" data-act="menu" data-id="' + me.id + '" aria-label="' + fsT('Меню', 'Мәзір') + '">⋮</button></div>' +
+        (chain.length > 2 ? '<div class="fs-path">' + chain.slice(0, -1).map(function (f) { return '<button type="button" data-act="go" data-id="' + f.id + '">' + fsEsc(fsName(f)) + '</button>'; }).join(' › ') + '</div>' : '') + '</div>';
+    }
+    // 7.130: главный экран — «Продолжить» и «Недавно добавленное»
+    function fsHomeHtml() {
+      if (FSUI.cur || FSUI.q) return '';
+      var out = '', pRoot = FS.meta && FS.meta.presetsRoot;
+      var last = null; fsRecent().some(function (id) { var it = FS.items.get(id); if (it && !it.del) { last = it; return true; } return false; });
+      if (last) {
+        var path = fsPath(last.p); 
+        out += '<button type="button" class="fs-cont" data-act="goto" data-id="' + last.id + '" style="--fc:' + fsEsc((last.d && last.d.color) || 'var(--accent)') + '">' +
+          (last.k === 'folder' ? fsFolderSvg(last.d && last.d.color, fsKindIcon(last), false) : '<span class="fs-ico">' + fsKindIcon(last) + '</span>') +
+          '<span class="fs-cont-t"><small>' + fsT('Продолжить', 'Жалғастыру') + '</small><b>' + fsEsc(fsName(last)) + '</b><em>' + fsEsc(path.length ? path.join(' › ') : fsPreview(last)) + '</em></span><span class="fs-cont-go">›</span></button>';
+      }
+      var rec = [];
+      FS.items.forEach(function (it) { if (!it.del && it.k !== 'folder' && !(it.d && it.d.sys) && !(pRoot && fsIsDescendant(it.id, pRoot))) rec.push(it); });
+      rec.sort(function (x, y) { return (y.c || 0) - (x.c || 0); });
+      if (rec.length) out += '<div class="fs-lh">' + fsT('Недавно добавленное', 'Жақында қосылғандар') + '</div><div class="fs-recent">' + rec.slice(0, 8).map(function (it) {
+        var par = it.p ? FS.items.get(it.p) : null;
+        return '<button type="button" class="fs-rc" data-act="goto" data-id="' + it.id + '"><span class="fs-rc-i">' + fsKindIcon(it) + '</span><b>' + fsEsc(fsName(it)) + '</b>' +
+          (it.k === 'ayah' && it.d && it.d.ar ? '<span class="fs-rc-ar" dir="rtl">' + fsEsc(it.d.ar.slice(0, 60)) + '</span>' : '') + '<small>' + fsEsc(par ? fsName(par) : fsT('Без папки', 'Қалтасыз')) + '</small></button>';
+      }).join('') + '</div>';
+      return out;
     }
     function fsPinsHtml() {
       var pins = fsPinned();
@@ -38122,8 +38149,17 @@ function renderDict() {
     function fsListHtml() {
       var kids = fsChildren(FSUI.cur);
       if (!kids.length) {
-        return '<div class="empty-state"><p>' + (FSUI.cur ? fsT('Эта папка пуста.', 'Бұл қалта бос.') : fsT('Пока пусто.', 'Әзірге бос.')) + '<br>' +
+        if (FSUI.cur) return '<div class="fs-empty"><div class="fs-empty-i">📂</div><b>' + fsT('Папка пока пустая', 'Қалта әзірге бос') + '</b><span>' + fsT('Как добавить сюда:', 'Мұнда қалай қосуға болады:') + '</span>' +
+          '<button type="button" class="fs-eb" data-act="addref">🔢 ' + fsT('Аят по номеру (например «2 255»)', 'Аят нөмірі бойынша (мысалы «2 255»)') + '</button>' +
+          '<button type="button" class="fs-eb" data-act="gosurahs">📖 ' + fsT('Из чтения: кнопка ☆ у аята → «В папку»', 'Оқудан: аяттағы ☆ → «Қалтаға»') + '</button>' +
+          '<button type="button" class="fs-eb" data-act="create">＋ ' + fsT('Заметка, список или вложенная папка', 'Жазба, тізім немесе ішкі қалта') + '</button></div>';
+        return '<div class="empty-state"><p>' + fsT('Пока пусто.', 'Әзірге бос.') + '<br>' +
           fsT('Нажмите ＋ — папка, заметка, список или несколько сразу. Аяты сохраняются кнопкой ☆ в чтении.', '＋ басыңыз — қалта, жазба, тізім немесе бірден бірнешеу. Аяттар оқу кезінде ☆ арқылы сақталады.') + '</p></div>';
+      }
+      if (!FSUI.cur && !FSUI.selMode && !FSUI.order) { // 7.130: в корне папки — цветные плитки, остальное — списком
+        var fo = kids.filter(function(x) { return x.k === 'folder'; }), ot = kids.filter(function(x) { return x.k !== 'folder'; });
+        return (fo.length ? '<div class="fs-lh">' + fsT('Мои папки', 'Менің қалталарым') + '</div><div class="fs-list fs-tiles">' + fo.map(function(it) { return fsRowHtml(it, false); }).join('') + '</div>' : '') +
+          (ot.length ? '<div class="fs-lh">' + fsT('Без папки', 'Қалтасыз') + '</div><div class="fs-list">' + ot.map(function(it) { return fsRowHtml(it, false); }).join('') + '</div>' : '');
       }
       return '<div class="fs-list' + (fsUiGet('view', 'list') === 'grid' ? ' fs-grid' : '') + '">' + kids.map(function(it) { return fsRowHtml(it, false); }).join('') + '</div>';
     }
@@ -38160,7 +38196,7 @@ function renderDict() {
       if (!body) return;
       var q = FSUI.q.trim();
       if (sb) sb.innerHTML = fsSelBarHtml();
-      body.innerHTML = (q ? '' : fsCrumbsHtml() + fsIntroHtml() + fsPinsHtml() + fsPrefsBarHtml() + fsCountHtml()) + (q ? fsSearchBodyHtml(q) : fsListHtml()) +
+      body.innerHTML = (q ? '' : fsCrumbsHtml() + fsHomeHtml() + fsIntroHtml() + fsPinsHtml() + fsPrefsBarHtml() + (FSUI.cur ? fsCountHtml() : '')) + (q ? fsSearchBodyHtml(q) : fsListHtml()) +
         (FS.lockedCount ? '<div class="fs-warn">' + fsT('Часть записей зашифрована и недоступна без пароля приложения: ', 'Кейбір жазбалар шифрланған, қолданба құпиясөзінсіз қолжетімсіз: ') + FS.lockedCount + '</div>' : '');
       try { fsMarkPlaying(); } catch (e) {}
     }
@@ -38291,6 +38327,7 @@ function renderDict() {
       if (act === 'clear') { fsClearFolder(id); return; }
       if (act === 'share') { fsShareFolder(id); return; }
       if (act === 'tpl') { fsTemplatesMenu(); return; }
+      if (act === 'addref') { fsAddByRefDialog(); return; }
       if (act === 'gosurahs') { showView('home'); return; }
       if (act === 'gomem') { showView('memorize'); return; }
       if (act === 'goto') { fsGoto(id); return; }
