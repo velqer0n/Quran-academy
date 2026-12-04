@@ -730,6 +730,8 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
       try { document.querySelectorAll('#main-nav button[data-view]').forEach(function (b) { var L = MAIN_TAB_LABELS[b.getAttribute('data-view')]; if (!L) return; b.textContent = L[kk ? 1 : 0]; b.setAttribute('data-ru-base', L[0]); }); } catch (e) {}
     }
     function applyLanguage() {
+      // 7.123: и при открытии сайта — кириллическая транскрипция по языку интерфейса (раньше казахская оставалась при русском интерфейсе)
+      try { var _tm0 = state.settings && state.settings.translitMode; if (_tm0 === 'ru' || _tm0 === 'kk') { var _want = state.settings.lang === 'kk' ? 'kk' : 'ru'; if (_tm0 !== _want) { state.settings.translitMode = _want; var _ts0 = document.getElementById('setting-translit'); if (_ts0) _ts0.value = _want; try { saveState(); } catch (e0) {} } } } catch (e) {}
       try { setTimeout(function () { var kk0 = (state.settings && state.settings.lang) === 'kk'; applyMainTabLabels(kk0); try { if (document.getElementById('view-dailyhub') && typeof renderDailyHub === 'function') renderDailyHub(); } catch (e) {} }, 0); } catch (e) {}
       // 7.109: плеер перерисовываем на новом языке (перевод, транскрипция, «аят N из M»); раньше менялся только следующий аят
       try { setTimeout(function () { var el = document.getElementById('pl-now'); if (!el || typeof audioQueue === 'undefined' || !audioQueue[audioQueueIdx]) return; el.dataset.k = ''; el.dataset.s = ''; el._plAy = null; el.classList.remove('pl-list'); plNowUpdate(audioQueue[audioQueueIdx]); }, 700); } catch (e) {}
@@ -7770,7 +7772,10 @@ document.getElementById('audio-stop').addEventListener('click', () => {
           try { fillReciterSelects(); } catch(e) {}
           _restartAyahRange(); toast(isKk() ? 'Қари ауыстырылды' : 'Чтец изменён'); return;
         }
-        if (wholeModeOn() && _wholeSwitchToReciter(id)) { state.settings.reciterBy[_reciterCtx] = id; state.settings.reciter = id; saveState(); try { fillReciterSelects(); } catch(e) {} return; }
+        // 7.123: нового чтеца записываем ДО переключения целой суры — иначе плеер брал прежнего (менялся только со второго нажатия)
+        if (wholeModeOn() && wholeForAyah(id)) { var _prevBy = state.settings.reciterBy[_reciterCtx], _prevR = state.settings.reciter; state.settings.reciterBy[_reciterCtx] = id; state.settings.reciter = id;
+          if (_wholeSwitchToReciter(id)) { saveState(); try { fillReciterSelects(); } catch(e) {} return; }
+          state.settings.reciterBy[_reciterCtx] = _prevBy; state.settings.reciter = _prevR; }
         if (wholeModeOn()) { state.settings.reciterBy[_reciterCtx] = id; state.settings.reciter = id; _lsSet('quran_whole_only_sel_v1', '0'); saveState(); _wholeResync(); try { fillReciterSelects(); } catch(e) {} toast(isKk() ? 'Қари ауыстырылды' : 'Чтец изменён'); return; }
         state.settings.reciterBy[_reciterCtx] = id;
         state.settings.reciter = id;
@@ -16684,7 +16689,7 @@ function renderMistakes() {
         const jawOf = function (k) { var v = MOUTH_FRONT[k] || MOUTH_FRONT.open; return k === 'lab' ? -0.8 : _mf((v[2] - 6) * 0.8); };
         const jS = jawOf(st), jW = jawOf('wide'), jE = stop ? 0 : jS;
         const JT = function () { if (!animate) return ''; var jv = stop ? [0, jS, jS, 0, 0] : [0, jS, jS]; return '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + D + 's" values="' + jv.map(function (y) { return '0 ' + y; }).join(';') + '" keyTimes="' + kt.join(';') + '" calcMode="spline" keySplines="' + new Array(jv.length - 1).fill('.4 0 .2 1').join(';') + '" data-d="0"/>' +
-          (vOn ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jE + ';0 ' + jW + ';0 ' + jW + ';0 ' + jE + '" keyTimes="0;0.22;0.82;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1" additive="replace" data-d="' + _mf(D) + '"/>' : ''); };
+          (vOn ? '<animateTransform attributeName="transform" type="translate" begin="indefinite" dur="' + _mf(MOUTH_VDUR * sc) + 's" values="0 ' + jE + ';0 ' + jW + ';0 ' + jW + ';0 ' + jE + '" keyTimes="0;0.22;0.82;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1" additive="replace" data-d="' + _mf(D * 0.64) + '"/>' : ''); };
         // 7.91: зубы как в жизни — сверху 2 широких резца, боковые резцы, клыки (с острым кончиком), премоляры в тени; снизу — меньше и чуть позади
         const fang = function (x, y, w, h, up) { var m = x + w / 2; return up ? '<path d="M' + x + ',' + y + ' h' + w + ' v' + (h * 0.62) + ' Q' + (x + w) + ',' + (y + h * 0.86) + ' ' + m + ',' + (y + h) + ' Q' + x + ',' + (y + h * 0.86) + ' ' + x + ',' + (y + h * 0.62) + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>' : '<path d="M' + x + ',' + (y + h) + ' h' + w + ' v-' + (h * 0.62) + ' Q' + (x + w) + ',' + (y + h * 0.14) + ' ' + m + ',' + y + ' Q' + x + ',' + (y + h * 0.14) + ' ' + x + ',' + (y + h * 0.38) + ' Z" fill="url(#' + uid + 'w)" stroke="#c9d2de" stroke-width="0.25"/>'; };
         const shade = function (x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.2" fill="#d9dee7" opacity="0.75"/>'; };
@@ -18151,6 +18156,9 @@ function renderMistakes() {
           })();
           try { refLetterDetailHook(det, l); } catch(e) {}
           document.getElementById('btn-speak-letter')?.addEventListener('click', function() {
+            // 7.123: схема рта стартует сразу — звук пускаем, когда язык встал на место (как у «Звук + движение»), а не раньше движения
+            var _lead = 0; try { if (document.querySelector('#letter-detail svg.mouth-anim') && typeof mouthSoundLead === 'function') _lead = mouthSoundLead(false) * 1000; } catch (e0) {}
+            if (_lead && typeof playLetterRec === 'function' && letterRecAudio(l.ch)) { setTimeout(function () { playLetterRec(l.ch, function() { speakLetter(l, null, true); }); }, _lead); return; }
             if (typeof playLetterRec === 'function' && playLetterRec(l.ch, function() { speakLetter(l, null, true); })) return;
             var elA = document.getElementById('letter-audio-el');
             if (elA && elA.src) {
