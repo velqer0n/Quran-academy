@@ -6498,3 +6498,42 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .pl-now.pl-list .pl-ay.on .pl-now-ar { font-size: calc(1.55rem * var(--ar-scale, 1) * var(--pl-k, 1)); }
 @media (min-width: 1000px) { .audio-bar.visible:not(.collapsed) .pl-now.pl-list .pl-ay.on .pl-now-ar { font-size: calc(1.9rem * var(--ar-scale, 1) * var(--pl-k, 1)); } }
 @media (prefers-reduced-motion: reduce) { .pl-now.pl-list .pl-ay:not(.on) { transform: none; } }
+/* 7.125: «Зикр» — компактный список, фильтры закреплены сверху */
+#dhikr-body .dz-cats{position:sticky;top:var(--hdr-vis,0px);z-index:6;background:var(--bg);margin:0.5rem -0.2rem 0.1rem;padding:0.35rem 0.2rem 0.45rem;transition:padding-left .15s}
+#dhikr-body .dz-cats.stuck{padding-left:5.6rem;box-shadow:0 8px 8px -8px rgba(0,0,0,0.25)}
+#dhikr-body .dz-card,#dzf-list .dz-card{border-radius:14px;margin-bottom:0.35rem}
+.dz-open{align-items:center;padding:0.5rem 0 0.5rem 0.6rem}
+.dz-ct{gap:0.05rem}
+.dz-card .dz-ar{font-size:1.2rem;line-height:1.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}
+.dz-card .dz-tr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8rem}
+.dz-card .dz-when{display:none}
+.dz-rt{flex:0 0 3.4rem;display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem}
+.dz-rt .dz-cnt{font-size:0.9rem;font-weight:700;color:var(--text)}
+.dz-rt .dz-cnt small{font-size:0.7rem;font-weight:500;color:var(--text-muted)}
+.dz-card.done .dz-rt .dz-cnt{color:var(--accent)}
+.dz-rt .dz-pr{width:100%;margin:0}
+.dz-star{flex:0 0 2.5rem}
+/* 7.125: «Хисн» — плитки тем, «Сейчас подходит», поиск по тексту дуа */
+.hs-top input{width:100%;box-sizing:border-box;padding:0.65rem 0.85rem;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font:inherit}
+.hs-lh{font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin:0.9rem 0 0.4rem}
+.hs-now{display:flex;gap:0.45rem;overflow-x:auto;scrollbar-width:none;padding-bottom:0.15rem}
+.hs-now::-webkit-scrollbar{display:none}
+.hs-nowb{flex:0 0 auto;max-width:13rem;display:flex;flex-direction:column;align-items:flex-start;gap:0.15rem;text-align:left;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 10%,var(--bg-card));color:var(--text);border-radius:14px;padding:0.55rem 0.75rem;font:inherit;cursor:pointer}
+.hs-nowb b{font-size:0.86rem;line-height:1.3}
+.hs-nowb small{font-size:0.72rem;color:var(--text-muted)}
+.hs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.45rem}
+@media (min-width:700px){.hs-grid{grid-template-columns:repeat(4,1fr)}}
+.hs-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0.25rem;text-align:center;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:0.75rem 0.35rem 0.6rem;color:var(--text);font:inherit;cursor:pointer;min-height:6.4rem}
+.hs-tile i{font-style:normal;font-size:1.65rem;line-height:1}
+.hs-tile b{font-size:0.76rem;line-height:1.25;font-weight:600}
+.hs-tile small{font-size:0.68rem;color:var(--text-muted)}
+.hs-tile:active,.hs-nowb:active{transform:scale(0.97)}
+.hs-gh{font-size:1.05rem;font-weight:700;margin:0.6rem 0 0.1rem}
+.hs-cat{margin-top:0.45rem;cursor:pointer;display:flex;align-items:center;gap:0.6rem}
+.hs-cat .arabic{font-size:0.95rem;color:var(--text-muted);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-cn{color:var(--text-muted);font-size:0.8rem;white-space:nowrap}
+.hs-hit{display:flex;flex-direction:column;gap:0.2rem;width:100%;text-align:left;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:0.55rem 0.75rem;margin-bottom:0.35rem;color:var(--text);font:inherit;cursor:pointer}
+.hs-hit .arabic{font-size:1.1rem;line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.hs-hm{font-size:0.84rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hs-hit small{font-size:0.72rem;color:var(--accent)}
+.hs-more{font-size:0.8rem;color:var(--text-muted);padding:0.3rem 0.2rem}

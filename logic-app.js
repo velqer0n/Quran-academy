@@ -23498,7 +23498,7 @@ function renderMistakes() {
       if (t.closest('[data-az-reset]')) { azDay()[azTab()] = {}; saveState(); azPaint(); return; }
     });
     function dzNowBadge() { var h = new Date().getHours(); return h >= 3 && h < 11 ? 'm' : h >= 14 && h < 21 ? 'e' : ''; }
-    var dzCardHtml = function (o, n) { var d = dzS(), kk = isKk(), T = function (r, k) { return kk ? k : r; }; var x = o.x, g = dzGoal(x), t = dzToday(x.ar), fv = d.fav.indexOf(x.ar) >= 0; return '<div class="dz-card' + (t >= g ? ' done' : '') + '"><button type="button" class="dz-open" data-dz-open="' + o.i + '"><span class="dz-n">' + (n + 1) + '</span><span class="dz-ct"><span class="dz-ar" dir="rtl" lang="ar">' + x.ar + '</span><span class="dz-tr">' + c2EscQ(dzNm(x)) + '</span>' + ((kk ? x.whenKk : x.when) ? '<span class="dz-when">🕐 ' + c2EscQ(kk ? x.whenKk : x.when) + '</span>' : '') + '<span class="dz-pr"><i style="width:' + Math.min(100, Math.round(t / g * 100)) + '%"></i></span><span class="dz-cnt">' + t + ' / ' + g + (t >= g ? ' ✓' : '') + '</span></span></button><button type="button" class="dz-star' + (fv ? ' on' : '') + '" data-dz-star="' + o.i + '" aria-label="★">' + (fv ? '★' : '☆') + '</button></div>'; };
+    var dzCardHtml = function (o, n) { var d = dzS(), kk = isKk(), T = function (r, k) { return kk ? k : r; }; var x = o.x, g = dzGoal(x), t = dzToday(x.ar), fv = d.fav.indexOf(x.ar) >= 0; return '<div class="dz-card' + (t >= g ? ' done' : '') + '"><button type="button" class="dz-open" data-dz-open="' + o.i + '"><span class="dz-n">' + (n + 1) + '</span><span class="dz-ct"><span class="dz-ar" dir="rtl" lang="ar">' + x.ar + '</span><span class="dz-tr">' + c2EscQ(dzNm(x)) + '</span>' + ((kk ? x.whenKk : x.when) ? '<span class="dz-when">🕐 ' + c2EscQ(kk ? x.whenKk : x.when) + '</span>' : '') + '</span><span class="dz-rt"><span class="dz-cnt">' + (t >= g ? '✓ ' : '') + t + '<small>/' + g + '</small></span><span class="dz-pr"><i style="width:' + Math.min(100, Math.round(t / g * 100)) + '%"></i></span></span></button><button type="button" class="dz-star' + (fv ? ' on' : '') + '" data-dz-star="' + o.i + '" aria-label="★">' + (fv ? '★' : '☆') + '</button></div>'; };
     // 7.97: «Избранное» — отдельный экран поверх (кружки и плитки не мешают)
     function dzFavOpen() { var ov = document.getElementById('dzf-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'dzf-ov'; ov.className = 'az-ov dzf-ov'; document.body.appendChild(ov); } dzFavPaint(); }
     function dzFavPaint() { var ov = document.getElementById('dzf-ov'); if (!ov) return; var kk = isKk(), T = function (r, k) { return kk ? k : r; }, d = dzS();
@@ -23526,6 +23526,8 @@ function renderMistakes() {
       h += list.map(dzCardHtml).join('') || '<div class="dz-empty">' + T('Нажмите ☆ у зикра — он появится здесь.', 'Зікірдің ☆ белгісін басыңыз — осында шығады.') + '</div>';
       h += '<details class="card dz-add"><summary>＋ ' + T('Свой зикр', 'Өз зікірім') + '</summary><input id="dhikr-new-ar" placeholder="عربي" dir="rtl"><input id="dhikr-new-tr" placeholder="' + T('Транскрипция', 'Транскрипция') + '"><input id="dhikr-new-mean" placeholder="' + T('Значение', 'Мағынасы') + '"><button type="button" class="btn btn-sm btn-primary" data-dz-add="1">' + T('Добавить', 'Қосу') + '</button></details>';
       el.innerHTML = h;
+      // 7.125: фильтры закреплены сверху; когда прилипли — сдвигаем вправо, чтобы не прятались под «← Назад»
+      if (!window._dzStickOn) { window._dzStickOn = 1; window.addEventListener('scroll', function () { var c = document.querySelector('#dhikr-body .dz-cats'); if (!c || !c.offsetParent) return; var top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-vis')) || 0; c.classList.toggle('stuck', c.getBoundingClientRect().top <= top + 1); }, { passive: true }); }
     }
     // счётчик на весь экран
     var _dzWake = null;
@@ -23599,11 +23601,13 @@ function renderMistakes() {
       var now = new Date(), mk = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2), hm = d.hm[mk] || (d.hm[mk] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); hm[now.getHours()]++;
       var n2; if (d.session) n2 = ++d.session.count; else n2 = ++d.cur.count;
       var vib = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+      // 7.125: короткая вибрация на каждые 33 (не дожидаясь цели) — можно считать не глядя
+      if (n2 !== c.goal && n2 % 33 === 0) vib([40, 60, 40]);
       if (n2 === c.goal) {
         vib([30, 40, 30]);
         if (d.session) { d.session.idx++; d.session.count = 0; if (d.session.idx >= d.session.steps.length) { var k0 = d.session.key; d.sessionsDone = (d.sessionsDone || 0) + 1; d.session = null; saveState(); vib([30, 40, 30, 40, 60]); dzPaint(k0); return; } saveState(); setTimeout(function () { if (dzS().session) dzPaint(); }, 250); return; }
         toast((isKk() ? 'Мақсат ' : 'Цель ') + c.goal + ' ✓');
-      } else vib(8);
+      } else if (n2 % 33) vib(8);
       saveState();
       var ov = document.getElementById('dz-ov'); if (!ov) return;
       var num = ov.querySelector('[data-dz-num]'); if (num) num.textContent = n2;
@@ -28830,7 +28834,7 @@ function renderDictation(area) {
             '</div>';
         });
         el.innerHTML = h + srcNote;
-        el.querySelector('#hisn-back').addEventListener('click', function() { window._hisnCat = null; renderHisn(); });
+        el.querySelector('#hisn-back').addEventListener('click', function() { window._hisnCat = null; if (HISN_CATS.filter(function(c) { return c.g === cat.g; }).length < 2) window._hisnGroup = null; renderHisn(); });
         const trBtn = el.querySelector('#hisn-tr-toggle');
         if (trBtn) trBtn.addEventListener('click', function() {
           if (translitModeNow() !== 'off') { state.settings.translitPrev = translitModeNow(); state.settings.translitMode = 'off'; state.settings.showTranslit = false; }
@@ -28881,22 +28885,30 @@ function renderDictation(area) {
         });
         return;
       }
-      if (!window._hisnGroup) window._hisnGroup = 'morning';
+      // 7.125: главная «Хисна» — плитки тем с иконками, «Сейчас подходит», поиск и по тексту дуа
       const q = String(window._hisnQuery || '').trim().toLowerCase();
-      let h = '<div class="card" style="border-color:var(--accent)"><div class="ayah-translation" style="line-height:1.5">' + (kk
-        ? '«Мұсылманның қорғаны» (Хисн әл-мүслим) — Құран мен Сүннеттен алынған дұғалар мен зікірлер. Әрқайсысында тірі дауыспен жазба (▶) және қайталау санағышы бар.'
-        : '«Крепость мусульманина» (Хисн аль-муслим) — дуа и зикры из Корана и Сунны. У каждого — запись живым голосом (▶) и счётчик повторов.') + '</div>' +
-        '<input type="search" id="hisn-search" placeholder="' + (kk ? 'Санат бойынша іздеу…' : 'Поиск по категориям…') + '" value="' + esc(window._hisnQuery || '') + '" style="width:100%;margin-top:0.6rem;padding:0.5rem 0.7rem;border-radius:0.5rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
-        '</div>';
-      if (!q) {
-        h += '<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.6rem">' + HISN_GROUPS.map(function(g) {
-          return '<button type="button" class="btn btn-sm' + (window._hisnGroup === g.id ? ' btn-primary' : '') + '" data-hisn-group="' + g.id + '">' + esc(nm(g)) + '</button>';
+      const arN = function(t) { return String(t || '').replace(/[ً-ٰٟۖ-ۭـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase(); };
+      const HG_ICO = { morning: '🌅', sleep: '🌙', prayer: '🧎', mosque: '🕌', home: '🏠', food: '🍽️', travel: '🚗', illness: '🩺', hardship: '🛡️', nature: '🌦️', social: '👨‍👩‍👧', hajj: '🕋', dhikr: '📿' };
+      const gid = q ? null : (window._hisnGroup || null);
+      let h = '<div class="hs-top"><input type="search" id="hisn-search" placeholder="' + (kk ? '🔍 Дұға мәтіні немесе тақырып бойынша іздеу…' : '🔍 Поиск по тексту дуа и темам…') + '" value="' + esc(window._hisnQuery || '') + '"></div>';
+      let list = [];
+      if (q) {
+        const qa = arN(q);
+        list = HISN_CATS.filter(function(c) { return (c.ru + ' ' + c.kk).toLowerCase().indexOf(q) >= 0 || arN(c.ar).indexOf(qa) >= 0; });
+      } else if (gid) {
+        const g0 = HISN_GROUPS.find(function(g) { return g.id === gid; });
+        h += '<button type="button" class="btn btn-sm" id="hisn-allgr">← ' + (kk ? 'Барлық тақырыптар' : 'Все темы') + '</button><div class="hs-gh">' + (HG_ICO[gid] || '🤲') + ' ' + esc(g0 ? nm(g0) : '') + '</div>';
+        list = HISN_CATS.filter(function(c) { return c.g === gid; });
+      } else {
+        const hr = new Date().getHours();
+        const nowIds = hr >= 4 && hr < 12 ? [1, 3, 27] : hr < 15 ? [27, 13, 6] : hr < 20 ? [1, 27, 13] : [2, 32, 29];
+        const nowC = nowIds.map(function(id) { return HISN_CATS.find(function(c) { return c.id === id; }); }).filter(Boolean);
+        if (nowC.length) h += '<div class="hs-lh">⏰ ' + (kk ? 'Қазір лайық' : 'Сейчас подходит') + '</div><div class="hs-now">' + nowC.map(function(c) { return '<button type="button" class="hs-nowb" data-hisn-cat="' + c.id + '"><b>' + esc(nm(c)) + '</b><small>' + (cnt[c.id] || 0) + ' 🔊</small></button>'; }).join('') + '</div>';
+        h += '<div class="hs-lh">' + (kk ? 'Тақырыптар' : 'Темы') + '</div><div class="hs-grid">' + HISN_GROUPS.map(function(g) {
+          const n = HISN_CATS.filter(function(c) { return c.g === g.id; }).reduce(function(a2, c) { return a2 + (cnt[c.id] || 0); }, 0);
+          return '<button type="button" class="hs-tile" data-hisn-group="' + g.id + '"><i>' + (HG_ICO[g.id] || '🤲') + '</i><b>' + esc(nm(g)) + '</b><small>' + n + '</small></button>';
         }).join('') + '</div>';
       }
-      const list = HISN_CATS.filter(function(c) {
-        if (q) return (c.ru + ' ' + c.kk + ' ' + c.ar).toLowerCase().indexOf(q) >= 0;
-        return c.g === window._hisnGroup;
-      });
       // build 6.02: «Свои дуа» из удалённого «Дуа-конструктора» — показываем только тем, кто их сохранял
       const myD = (!q && Array.isArray(state.customDuas)) ? state.customDuas : [];
       if (myD.length) {
@@ -28910,11 +28922,19 @@ function renderDictation(area) {
               '<button type="button" class="btn btn-sm" data-mydua-del="' + i + '">' + (kk ? 'Өшіру' : 'Удалить') + '</button></div></div>';
           }).join('') + '</details>';
       }
-      h += '<div style="margin-top:0.6rem">' + (list.length ? list.map(function(c) {
-        return '<div class="card" data-hisn-cat="' + c.id + '" style="margin-top:0.45rem;cursor:pointer;display:flex;align-items:center;gap:0.6rem">' +
-          '<div style="flex:1"><b>' + esc(nm(c)) + '</b><div class="arabic" dir="rtl" style="font-size:0.95rem;color:var(--text-muted);margin-top:0.15rem">' + esc(c.ar) + '</div></div>' +
-          '<span style="color:var(--text-muted);font-size:0.8rem;white-space:nowrap">' + (cnt[c.id] || 0) + ' 🔊 ›</span></div>';
-      }).join('') : '<div class="empty-state">' + (kk ? 'Ештеңе табылмады' : 'Ничего не найдено') + '</div>') + '</div>';
+      if (q || gid) h += '<div style="margin-top:0.6rem">' + (list.length ? list.map(function(c) {
+        return '<div class="card hs-cat" data-hisn-cat="' + c.id + '">' +
+          '<div style="flex:1;min-width:0"><b>' + esc(nm(c)) + '</b><div class="arabic" dir="rtl">' + esc(c.ar) + '</div></div>' +
+          '<span class="hs-cn">' + (cnt[c.id] || 0) + ' 🔊 ›</span></div>';
+      }).join('') : (q ? '' : '<div class="empty-state">' + (kk ? 'Ештеңе табылмады' : 'Ничего не найдено') + '</div>')) + '</div>';
+      if (q) {
+        const qa2 = arN(q), hits = HISN_ITEMS.filter(function(it) { return (it.ru + ' ' + it.kk).toLowerCase().indexOf(q) >= 0 || (qa2.length > 1 && arN(it.ar).indexOf(qa2) >= 0); });
+        if (hits.length) h += '<div class="hs-lh">🤲 ' + (kk ? 'Дұғалар' : 'Дуа') + ' · ' + hits.length + '</div>' + hits.slice(0, 30).map(function(it) {
+          const c = HISN_CATS.find(function(c2) { return c2.id === it.c; });
+          return '<button type="button" class="hs-hit" data-hisn-goto="' + it.c + ':' + it.a + '"><span class="arabic" dir="rtl">' + esc(it.ar) + '</span><span class="hs-hm">' + esc(nm(it)) + '</span><small>' + esc(c ? nm(c) : '') + ' ›</small></button>';
+        }).join('') + (hits.length > 30 ? '<div class="hs-more">' + (kk ? 'Тағы ' + (hits.length - 30) + ' — сөзді нақтылаңыз' : 'Ещё ' + (hits.length - 30) + ' — уточните запрос') + '</div>' : '');
+        if (!hits.length && !list.length) h += '<div class="empty-state">' + (kk ? 'Ештеңе табылмады' : 'Ничего не найдено') + '</div>';
+      }
       el.innerHTML = h + srcNote;
       el.querySelectorAll('[data-mydua-speak]').forEach(function(b) { b.addEventListener('click', function() { const d = state.customDuas[+b.getAttribute('data-mydua-speak')]; if (d) { hisnStop(); try { speakArText(d.ar, 0.85); } catch(e) {} } }); });
       el.querySelectorAll('[data-mydua-del]').forEach(function(b) { b.addEventListener('click', function() {
@@ -28922,7 +28942,11 @@ function renderDictation(area) {
         if (!confirm(kk ? 'Бұл дұғаны өшіру керек пе?' : 'Удалить это дуа?')) return;
         state.customDuas.splice(i, 1); saveState(); renderHisn();
       }); });
-      el.querySelectorAll('[data-hisn-group]').forEach(function(b) { b.addEventListener('click', function() { window._hisnGroup = b.getAttribute('data-hisn-group'); renderHisn(); }); });
+      el.querySelectorAll('[data-hisn-group]').forEach(function(b) { b.addEventListener('click', function() {
+        const g = b.getAttribute('data-hisn-group'), cs = HISN_CATS.filter(function(c) { return c.g === g; });
+        window._hisnGroup = g; if (cs.length === 1) window._hisnCat = cs[0].id; renderHisn(); try { window.scrollTo(0, 0); } catch(e) {} }); });
+      el.querySelector('#hisn-allgr')?.addEventListener('click', function() { window._hisnGroup = null; renderHisn(); });
+      el.querySelectorAll('[data-hisn-goto]').forEach(function(b) { b.addEventListener('click', function() { const p2 = b.getAttribute('data-hisn-goto').split(':'); window._hisnCat = +p2[0]; window._hisnFocus = p2[1]; renderHisn(); }); });
       el.querySelectorAll('[data-hisn-cat]').forEach(function(b) { b.addEventListener('click', function() { window._hisnCat = parseInt(b.getAttribute('data-hisn-cat'), 10); renderHisn(); try { el.scrollIntoView(); } catch(e) {} }); });
       const si = el.querySelector('#hisn-search');
       if (si) si.addEventListener('input', function() {
