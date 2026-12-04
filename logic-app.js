@@ -5313,6 +5313,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         b.textContent = (on && playing) ? '⏸' : '▶';
         b.classList.toggle('btn-primary', on);
       });
+      document.querySelectorAll('[data-adhan-rec]').forEach(function(b) { var i = b.querySelector('i'); var onR = live && cur.ext === 'azan' && cur.extKey === 'azan:' + b.getAttribute('data-adhan-rec') && playing; if (i) i.textContent = onR ? '⏸' : '▶'; b.classList.toggle('play', !!onR); });
       var az = document.getElementById('pt-adhan-test');
       if (az) {
         var onA = live && cur.ext === 'azan';
@@ -6661,6 +6662,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       var hint = document.createElement('div'); hint.className = 'pl-kbd';
       var paint = function () { var kk = isKk(); hint.innerHTML = '⌨ <kbd>' + (kk ? 'Бос орын' : 'Пробел') + '</kbd> ' + (kk ? 'пауза' : 'пауза') + ' · <kbd>←</kbd><kbd>→</kbd> 5 ' + (kk ? 'сек' : 'с') + ' · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> ' + (kk ? 'аят' : 'аят') + ' · <kbd>Esc</kbd> ' + (kk ? 'жинау' : 'свернуть'); };
       paint(); bar.appendChild(hint);
+      try { new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {} // 7.128: подсказка меняет язык вместе с сайтом
       document.addEventListener('keydown', function (e) {
         if (!bar.classList.contains('visible') || bar.classList.contains('collapsed')) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -32488,10 +32490,13 @@ bKk:
 
     function renderAzanLineList(lines, kk) {
       return lines.map(function(l) {
+        // 7.128: число повторов «×2» — заметным значком рядом с арабским
+        const rm = /\s*\(×(\d)\)\s*$/, mm = String(kk ? l.kk : l.ru).match(rm);
+        const tx = String(kk ? l.kk : l.ru).replace(rm, '');
         return '<div style="margin:0.55rem 0;padding-bottom:0.5rem;border-bottom:1px solid var(--border)">' +
-          '<div class="arabic" style="font-size:calc(1.2rem * var(--ar-scale, 1));line-height:1.9">' + l.ar + '</div>' +
+          '<div style="display:flex;align-items:center;gap:0.5rem"><div class="arabic" style="flex:1;font-size:calc(1.2rem * var(--ar-scale, 1));line-height:1.9">' + l.ar + '</div>' + (mm ? '<span class="az-rep' + (mm[1] !== '1' ? ' m' : '') + '">×' + mm[1] + '</span>' : '') + '</div>' +
           '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.15rem;font-style:italic">' + letterTr(l) + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.2rem">' + (kk ? l.kk : l.ru) + '</div>' +
+          '<div class="ayah-translation" style="margin-top:0.2rem">' + tx + '</div>' +
           '</div>';
       }).join('');
     }
@@ -32531,6 +32536,7 @@ bKk:
         '<div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-bottom:0.4rem">' +
         (kk ? 'Намаз басталар алдында, сап түзелгенде айтылады. Ханафи мәзһабында қамат сөздері азанмен бірдей, тек «Қад қаматис-сәләһ» (×2) қосылады; қаматты азаннан жылдамырақ, әуездетпей оқиды.' : 'Произносится перед началом намаза, когда ряды уже выстроены. У ханафитов слова камата те же, что в азане, добавляется только «Кад камати-с-саляh» (×2); камат читают быстрее азана, без распева.') +
         '<div style="margin-top:0.25rem;font-size:0.72rem"><a href="https://islamqa.org/?p=13702" target="_blank" rel="noopener" style="color:var(--accent)">' + (kk ? 'Дереккөз: IslamQA (ханафи жауабы)' : 'Источник: IslamQA (ханафитский ответ)') + '</a></div>' +
+        '<div class="az-src">📚 ' + (kk ? 'Әбу Дәуіт 502: Пайғамбар ﷺ Әбу Махзураға азанды 19 сөзбен, қаматты 17 сөзбен үйретті — ханафи мәзһабы осыған сүйенеді.' : 'Абу Дауд 502: Пророк ﷺ научил Абу Махзуру азану из 19 фраз и икаме из 17 — на это опирается ханафитский мазхаб.') + ' <a href="https://sunnah.com/abudawud:502" target="_blank" rel="noopener">sunnah.com</a></div>' +
         '</div>' +
         renderAzanLineList(IQAMA_LINES, kk) +
         '</div>' +
@@ -32581,18 +32587,22 @@ bKk:
           const w = (sg[2].getTime() - sg[1].getTime()) / total * 100;
           return '<div class="pt-seg' + (sg[0] === 'gap' ? ' gap' : '') + '" style="flex-basis:' + w.toFixed(3) + '%;background:' + PT_COL[sg[0]] + (w < 6 ? ';font-size:min(0.85rem,' + (w * 0.8).toFixed(2) + 'cqw)' : '') + '">' + (w >= 3 ? ic(sg[0]) : '') + '</div>';
         }).join('');
-        const list = rows.map(function(r) {
+        // 7.128: компактно — полоса дня + только текущий отрезок; все 8 отрезков — по кнопке
+        const rowHtml = function(r) {
           const now_ = isNow(r);
           const endLeft = (tn < D.F.getTime()) ? D.F.getTime() - tn : r.b.getTime() - tn;
           const tag = now_ ? '<span class="pt-tag">' + T('сейчас', 'қазір') + ' · ' + T('ещё ', 'тағы ') + dur(endLeft) + '</span>' : '';
           return '<div class="pt-row' + (now_ ? ' now' : '') + (r.k === 'gap' ? ' soft' : '') + '" style="--c:' + r.c + '"><span class="pt-ic">' + r.ic + '</span>' +
             '<div class="pt-main"><b>' + r.n + '</b>' + tag + '<small>' + r.note + '</small></div>' +
             '<div class="pt-time">' + (r.ap ? '≈ ' : '') + hh(r.a) + ' — ' + hh(r.b) + '<small>' + (r.tail ? r.tail : dur(r.b.getTime() - r.a.getTime())) + '</small></div></div>';
-        }).join('');
-        return '<div class="card"><b>' + T('Сутки по намазам', 'Тәулік намаздар бойынша') + '</b>' +
+        };
+        const nowRows = rows.filter(isNow).filter(function(r) { return r.k !== 'tahajjud' || rows.filter(isNow).length === 1; });
+        const list = nowRows.map(rowHtml).join('') +
+          '<details class="pt-alld"' + (window._ptAllD ? ' open' : '') + ' ontoggle="window._ptAllD=this.open"><summary>' + T('Все отрезки дня', 'Күннің барлық бөліктері') + ' · ' + rows.length + '</summary>' + rows.map(rowHtml).join('') + '</details>';
+        return '<div class="card"><div class="pt-today-h"><b>' + T('Сутки по намазам', 'Тәулік намаздар бойынша') + '</b><button type="button" class="pt-info" onclick="var n=this.closest(\'.card\').querySelector(\'.pt-dayhelp\');if(n)n.hidden=!n.hidden" aria-label="ⓘ">ⓘ</button></div>' +
           '<div class="pt-strip-wrap"><div class="pt-strip">' + strip + '</div><div class="pt-now" style="left:' + pos.toFixed(2) + '%"></div></div>' +
           '<div class="pt-axis"><span>' + hh(D.F) + ' ' + T('Фаджр', 'Таң') + '</span><span>' + T('следующий Фаджр', 'келесі Таң') + ' ' + hh(D.F2) + '</span></div>' +
-          '<div class="ayah-translation" style="margin-top:0.4rem;font-size:calc(0.78rem * var(--ru-scale, 1));line-height:1.45">' +
+          '<div class="ayah-translation pt-dayhelp" hidden style="margin-top:0.4rem;font-size:calc(0.78rem * var(--ru-scale, 1));line-height:1.45">' +
           T('Вертикальная линия с точкой — «сейчас». Каждый цвет — свой намаз; штриховка — время, когда молиться нельзя. Ширина — сколько длится время. Границы Духа, запретного времени после восхода и тахаджуда — ориентир сайта (≈), а не официальные данные.', 'Нүктелі тік сызық — «қазір». Әр түс — өз намазы; штрих — намаз оқуға болмайтын уақыт. Ені — уақыттың ұзақтығы. Духа, күн шыққаннан кейінгі тыйым салынған уақыт және тәһәжжүд шекаралары — сайттың бағдары (≈), ресми дерек емес.') + '</div>' +
           '<div class="pt-list">' + list + '</div></div>';
       } catch (e) { return ''; }
@@ -32691,7 +32701,11 @@ bKk:
       } catch (e) {}
       const city = loc && loc.city ? (loc.city === 'GPS' ? (kk ? 'Менің орным' : 'Моё место') : tLabel(loc.city)) : (kk ? 'Қала таңдалмаған' : 'Город не выбран');
       const tip = kk ? 'Һижри күні Умм әл-Құра күнтізбесі бойынша есептелген — ҚМДБ бекіткен күннен бір күнге айырмашылығы болуы мүмкін' : 'Дата по хиджре — по календарю Умм аль-Кура; утверждённая ДУМК дата может отличаться на день';
-      return '<div class="pt-head"><button type="button" class="pt-head-city" data-pt-goplace="1">📍 ' + String(city).replace(/</g, '&lt;') + ' <span class="pt-head-edit">▾</span></button>' +
+      // 7.128: метод расчёта — рядом с городом (нажатие открывает выбор города и метода)
+      let meth = '';
+      try { const mk = (state.settings && state.settings.prayerMethod) || 'DUMK', M = PRAYER_METHODS[mk]; if (M) meth = String(tLabel(M.name)).split(/\s+(?:\/|—|\(|\d)/)[0]; } catch (e) {}
+      return '<div class="pt-head"><div class="pt-head-row"><button type="button" class="pt-head-city" data-pt-goplace="1">📍 ' + String(city).replace(/</g, '&lt;') + ' <span class="pt-head-edit">▾</span></button>' +
+        (meth ? '<button type="button" class="pt-head-meth" data-pt-goplace="1" title="' + (kk ? 'Есептеу әдісі' : 'Метод расчёта') + '">' + meth.replace(/</g, '&lt;') + '</button>' : '') + '</div>' +
         '<div class="pt-head-date">' + greg + (hij ? ' · <span title="' + tip + '">' + hij + '</span>' : '') + '</div></div>';
     }
     function buildPrayerGuideHtml(loc, methodKey) {
@@ -32963,16 +32977,15 @@ bKk:
             '<div class="ayah-translation" style="margin-top:0.3rem">'+_TA('Запись муэдзина (нужен интернет).','Муэдзин жазбасы (интернет керек).')+'</div>' +
             '<div class="setting-row"><span>'+tLabel('Звук азана при намазе')+'</span>' +
             '<button type="button" class="btn btn-sm '+(adhanOn?'btn-primary':'')+'" id="pt-adhan">'+tLabel(adhanOn?'Вкл':'Выкл')+'</button></div>' +
-            '<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:0.35rem"><span>'+tLabel('Чтец азана (суннит.)')+'</span>' +
-            '<select id="pt-adhan-reciter" style="padding:0.4rem 0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
+            // 7.128: чтец азана — карточки (нажатие выбирает и включает образец), одна кнопка ▶/⏸ вместо «Слушать» + «Стоп»
+            '<div class="az-rlh">'+tLabel('Чтец азана (суннит.)')+'</div><div class="az-rgrid">' +
             (typeof ADHAN_RECITERS!=='undefined'?ADHAN_RECITERS:[]).map(function(r){
-              return '<option value="'+r.id+'"'+(((state.settings.adhanReciter||'mishary')===r.id)?' selected':'')+'>'+r.name+'</option>';
-            }).join('') +
-            '</select></div>' +
-            '<div style="display:flex;gap:0.4rem;margin-top:0.5rem;flex-wrap:wrap">' +
-            '<button type="button" class="btn btn-sm btn-primary" id="pt-adhan-test" style="flex:1">'+_TA('▶ Слушать','▶ Тыңдау')+'</button>' +
-            '<button type="button" class="btn btn-sm" id="pt-adhan-stop" style="flex:1">'+tLabel('⏹ Стоп')+'</button>' +
-            '<button type="button" class="btn btn-sm" id="pt-adhan-dl" style="flex:1">📥 '+_TA('Скачать','Жүктеу')+'</button></div>' +
+              const on = (state.settings.adhanReciter||'mishary')===r.id;
+              return '<button type="button" class="az-rc'+(on?' on':'')+'" data-adhan-rec="'+r.id+'"><i>▶</i><span>'+tLabel(r.name)+'</span></button>';
+            }).join('') + '</div>' +
+            '<div style="display:flex;gap:0.4rem;margin-top:0.6rem;flex-wrap:wrap">' +
+            '<button type="button" class="btn btn-primary" id="pt-adhan-test" style="flex:2">'+_TA('▶ Слушать','▶ Тыңдау')+'</button>' +
+            '<button type="button" class="btn" id="pt-adhan-dl" style="flex:1">📥 '+_TA('Скачать','Жүктеу')+'</button></div>' +
             '<div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-top:0.35rem">'+_TA('Азан звучит в нижнем плеере: там пауза, перемотка и скорость. Автоматически — при наступлении намаза, пока сайт открыт и есть сеть.','Азан төменгі плеерде шығады: онда үзіліс, айналдыру және жылдамдық бар. Автоматты түрде — намаз уақыты кіргенде, сайт ашық және желі болғанда.')+'</div></div>' +
             buildAzanTextCard() + buildIqamaCard() + buildAzanDuaCard();
 
@@ -33059,6 +33072,11 @@ let body = '';
                   const _kkp = (typeof isKk === 'function') && isKk();
                   const _noteTah = (key === 'tahajjud') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'түннің соңғы үштен бірінің басы · таңға дейін' : 'начало последней трети ночи · до фаджра') + '</small>' : '';
                   const _noteSr = (key === 'sunrise') ? '<small style="display:block;font-size:0.72rem;opacity:0.8;font-weight:400;line-height:1.35">' + (_kkp ? 'таң намазының уақыты бітеді' : 'время фаджра заканчивается') + '</small>' : '';
+                  // 7.128: Восход, Духа и Тахаджуд — тонкие серые строки между пятью намазами
+                  if (key === 'sunrise' || key === 'duha' || key === 'tahajjud') {
+                    const mnote = key === 'sunrise' ? (_kkp ? 'таң уақыты бітеді' : 'конец времени фаджра') : (_kkp ? 'шамамен' : 'ориентир');
+                    return '<div class="pt-minor' + (isSel ? ' sel' : '') + '" data-select-prayer-pt="'+key+'"><span>'+icon+' '+tLabel(label.replace(/ \((ориентир)\)$/, ''))+' <small>· '+mnote+'</small></span><b id="pt-t-'+key+'">'+val+'</b></div>';
+                  }
                   return '<div class="setting-row" data-select-prayer-pt="'+key+'" style="'+rowStyle+'"><span style="'+spanStyle+'">'+icon+' '+tLabel(label)+(isSel?' ✦':'')+_noteTah+_noteSr+'</span><b id="pt-t-'+key+'" style="'+bStyle+';font-size:1.05rem;font-variant-numeric:tabular-nums">'+val+'</b></div>';
                 }).join('');
                 const srcLabel = t._src === 'cache-muftyat' ? tLabel('ДУМК / muftyat.kz (кэш)') :
@@ -33091,9 +33109,9 @@ let body = '';
                       '</div>';
                   }
                 } catch(e) {}
-                body = countdownCardHtml + '<div class="card"><b>'+tLabel('Сегодня')+'</b> <span style="font-size:0.8rem;color:var(--text-muted)">· '+(PRAYER_METHODS[methodKey]?tLabel(PRAYER_METHODS[methodKey].name):'')+'</span>'+rows +
+                body = countdownCardHtml + '<div class="card pt-today"><div class="pt-today-h"><b>'+tLabel('Сегодня')+'</b><button type="button" class="pt-info" onclick="var n=document.getElementById(\'pt-extra-note\');if(n)n.hidden=!n.hidden" aria-label="ⓘ" title="'+((typeof isKk === 'function' && isKk()) ? 'Духа мен Тәһәжжүд туралы' : 'О Духа и Тахаджуде')+'">ⓘ</button></div>'+rows +
                   '<div class="ayah-translation" id="pt-src" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.35rem">'+srcLabel+' · '+tLabel('сверяйте с мечетью')+' · '+ptTzLabel(getPlaceTz(+loc.lat, +loc.lon, new Date()))+'</div>' +
-                  '<div class="ayah-translation" id="pt-extra-note" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.35rem;line-height:1.5">' +
+                  '<div class="ayah-translation" id="pt-extra-note" hidden style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.35rem;line-height:1.5">' +
                   ((typeof isKk === 'function' && isKk())
                     ? '🌞 Духа және 🌌 Тәһәжжүд уақыттары ресми кестелерде (ҚМДБ және т.б.) жарияланбайды — бұл сайттың шамамен есебі: Духа — күн шыққаннан кейін ≈20 минуттан бесін намазына (зухр) дейін (Муслим 720, 748); Тәһәжжүд — түннің (ақшам мен таң арасы) соңғы үштен бірінің басы (Бухари 1145, Муслим 758). Нақты уақытты имамнан сұраңыз.'
                     : '🌞 Духа и 🌌 Тахаджуд не публикуются в официальных таблицах (ДУМК и др.) — это ориентировочный расчёт сайта: Духа — начало ≈ через 20 мин после восхода, до Зухра (Муслим 720, 748); Тахаджуд — начало последней трети ночи между Магрибом и Фаджром (Бухари 1145, Муслим 758). Точное время уточняйте у имама.') +
@@ -33152,8 +33170,8 @@ let body = '';
                 // toolsCard содержит download + notif + widget; для times покажем download отдельно
                 return '';
               })() +
-              // download card only: rebuild minimal
-              '<div class="card"><b>'+tLabel('Таблица на месяц (офлайн)')+'</b>' +
+              // 7.128: «Таблица на месяц (офлайн)» — только на вкладках «Неделя/Месяц»
+              (tab === 'today' ? '' : '<div class="card"><b>'+tLabel('Таблица на месяц (офлайн)')+'</b>' +
               '<div class="ayah-translation" style="margin-top:0.3rem">'+tLabel('Для ежедневных времён сверху скачивать не нужно — они подгружаются сами. Здесь можно сохранить таблицу на месяц в кэш (без интернета в поездке).')+'</div>' +
               '<label style="display:block;margin-top:0.45rem;font-size:0.85rem;color:var(--text-muted)">'+tLabel('Месяц')+'</label>' +
               '<select id="pt-dl-month" style="width:100%;padding:0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
@@ -33166,7 +33184,7 @@ let body = '';
               '<button type="button" class="btn btn-sm btn-primary" id="pt-dl-year">'+((typeof isKk==='function'&&isKk())?(yNow+' жылдың барлығы'):('Весь '+yNow+' год'))+'</button>' +
               '<button type="button" class="btn btn-sm" id="pt-dl-month-btn">'+tLabel('Выбранный месяц')+'</button>' +
               '<button type="button" class="btn btn-sm" id="pt-dl-30">'+tLabel('С сегодня +30 дней')+'</button></div>' +
-              '<div id="pt-dl-status" class="ayah-translation" style="margin-top:0.35rem;font-size:calc(0.8rem * var(--ru-scale, 1))"></div></div>';
+              '<div id="pt-dl-status" class="ayah-translation" style="margin-top:0.35rem;font-size:calc(0.8rem * var(--ru-scale, 1))"></div></div>');
           }
           el.innerHTML = ptHeadHtml(loc) +
             '<div class="pt-cats">' +
@@ -33497,6 +33515,14 @@ let body = '';
           });
           document.getElementById('pt-adhan-dl')?.addEventListener('click', function(){ try { dlAdhanCurrent(); } catch(e) {} });
           try { _extSyncBtns(); } catch(e) {}
+          el.querySelectorAll('[data-adhan-rec]').forEach(function(b){ b.addEventListener('click', function(){
+            const id = b.getAttribute('data-adhan-rec'), cur0 = audioQueue && audioQueue[audioQueueIdx];
+            const same = (state.settings.adhanReciter||'mishary') === id && cur0 && cur0.ext === 'azan';
+            state.settings.adhanReciter = id; try { saveState(); } catch(err) {}
+            el.querySelectorAll('[data-adhan-rec]').forEach(function(x){ x.classList.toggle('on', x === b); });
+            if (same) { try { playAzanInBar(); } catch(e) {} return; }
+            try { playAzanInBar(); } catch(e) { try { playAdhan({ force: true }); } catch(e2) {} }
+          }); });
           document.getElementById('pt-adhan-reciter')?.addEventListener('change', function(e){
             state.settings.adhanReciter = e.target.value || 'mishary';
             try { saveState(); } catch(err) {}

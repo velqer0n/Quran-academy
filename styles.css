@@ -6585,3 +6585,30 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .qd-m{font-size:0.9rem;font-weight:600;line-height:1.35}
 .qd-play{flex:0 0 2.6rem;height:2.6rem;border-radius:50%;border:0;background:color-mix(in srgb,var(--accent) 14%,var(--bg-card));color:var(--accent);font-size:1rem;cursor:pointer}
 .qd-play.on{background:var(--accent);color:var(--on-accent,#fff)}
+/* 7.128: «Времена» — метод в шапке, тонкие строки Восход/Духа/Тахаджуд, ⓘ */
+.pt-head-row{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.pt-head-meth{border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));background:color-mix(in srgb,var(--accent) 10%,var(--bg-card));color:var(--accent);border-radius:999px;padding:0.15rem 0.6rem;font:inherit;font-size:0.76rem;font-weight:700;cursor:pointer}
+.pt-today-h{display:flex;align-items:center;justify-content:space-between}
+.pt-info{width:1.9rem;height:1.9rem;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--text-muted);font-size:0.95rem;cursor:pointer;padding:0}
+.pt-minor{display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.12rem 0.7rem 0.12rem 1.05rem;font-size:0.8rem;color:var(--text-muted);cursor:pointer;border-radius:0.5rem}
+.pt-minor small{font-size:0.72rem;opacity:0.8}
+.pt-minor b{font-weight:600;font-variant-numeric:tabular-nums;font-size:0.85rem}
+.pt-minor.sel{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text)}
+.pt-alld{margin-top:0.4rem}
+.pt-alld summary{cursor:pointer;font-size:0.85rem;font-weight:600;color:var(--accent);list-style:none;padding:0.35rem 0}
+.pt-alld summary::-webkit-details-marker{display:none}
+.pt-alld summary:after{content:" ›"}
+.pt-alld[open] summary:after{content:" ˅"}
+/* 7.128: «Азан» — чтецы карточками, ×2 заметно */
+.az-rlh{font-size:0.85rem;color:var(--text-muted);margin-top:0.6rem}
+.az-rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:0.4rem;margin-top:0.35rem}
+@media (min-width:700px){.az-rgrid{grid-template-columns:repeat(3,1fr)}}
+.az-rc{display:flex;align-items:center;gap:0.45rem;text-align:left;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:12px;padding:0.5rem 0.6rem;font:inherit;font-size:0.84rem;cursor:pointer}
+.az-rc i{font-style:normal;flex:0 0 1.8rem;height:1.8rem;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 14%,var(--bg-card));color:var(--accent);font-size:0.8rem}
+.az-rc.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg-card));font-weight:700}
+.az-rc.play i{background:var(--accent);color:var(--on-accent,#fff)}
+.az-rep{flex:none;min-width:2.3rem;text-align:center;font-weight:800;font-size:0.95rem;border-radius:999px;padding:0.15rem 0.5rem;background:var(--bg-hover);color:var(--text-muted)}
+.az-rep.m{background:var(--accent);color:var(--on-accent,#fff)}
+.az-src{margin-top:0.35rem;font-size:0.78rem;line-height:1.45;color:var(--text-muted)}
+.az-src a{color:var(--accent)}
+.az-src{text-align:left}
