@@ -6476,3 +6476,25 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .qz-hstep > summary .qz-hnext { margin-left: auto; }
 .qz-hstep > summary .qz-hnext + .qz-after { margin-left: 0.3rem; }
 .qz-hstep > summary:has(.qz-after, .qz-hnext)::after { margin-left: 0.45rem; }
+
+/* 7.124: плеер-«барабан»: текущий аят стоит в неподвижной рамке по центру ленты, соседние прокатываются через неё
+   (рамка — фон самого контейнера прокрутки: он не едет вместе с содержимым), края ленты растворяются */
+.audio-bar:not(.collapsed) .pl-now.pl-list {
+  padding-top: var(--pl-pad, 0.4rem) !important; padding-bottom: var(--pl-pad, 0.4rem) !important;
+  background-image: linear-gradient(to bottom,
+    transparent calc(50% - var(--pl-fh, 6rem) / 2), color-mix(in srgb, var(--accent) 45%, transparent) calc(50% - var(--pl-fh, 6rem) / 2),
+    color-mix(in srgb, var(--accent) 9%, transparent) calc(50% - var(--pl-fh, 6rem) / 2 + 1.5px), color-mix(in srgb, var(--accent) 9%, transparent) calc(50% + var(--pl-fh, 6rem) / 2 - 1.5px),
+    color-mix(in srgb, var(--accent) 45%, transparent) calc(50% + var(--pl-fh, 6rem) / 2 - 1.5px), transparent calc(50% + var(--pl-fh, 6rem) / 2));
+  background-attachment: scroll; background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+  scroll-behavior: auto;
+}
+.pl-now.pl-list .pl-ay { transition: opacity .45s ease, transform .45s ease !important; transform-origin: center; }
+.pl-now.pl-list .pl-ay + .pl-ay { border-top: 0; }
+.pl-now.pl-list .pl-ay.on { background: transparent; box-shadow: none !important; }
+.pl-now.pl-list .pl-ay:not(.on) { opacity: 0.38; transform: scale(0.86); }
+.pl-now.pl-list .pl-ay.pl-sel { opacity: 1; transform: none; }
+.pl-now.pl-list .pl-ay.on .pl-now-ar { font-size: calc(1.55rem * var(--ar-scale, 1) * var(--pl-k, 1)); }
+@media (min-width: 1000px) { .audio-bar.visible:not(.collapsed) .pl-now.pl-list .pl-ay.on .pl-now-ar { font-size: calc(1.9rem * var(--ar-scale, 1) * var(--pl-k, 1)); } }
+@media (prefers-reduced-motion: reduce) { .pl-now.pl-list .pl-ay:not(.on) { transform: none; } }

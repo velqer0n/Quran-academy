@@ -6549,7 +6549,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         var nx = (el.classList.contains('pl-list') && +el.dataset.s === s && el._plAy) ? el.querySelector('.pl-ay[data-pl-ay="' + a + '"]') : null;
         if (nx) {
           var old = el.querySelector('.pl-ay.on');
-          if (old && old !== nx) { var ox = el._plAy.find(function (y) { return +y.number === +old.getAttribute('data-pl-ay'); }); old.classList.remove('on'); if (ox) old.innerHTML = plAyCompact(ox, true); }
+          if (old && old !== nx) { var ox = el._plAy.find(function (y) { return +y.number === +old.getAttribute('data-pl-ay'); }); old.classList.remove('on'); if (ox) old.innerHTML = plAyCompact(ox, true, s); }
           nx.innerHTML = full; nx.classList.add('on');
           try { plApplyTextPrefs(); } catch(e) {}
           plListCenter(el, false);
@@ -6605,7 +6605,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         el.innerHTML = d.ayahs.map(function (x) {
           var n = +x.number;
           if (n === a) return '<div class="pl-ay on" data-pl-ay="' + n + '">' + cur + '</div>';
-          return plAyCompact(x);
+          return plAyCompact(x, false, s);
         }).join('');
         el.classList.add('pl-list'); el.dataset.s = s; el._plAy = d.ayahs;
         try { plApplyTextPrefs(); } catch (e) {}
@@ -6613,9 +6613,12 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       }).catch(function () {});
     }
     // 7.108: аят в ленте плеера (не текущий); inner — только содержимое, без обёртки
-    function plAyCompact(x, inner) {
-      var esc = function (v) { return String(v || '').replace(/</g, '&lt;'); }, n = +x.number;
-      var h = '<div class="pl-ay-ar arabic" dir="rtl" lang="ar">' + esc(x.text) + ' <span class="pl-now-n">' + n + '</span></div>' + (x.translation ? '<div class="pl-ay-tr">' + esc(String(x.translation).replace(/<[^>]+>/g, '')) + '</div>' : '');
+    // 7.124: «барабан» — соседний аят той же разметки и высоты, что текущий (с транскрипцией), только бледнее и мельче на вид (transform),
+    // поэтому при смене аята ничего не меняет высоту: лента просто прокатывается через неподвижную рамку в центре
+    function plAyCompact(x, inner, s) {
+      var esc = function (v) { return String(v || '').replace(/</g, '&lt;'); }, n = +x.number, tl = '';
+      try { if (s) tl = ayahTranslitText(+s, { number: n, text: x.text }); } catch (e) {}
+      var h = '<div class="pl-now-ar arabic" dir="rtl" lang="ar">' + esc(x.text) + '</div>' + (tl ? '<div class="pl-now-tl" dir="ltr">' + esc(tl) + '</div>' : '') + (x.translation ? '<div class="pl-now-tr">' + esc(String(x.translation).replace(/<[^>]+>/g, '')) + '</div>' : '');
       return inner ? h : '<div class="pl-ay" data-pl-ay="' + n + '">' + h + '</div>';
     }
     // 7.70: текущий аят держим по центру ленты (лента сама прокручивается, а не весь плеер)
@@ -6623,8 +6626,12 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       el = el || document.getElementById('pl-now'); if (!el) return;
       var on = el.querySelector('.pl-ay.on'); if (!on) return;
       if (el._plUser && Date.now() - el._plUser < 6000) return; // человек сам листает — не мешаем
+      // 7.124: рамка в центре — по высоте текущего аята; поля сверху и снизу, чтобы и первый, и последний аят вставали в рамку
+      var hOn = on.offsetHeight, pad = Math.max(0, Math.round((el.clientHeight - hOn) / 2));
+      el.style.setProperty('--pl-fh', Math.min(hOn, el.clientHeight) + 'px');
+      el.style.setProperty('--pl-pad', pad + 'px');
       var top = on.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
-      var y = Math.max(0, top - (el.clientHeight - on.offsetHeight) / 2);
+      var y = Math.max(0, hOn > el.clientHeight ? top : top - (el.clientHeight - hOn) / 2);
       try { el.scrollTo({ top: y, behavior: instant ? 'auto' : 'smooth' }); } catch (e) { el.scrollTop = y; }
     }
     (function () { var bar = document.getElementById('audio-bar'); if (!bar || typeof MutationObserver === 'undefined') return; var was = bar.classList.contains('collapsed');
