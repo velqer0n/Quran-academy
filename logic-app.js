@@ -46692,45 +46692,56 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
       const el = document.getElementById('qurandua-body');
       if (!el) return;
 
+      // 7.127: список — карточки (одна строка арабского, смысл, кто просил, ▶), темы — чипы с прокруткой вбок
       const showList = () => {
         stopQuranDuaAudio();
-        if (!state.quranDuaFilter) state.quranDuaFilter = 'all';
-        const themeCounts = {};
-        QURAN_DUAS.forEach(d => { themeCounts[d.theme] = (themeCounts[d.theme] || 0) + 1; });
+        const kk = isKk();
         const themes = [];
         QURAN_DUAS.forEach(d => { if (themes.indexOf(d.theme) < 0) themes.push(d.theme); });
-        const multiThemes = themes.filter(t => themeCounts[t] > 1);
-        const singleThemes = themes.filter(t => themeCounts[t] === 1);
-        const filter = state.quranDuaFilter;
-        const visibleThemes = filter === 'other' ? singleThemes : multiThemes;
-        const chips = '<div class="card" style="padding:0.5rem 0.6rem;display:flex;gap:0.35rem;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-sm ' + (filter === 'all' ? 'btn-primary' : '') + '" data-qd-filter="all">'+tLabel('Темы')+'</button>' +
-          '<button type="button" class="btn btn-sm ' + (filter === 'other' ? 'btn-primary' : '') + '" data-qd-filter="other">'+tLabel('Другое')+'</button>' +
-          '</div>';
+        let filter = state.quranDuaFilter;
+        if (!filter || (filter !== 'all' && themes.indexOf(filter) < 0)) filter = 'all';
+        const list = QURAN_DUAS.filter(d => filter === 'all' || d.theme === filter);
+        const chips = '<div class="qd-chips">' +
+          '<button type="button" class="qd-chip' + (filter === 'all' ? ' on' : '') + '" data-qd-filter="all">' + (kk ? 'Барлығы' : 'Все') + ' <small>' + QURAN_DUAS.length + '</small></button>' +
+          themes.map(t => '<button type="button" class="qd-chip' + (filter === t ? ' on' : '') + '" data-qd-filter="' + t + '">' + tLabel(t) + ' <small>' + QURAN_DUAS.filter(d => d.theme === t).length + '</small></button>').join('') + '</div>';
         el.innerHTML =
-          '<p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.75rem">' +
-          tLabel('28 мольбы (дуа), которые есть прямо в тексте Корана — от пророков и праведников. Текст и перевод подгружаются с сервера Корана, озвучка — настоящий чтец (тот же, что в разделе «Суры»).') + '</p>' +
+          '<p class="qd-intro">' + tLabel('28 мольбы (дуа), которые есть прямо в тексте Корана — от пророков и праведников. Текст и перевод подгружаются с сервера Корана, озвучка — настоящий чтец (тот же, что в разделе «Суры»).') + '</p>' +
           chips +
-          visibleThemes.map(theme => {
-            const items = QURAN_DUAS.filter(d => d.theme === theme);
-            return '<div style="margin:0.9rem 0 0.4rem;font-weight:600;color:var(--accent);font-size:0.85rem">' + tLabel(theme) + '</div>' +
-              items.map(d => {
-                const ref = d.s + ':' + d.a1 + (d.a2 && d.a2 !== d.a1 ? '-' + d.a2 : '');
-                return '<div class="card surah-item" data-qd="' + d.id + '">' +
-                  '<div class="surah-info">' +
-                  '<div class="surah-name">' + (d.who ? tLabel(d.who) : (tLabel('Дуа') + ' ' + ref)) + '</div>' +
-                  '<div class="surah-meta">' + ref + '</div>' +
-                  '</div></div>';
-              }).join('');
-          }).join('');
+          '<div class="qd-list">' + list.map(d => {
+            const ref = d.s + ':' + d.a1 + (d.a2 && d.a2 !== d.a1 ? '–' + d.a2 : '');
+            return '<div class="qd-card" data-qd="' + d.id + '" role="button" tabindex="0">' +
+              '<div class="qd-main"><div class="qd-top"><span class="qd-who">' + (d.who ? '👤 ' + tLabel(d.who) : tLabel(d.theme)) + '</span><span class="qd-ref">' + ref + '</span></div>' +
+              (d.ar ? '<div class="qd-ar" dir="rtl" lang="ar">' + d.ar + '</div>' : '') +
+              (d.m ? '<div class="qd-m">' + (kk ? d.mk : d.m) + '</div>' : '') + '</div>' +
+              '<button type="button" class="qd-play" data-qd-play="' + d.id + '" aria-label="▶">▶</button></div>';
+          }).join('') + '</div>';
         el.querySelectorAll('[data-qd-filter]').forEach(b => b.addEventListener('click', () => {
           state.quranDuaFilter = b.dataset.qdFilter;
           try { saveState(); } catch(e) {}
           showList();
         }));
+        el.querySelectorAll('[data-qd-play]').forEach(b => b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const was = b.classList.contains('on');
+          stopQuranDuaAudio();
+          el.querySelectorAll('.qd-play.on').forEach(x => { x.classList.remove('on'); x.textContent = '▶'; });
+          if (was) return;
+          const d = QURAN_DUAS.find(x => x.id === b.dataset.qdPlay); if (!d) return;
+          const a2 = d.a2 || d.a1; let a = d.a1;
+          b.classList.add('on'); b.textContent = '⏸';
+          const step = () => {
+            if (a > a2 || !b.classList.contains('on')) { b.classList.remove('on'); b.textContent = '▶'; return; }
+            const au = new Audio(ayahAudioUrl(d.s, a)); window._quranDuaAudio = au;
+            au.addEventListener('ended', () => { a++; step(); });
+            au.addEventListener('error', () => { b.classList.remove('on'); b.textContent = '▶'; toast(kk ? 'Жазба ашылмады — интернетті тексеріңіз' : 'Запись не открылась — проверьте интернет'); });
+            au.play().catch(() => {});
+          };
+          step();
+        }));
         el.querySelectorAll('[data-qd]').forEach(card => {
           card.addEventListener('click', () => openDua(card.dataset.qd));
         });
+        const on = el.querySelector('.qd-chip.on'); if (on && on.scrollIntoView && filter !== 'all') try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch(e) {}
       };
 
       const openDua = (id) => {
