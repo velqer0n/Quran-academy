@@ -32446,7 +32446,7 @@ bKk:
     // такбир в конце x2, тахлиль x1. В утреннем азане после «Спешите к спасению» добавляется
     // «ас-саляту хайрун мина-н-наум». Камат — короче, каждая фраза x1, кроме такбиров и «Кад камати-с-саля» (x2).
     var AZAN_LINES = [
-      { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар, Аллаһу акбар, Аллаһу акбар, Аллаһу акбар',
+      { ar: 'اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар',
         ru: 'Аллах Величайший (×4)', kk: 'Аллаһ (бәрінен) ұлы (×4)' },
       { ar: 'أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ', tr: 'Ашһаду алля иляха илля-Ллах',
         ru: 'Свидетельствую, что нет божества, кроме Аллаха (×2)', kk: 'Аллаһтан басқа құдай жоқ екеніне куәлік беремін (×2)' },
@@ -32456,13 +32456,13 @@ bKk:
         ru: 'Спешите на молитву (×2)', kk: 'Намазға асығыңдар (×2)' },
       { ar: 'حَيَّ عَلَى الْفَلَاحِ', tr: 'Хайя аля-ль-фаляh',
         ru: 'Спешите к спасению (×2)', kk: 'Құтқарылуға асығыңдар (×2)' },
-      { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар, Аллаһу акбар',
+      { ar: 'اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар',
         ru: 'Аллах Величайший (×2)', kk: 'Аллаһ ұлы (×2)' },
       { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ', tr: 'Ля иляха илля-Ллах',
         ru: 'Нет божества, кроме Аллаха', kk: 'Аллаһтан басқа құдай жоқ' }
     ];
     var AZAN_FAJR_LINE = {
-      ar: 'الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ، الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ', tr: 'Ас-саляту хайрун мина-н-наум (×2)',
+      ar: 'الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ', tr: 'Ас-саляту хайрун мина-н-наум',
       ru: 'Молитва лучше сна (×2) — только в утреннем (фаджр) азане, после «Спешите к спасению»',
       kk: 'Намаз ұйқыдан жақсы (×2) — тек таң (фаджр) азанында, «Құтқарылуға асығыңдар»-дан кейін'
     };
@@ -32470,7 +32470,7 @@ bKk:
     // плюс «Кад камати-с-саля» ×2 после «Хайя аля-ль-фаля». Отличие от азана — только в скорости: камат читают быстрее, без распева.
     // (В шафиитском/маликитском камате фразы читают по одному разу — здесь это не используется.)
     var IQAMA_LINES = [
-      { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар, Аллаһу акбар, Аллаһу акбар, Аллаһу акбар',
+      { ar: 'اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар',
         ru: 'Аллах Величайший (×4)', kk: 'Аллаһ (бәрінен) ұлы (×4)' },
       { ar: 'أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ', tr: 'Ашһаду алля иляха илля-Ллах',
         ru: 'Свидетельствую, что нет божества, кроме Аллаха (×2)', kk: 'Аллаһтан басқа құдай жоқ екеніне куәлік беремін (×2)' },
@@ -32480,21 +32480,23 @@ bKk:
         ru: 'Спешите на молитву (×2)', kk: 'Намазға асығыңдар (×2)' },
       { ar: 'حَيَّ عَلَى الْفَلَاحِ', tr: 'Хайя аля-ль-фаляh',
         ru: 'Спешите к спасению (×2)', kk: 'Құтқарылуға асығыңдар (×2)' },
-      { ar: 'قَدْ قَامَتِ الصَّلَاةُ، قَدْ قَامَتِ الصَّلَاةُ', tr: 'Кад камати-с-саляh, кад камати-с-саляh',
+      { ar: 'قَدْ قَامَتِ الصَّلَاةُ', tr: 'Кад камати-с-саляh',
         ru: 'Молитва началась (×2) — слова, которых нет в азане', kk: 'Намаз басталды (×2) — азанда жоқ сөздер' },
-      { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар, Аллаһу акбар',
+      { ar: 'اللَّهُ أَكْبَرُ', tr: 'Аллаһу акбар',
         ru: 'Аллах Величайший (×2)', kk: 'Аллаһ ұлы (×2)' },
       { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ', tr: 'Ля иляха илля-Ллах',
         ru: 'Нет божества, кроме Аллаха', kk: 'Аллаһтан басқа құдай жоқ' }
     ];
 
+    function azRepBadge(n, kk) { n = String(n || '1'); return '<span class="az-rep' + (n !== '1' ? ' m' : '') + '"><b>×' + n + '</b><small>' + (kk ? 'рет' : (n === '1' ? 'раз' : 'раза')) + '</small></span>'; }
     function renderAzanLineList(lines, kk) {
       return lines.map(function(l) {
         // 7.128: число повторов «×2» — заметным значком рядом с арабским
-        const rm = /\s*\(×(\d)\)\s*$/, mm = String(kk ? l.kk : l.ru).match(rm);
+        // 7.129: фраза пишется один раз, а число повторов — только в значке (раньше «Аллаху акбар» ×4 было написано 4 раза и ещё ×4)
+        const rm = /\s*\(×(\d)\)/, mm = String(kk ? l.kk : l.ru).match(rm);
         const tx = String(kk ? l.kk : l.ru).replace(rm, '');
         return '<div style="margin:0.55rem 0;padding-bottom:0.5rem;border-bottom:1px solid var(--border)">' +
-          '<div style="display:flex;align-items:center;gap:0.5rem"><div class="arabic" style="flex:1;font-size:calc(1.2rem * var(--ar-scale, 1));line-height:1.9">' + l.ar + '</div>' + (mm ? '<span class="az-rep' + (mm[1] !== '1' ? ' m' : '') + '">×' + mm[1] + '</span>' : '') + '</div>' +
+          '<div style="display:flex;align-items:center;gap:0.5rem"><div class="arabic" style="flex:1;font-size:calc(1.2rem * var(--ar-scale, 1));line-height:1.9">' + l.ar + '</div>' + azRepBadge(mm ? mm[1] : '1', kk) + '</div>' +
           '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.15rem;font-style:italic">' + letterTr(l) + '</div>' +
           '<div class="ayah-translation" style="margin-top:0.2rem">' + tx + '</div>' +
           '</div>';
@@ -32514,9 +32516,9 @@ bKk:
         '<div style="font-weight:600;color:var(--accent);margin-bottom:0.2rem;overflow:hidden">🕌 ' + (kk ? 'Азан' : 'Азан') + '</div>' +
         renderAzanLineList(AZAN_LINES, kk) +
         '<div style="margin:0.55rem 0;padding:0.5rem 0.6rem;border-radius:0.5rem;background:var(--bg);border:1px dashed var(--border)">' +
-        '<div class="arabic" style="font-size:calc(1.1rem * var(--ar-scale, 1));line-height:1.9">' + fajr.ar + '</div>' +
+        '<div style="display:flex;align-items:center;gap:0.5rem"><div class="arabic" style="flex:1;font-size:calc(1.1rem * var(--ar-scale, 1));line-height:1.9">' + fajr.ar + '</div>' + azRepBadge(2, kk) + '</div>' +
         '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.15rem;font-style:italic">' + fajr.tr + '</div>' +
-        '<div class="ayah-translation" style="margin-top:0.2rem">' + (kk ? fajr.kk : fajr.ru) + '</div>' +
+        '<div class="ayah-translation" style="margin-top:0.2rem">' + String(kk ? fajr.kk : fajr.ru).replace(/\s*\(×2\)/, '') + '</div>' +
         '</div>' +
         '</div>' +
         '<div class="exp-hint" style="font-size:0.75rem;color:var(--accent);margin-top:0.3rem">▾ ' + (kk ? 'толығырақ' : 'подробнее') + '</div>' +
@@ -32536,7 +32538,7 @@ bKk:
         '<div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-bottom:0.4rem">' +
         (kk ? 'Намаз басталар алдында, сап түзелгенде айтылады. Ханафи мәзһабында қамат сөздері азанмен бірдей, тек «Қад қаматис-сәләһ» (×2) қосылады; қаматты азаннан жылдамырақ, әуездетпей оқиды.' : 'Произносится перед началом намаза, когда ряды уже выстроены. У ханафитов слова камата те же, что в азане, добавляется только «Кад камати-с-саляh» (×2); камат читают быстрее азана, без распева.') +
         '<div style="margin-top:0.25rem;font-size:0.72rem"><a href="https://islamqa.org/?p=13702" target="_blank" rel="noopener" style="color:var(--accent)">' + (kk ? 'Дереккөз: IslamQA (ханафи жауабы)' : 'Источник: IslamQA (ханафитский ответ)') + '</a></div>' +
-        '<div class="az-src">📚 ' + (kk ? 'Әбу Дәуіт 502: Пайғамбар ﷺ Әбу Махзураға азанды 19 сөзбен, қаматты 17 сөзбен үйретті — ханафи мәзһабы осыған сүйенеді.' : 'Абу Дауд 502: Пророк ﷺ научил Абу Махзуру азану из 19 фраз и икаме из 17 — на это опирается ханафитский мазхаб.') + ' <a href="https://sunnah.com/abudawud:502" target="_blank" rel="noopener">sunnah.com</a></div>' +
+        '<div class="az-src">📚 ' + (kk ? 'Әбу Дәуіт 502: Пайғамбар ﷺ Әбу Махзураға азанды 19 сөзбен, қаматты 17 сөзбен үйретті. Ханафилер бұл хадиске қаматта сүйенеді (17 сөз); ханафилердің азаны — 15 сөз, куәлік сөздерін қайталамай (тәржі‘сіз).' : 'Абу Дауд 502: Пророк ﷺ научил Абу Махзуру азану из 19 фраз и икаме из 17. Ханафиты опираются на этот хадис в камате (17 фраз); азан у ханафитов — 15 фраз, без повтора шахад (тарджи‘).') + ' <a href="https://sunnah.com/abudawud:502" target="_blank" rel="noopener">sunnah.com</a></div>' +
         '</div>' +
         renderAzanLineList(IQAMA_LINES, kk) +
         '</div>' +
@@ -45720,6 +45722,8 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
       var up = PATH.filter(function(p) { return p.alt > 0; });
       if (up.length > 1) { AZ0 = up[0].az; AZ1 = up[up.length - 1].az; if (AZ1 - AZ0 < 40) { AZ0 = 160; AZ1 = 200; } }
       var MARKS = [[2, names[2]], [3, names[3]]].map(function(o) { return [qaSkyAstro(base + M[o[0]] * 60000, lat, lon).sun, o[1]]; });
+      // 7.129: Восход и Магриб — на горизонте (солнце там на высоте 0°), подписи поверх гор
+      var HMARKS = [[1, names[1]], [4, names[4]]].map(function(o) { return [qaSkyAstro(base + M[o[0]] * 60000, lat, lon).sun, o[1]]; });
       function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
       function resize() {
         var r = card.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -45766,20 +45770,25 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
         MARKS.forEach(function(o) { var q = proj(Math.max(o[0].alt, 0), o[0].az); c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.arc(q[0], q[1], 3.5, 0, 6.3); c.fill(); if (sa < -4 || Math.hypot(q[0] - sp[0], q[1] - sp[1]) > 46) c.fillText(o[1], q[0], q[1] - 12); });
         var mo = s.moon;
         if (mo.alt > -3) {
-          var mp = proj(Math.min(mo.alt, ALTMAX * 0.92), mo.az), r = Math.max(11, W * 0.014);
-          mp[0] = clamp(mp[0], r + 6, W - r - 6);
+          // 7.129: высота Луны в том же масштабе, что и солнце (раньше обрезалась на 0.92 от верха дуги солнца)
+          var mp = proj(mo.alt, mo.az), r = Math.max(11, W * 0.014);
+          mp[0] = clamp(mp[0], r + 6, W - r - 6); mp[1] = Math.max(mp[1], (head.offsetTop + head.offsetHeight) + r + 6);
+          var dayM = clamp((sa + 6) / 12, 0, 1); // днём Луна бледная, как на настоящем небе
           var mg = c.createRadialGradient(mp[0], mp[1], 0, mp[0], mp[1], r * 4); mg.addColorStop(0, 'rgba(230,235,255,' + (0.25 * starA + 0.05) + ')'); mg.addColorStop(1, 'rgba(230,235,255,0)');
           c.fillStyle = mg; c.fillRect(mp[0] - r * 4, mp[1] - r * 4, r * 8, r * 8);
           c.save(); c.translate(mp[0], mp[1]);
-          c.fillStyle = 'rgba(30,40,70,' + (0.35 + 0.4 * starA) + ')'; c.beginPath(); c.arc(0, 0, r, 0, 6.3); c.fill();
-          // освещённая часть: справа у растущей луны, слева у убывающей
-          var k = Math.cos(mo.phase * RAD); if (mo.phase >= 180) c.scale(-1, 1);
+          c.globalAlpha = 1 - 0.5 * dayM;
+          c.fillStyle = 'rgba(30,40,70,' + (0.08 + 0.62 * starA) + ')'; c.beginPath(); c.arc(0, 0, r, 0, 6.3); c.fill();
+          // 7.129: освещённая сторона серпа повёрнута к солнцу (по разнице азимута и высоты), а не просто «справа/слева»
+          var dAz = ((s.sun.az - mo.az + 540) % 360) - 180, dAl = sa - mo.alt;
+          c.rotate(Math.atan2(-dAl, dAz * Math.cos(mo.alt * RAD)));
+          var k = Math.cos(mo.phase * RAD);
           c.shadowColor = 'rgba(255,250,230,0.6)'; c.shadowBlur = r * 0.8; c.fillStyle = '#F4F1E6'; c.beginPath();
           c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
           if (k < 0) c.ellipse(0, 0, -k * r, r, 0, Math.PI / 2, Math.PI * 1.5, false); else c.ellipse(0, 0, Math.max(k * r, 0.01), r, 0, Math.PI / 2, -Math.PI / 2, true);
           c.fill(); c.shadowBlur = 0;
           c.fillStyle = 'rgba(150,150,140,0.18)'; [[-0.3, -0.2, 0.22], [0.25, 0.3, 0.16], [0.1, -0.45, 0.12]].forEach(function(z) { c.beginPath(); c.arc(z[0] * r, z[1] * r, z[2] * r, 0, 6.3); c.fill(); });
-          c.restore();
+          c.globalAlpha = 1; c.restore();
         }
         if (sa > -4) {
           var rs = Math.max(14, W * 0.018), warm = clamp(sa / 20, 0, 1);
@@ -45796,6 +45805,11 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
         ridge(R.r3, H * 0.99, H * 0.08, mc([10, 14, 28], [30, 50, 52]));
         var sh = c.createLinearGradient(0, H * 0.55, 0, H); sh.addColorStop(0, 'rgba(5,8,18,0)'); sh.addColorStop(1, 'rgba(5,8,18,0.55)'); c.fillStyle = sh; c.fillRect(0, H * 0.55, W, H * 0.45);
         var lf = c.createLinearGradient(0, 0, W * 0.5, 0); lf.addColorStop(0, 'rgba(5,8,18,0.28)'); lf.addColorStop(1, 'rgba(5,8,18,0)'); c.fillStyle = lf; c.fillRect(0, 0, W * 0.5, H * 0.6);
+        c.font = '500 11px Inter, system-ui, sans-serif'; c.textAlign = 'center';
+        HMARKS.forEach(function(o) { var q = proj(0, o[0].az); q[0] = clamp(q[0], 34, W - 34); q[1] = Math.min(q[1], foot.offsetTop - 10); if (Math.hypot(q[0] - sp[0], q[1] - sp[1]) < 30 && sa > -4) return;
+          c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.arc(q[0], q[1], 3, 0, 6.3); c.fill();
+          var tw = c.measureText(o[1]).width + 10; c.fillStyle = 'rgba(8,14,30,0.45)'; c.beginPath(); if (c.roundRect) c.roundRect(q[0] - tw / 2, q[1] - 24, tw, 16, 8); else c.rect(q[0] - tw / 2, q[1] - 24, tw, 16); c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.92)'; c.fillText(o[1], q[0], q[1] - 12); });
         var txt = (sa > 0 ? (kk ? 'көкжиектен жоғары, ' : 'над горизонтом, ') : (kk ? 'көкжиектен төмен, ' : 'под горизонтом, ')) + Math.round(sa) + '°|' + qaSkyMoonName(mo.phase, kk) + ', ' + Math.round(mo.illum * 100) + '%';
         if (txt !== lastTxt) { lastTxt = txt; var p2 = txt.split('|'); if (sunEl) sunEl.textContent = p2[0]; if (moonEl) moonEl.textContent = p2[1]; }
       }
