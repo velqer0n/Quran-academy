@@ -32976,29 +32976,30 @@ bKk:
             '<div class="ayah-translation" style="font-size:calc(0.8rem * var(--ru-scale, 1));margin-top:0.35rem">'+_TA('Азан звучит в нижнем плеере: там пауза, перемотка и скорость. Автоматически — при наступлении намаза, пока сайт открыт и есть сеть.','Азан төменгі плеерде шығады: онда үзіліс, айналдыру және жылдамдық бар. Автоматты түрде — намаз уақыты кіргенде, сайт ашық және желі болғанда.')+'</div></div>' +
             buildAzanTextCard() + buildIqamaCard() + buildAzanDuaCard();
 
+          // 7.126: «Оповещения» — один главный переключатель; минуты и намазы — только когда включено; остальное — в «Дополнительно»
+          const _sw = function(id, on) { return '<button type="button" class="pt-sw' + (on ? ' on' : '') + '" id="' + id + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button>'; };
+          const _row = function(lbl, id, on) { return '<div class="setting-row"><span>' + lbl + '</span><button type="button" class="btn btn-sm ' + (on ? 'btn-primary' : '') + '" id="' + id + '">' + tLabel(on ? 'Вкл' : 'Выкл') + '</button></div>'; };
           toolsCard =
-            '<div class="card"><b>🔔 '+_TA('Уведомления','Хабарландырулар')+'</b>' +
-            '<div class="ayah-translation" style="margin-top:0.3rem">'+_TA('Напоминания работают, пока сайт открыт. Азан и его текст — на вкладке «Азан».','Еске салғыштар сайт ашық кезінде жұмыс істейді. Азан және оның мәтіні — «Азан» бетінде.')+'</div>' +
-            '<div class="setting-row" style="margin-top:0.4rem"><span>'+tLabel('Напоминания о намазе')+'</span>' +
-            '<button type="button" class="btn btn-sm '+(notifOn?'btn-primary':'')+'" id="pt-notif">'+tLabel(notifOn?'Вкл':'Выкл')+'</button></div>' +
-            '<button type="button" class="btn btn-sm" id="pt-notif-test" style="width:100%;margin-top:0.3rem">'+tLabel('🔔 Тест уведомления')+'</button>' +
-            '<div class="ayah-translation" id="pt-notif-test-status" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.25rem;min-height:1.1rem"></div>' +
-            '<div class="setting-row"><span>'+tLabel('Напомнить за')+'</span>' +
-            '<select id="pt-lead" style="padding:0.35rem 0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
-            [5,10,15,20].map(function(m){ return '<option value="'+m+'"'+((+(state.settings.prayerNotifLead||10)===m)?' selected':'')+'>'+m+' '+tLabel('мин до намаза')+'</option>'; }).join('') +
-            '</select></div>' +
-            (typeof pushSettingsHtml==='function'?pushSettingsHtml():'') +
+            '<div class="card pt-al">' +
+            '<div class="pt-al-main"><div class="pt-al-ico">🔔</div><div class="pt-al-t"><b>' + tLabel('Напоминания о намазе') + '</b><small>' + (notifOn ? _TA('Включены — придёт уведомление перед каждым выбранным намазом', 'Қосулы — әр таңдалған намаз алдында хабарлама келеді') : _TA('Выключены — нажмите, чтобы включить', 'Өшірулі — қосу үшін басыңыз')) + '</small></div>' + _sw('pt-notif', notifOn) + '</div>' +
+            (notifOn ?
+              '<div class="setting-row"><span>' + tLabel('Напомнить за') + '</span>' +
+              '<select id="pt-lead" style="padding:0.35rem 0.5rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--bg);color:var(--text)">' +
+              [5,10,15,20].map(function(m){ return '<option value="'+m+'"'+((+(state.settings.prayerNotifLead||10)===m)?' selected':'')+'>'+m+' '+tLabel('мин до намаза')+'</option>'; }).join('') +
+              '</select></div>' +
+              (typeof pushSettingsHtml==='function'?pushSettingsHtml('chips'):'') : '') +
             '</div>' +
-            '<div class="card"><b>'+tLabel('Виджет в ежедневном')+'</b>' +
-            '<div class="ayah-translation" style="margin-top:0.3rem">'+tLabel('Необязательные времена на главном экране.')+'</div>' +
-            '<div class="setting-row"><span>'+tLabel('Духа')+'</span>' +
-            '<button type="button" class="btn btn-sm '+((state.settings.widgetDuha===true)?'btn-primary':'')+'" id="pt-w-duha">'+tLabel((state.settings.widgetDuha===true)?'Вкл':'Выкл')+'</button></div>' +
-            '<div class="setting-row"><span>'+tLabel('Тахаджуд')+'</span>' +
-            '<button type="button" class="btn btn-sm '+((state.settings.widgetTahajjud)?'btn-primary':'')+'" id="pt-w-tah">'+tLabel((state.settings.widgetTahajjud)?'Вкл':'Выкл')+'</button></div></div>' +
-            '<div class="card"><b>📍 '+((typeof isKk==='function'&&isKk())?'Көшкенде қаланы ұсыну':'Подсказка при переезде')+'</b>' +
-            '<div class="ayah-translation" style="margin-top:0.3rem">'+((typeof isKk==='function'&&isKk())?'Сайт ашық кезде және орынға рұқсат берілген болса, сіз сақталған қаладан ~50 км алыстағанда уақытты жаңартуды ұсынады. Өздігінен ештеңе өзгертпейді.':'Пока сайт открыт и доступ к месту разрешён, при отъезде от сохранённого города (~50 км) предложит обновить время намаза. Сам ничего не меняет.')+'</div>' +
-            '<div class="setting-row"><span>'+tLabel('Предлагать')+'</span>' +
-            '<button type="button" class="btn btn-sm '+((state.settings.travelCheckOff)?'':'btn-primary')+'" id="pt-travel">'+tLabel((state.settings.travelCheckOff)?'Выкл':'Вкл')+'</button></div></div>';
+            '<details class="card pt-more"' + (window._ptAlMore ? ' open' : '') + ' ontoggle="window._ptAlMore=this.open"><summary>⚙ ' + _TA('Дополнительно', 'Қосымша') + '</summary>' +
+            '<button type="button" class="btn btn-sm" id="pt-notif-test" style="width:100%;margin-top:0.5rem">'+tLabel('🔔 Тест уведомления')+'</button>' +
+            '<div class="ayah-translation" id="pt-notif-test-status" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.25rem;min-height:1.1rem"></div>' +
+            (typeof pushSettingsHtml==='function'?pushSettingsHtml('rest'):'') +
+            '<div class="pt-more-h">' + _TA('Виджет на главном экране — необязательные времена:', 'Басты экрандағы виджет — міндетті емес уақыттар:') + '</div>' +
+            _row(tLabel('Духа'), 'pt-w-duha', state.settings.widgetDuha === true) +
+            _row(tLabel('Тахаджуд'), 'pt-w-tah', !!state.settings.widgetTahajjud) +
+            '<div class="pt-more-h">📍 ' + _TA('Подсказка при переезде', 'Көшкенде қаланы ұсыну') + ' — ' + _TA('сайт предложит обновить время, если вы уехали от сохранённого города на ~50 км (нужно разрешение на место).', 'сақталған қаладан ~50 км алыстасаңыз, сайт уақытты жаңартуды ұсынады (орынға рұқсат керек).') + '</div>' +
+            _row(tLabel('Предлагать'), 'pt-travel', !state.settings.travelCheckOff) +
+            '<div class="ayah-translation" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.4rem">' + _TA('Азан и его текст — на вкладке «Азан».', 'Азан және оның мәтіні — «Азан» қойындысында.') + '</div>' +
+            '</details>';
 
           let locCard = placeCard; // legacy name for event binding section — times use placeCard+toolsCard
 
@@ -54926,6 +54927,7 @@ function startApp() {
         try { localStorage.setItem(CORR_KEY, String(S.corr)); } catch (e) {}
         if (S.hRaw != null) S.hTarget = norm(S.hRaw + S.corr);
         var el = $('qb-corr-val'); if (el) el.textContent = fmtCorr();
+        var fv = $('qb-fine-val'); if (fv) fv.textContent = S.corr ? fmtCorr() : '';
       }
       function fmtCorr() { var c = S.corr || 0; return (c > 0 ? '+' : '') + (Math.round(c * 10) / 10) + '°'; }
       // азимут Солнца (от севера по часовой), высота — по формулам астрономических альманахов (точность ≈ 0.1°)
@@ -55040,6 +55042,7 @@ function startApp() {
           if (ok !== !!S.aligned) {
             S.aligned = ok;
             if (wrap) wrap.classList.toggle('qb-ok', ok);
+            if (wrap && wrap.closest) { var qc = wrap.closest('.qb-card'); if (qc) qc.classList.toggle('qb-face', ok); } // 7.126: вся карточка зеленеет
             if (ok) { try { if (navigator.vibrate && (typeof feedbackEnabled !== 'function' || feedbackEnabled())) navigator.vibrate(40); } catch (e) {} }
           }
           var key = ok ? 'ok' : Math.round(delta);
@@ -55062,7 +55065,7 @@ function startApp() {
           S.on = true; S.hTarget = null; S.rotDisp = null; S.sawRelative = false; S.lastEv = 0; S.lastKey = null; S.hist = []; S.badN = 0;
           try { window.addEventListener('deviceorientationabsolute', onOri, true); } catch (e) {}
           try { window.addEventListener('deviceorientation', onOri, true); } catch (e) {}
-          var b = $('qb-compass-btn'); if (b) { b.textContent = T('Выключить компас', 'Компасты өшіру'); b.classList.add('btn-primary'); }
+          var b = $('qb-compass-btn'); if (b) { b.textContent = '⏸ ' + T('Выключить компас', 'Компасты өшіру'); b.classList.remove('btn-primary'); }
           setStatus(T('Компас включён. Держите телефон ровно и поверните его…', 'Компас қосулы. Телефонды тегіс ұстап, бұрыңыз…'));
           S.raf = requestAnimationFrame(tick);
           clearTimeout(S.noSigT);
@@ -55129,13 +55132,14 @@ function startApp() {
           var fresh = age < 2;
           return '<span class="qb-dot qb-dot-gps"></span><b>' + T('По GPS', 'GPS бойынша') + '</b> · ±' + Math.round(p.acc || 0) + ' м' + (fresh ? '' : ' · ' + T('определено ', 'анықталған ') + (age < 60 ? age + ' ' + T('мин назад', 'мин бұрын') : Math.round(age / 60) + ' ' + T('ч назад', 'сағ бұрын')));
         }
-        return '<span class="qb-dot qb-dot-city"></span><b>' + T('По городу', 'Қала бойынша') + '</b>' + (p.city ? ' «' + esc(p.city) + '»' : '') + ' · ' + T('не ваше точное место', 'нақты орныңыз емес');
+        return '<span class="qb-dot qb-dot-city"></span><b>' + T('По городу', 'Қала бойынша') + '</b>' + (p.city ? ' «' + esc(p.city) + '»' : '');
       }
       function paintPos() {
         var p = S.pos; if (!p) return;
         var el = $('qb-pos-line'); if (el) el.innerHTML = posLabel();
-        var c = $('qb-coords'); if (c) c.textContent = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5);
-        var box = $('qb-pos-msg'); if (box) { box.classList.toggle('qb-st-warn', p.src !== 'gps'); box.textContent = p.src === 'gps' ? '' : T('⚠ Карта и кибла сейчас от города, а не от вас. Нажмите «Определить моё место».', '⚠ Карта мен құбыла қазір қала бойынша, сіз бойынша емес. «Орнымды анықтау» түймесін басыңыз.'); }
+        var c = $('qb-coords'); if (c) c.textContent = p.src === 'gps' ? p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) : '';
+        var ucb = $('qb-usecity'); if (ucb) ucb.style.display = p.src === 'gps' ? '' : 'none';
+        var box = $('qb-pos-msg'); if (box) { box.classList.toggle('qb-st-warn', p.src !== 'gps'); box.textContent = p.src === 'gps' ? '' : T('⚠ Кибла и карта — от центра города. Для точности нажмите «📍 Моё место».', '⚠ Құбыла мен карта — қала орталығынан. Дәлдік үшін «📍 Менің орным» басыңыз.'); }
       }
       function applyPos(p, fromGps) {
         S.pos = p;
@@ -55448,9 +55452,10 @@ function startApp() {
           '<div id="qb-dialwrap" class="qb-dialwrap">' + dialSvg() + '</div>' +
           '<div class="qb-headrow">' + T('Вы смотрите: ', 'Сіз қарап тұрсыз: ') + '<b id="qb-head">—</b></div>' +
           '<div id="qb-qual" class="qb-qual"></div>' +
-          '<div id="qb-status" class="qb-status">' + T('Включите компас и поворачивайтесь, пока 🕋 не окажется вверху под красной меткой. Зелёная стрелка в центре всегда показывает на киблу.', 'Компасты қосып, 🕋 жоғарыдағы белгі астына келгенше бұрылыңыз. Ортадағы жасыл көрсеткі әрқашан құбылаға қарайды.') + '</div>' +
-          '<div class="qb-btns"><button type="button" class="btn btn-sm" id="qb-compass-btn">' + T('Включить компас', 'Компасты қосу') + '</button>' +
-          '<button type="button" class="btn btn-sm" id="qb-help-btn">❓ ' + T('Как пользоваться', 'Қалай қолдану керек') + '</button></div>' +
+          '<div id="qb-status" class="qb-status">' + T('Нажмите «Включить компас» и поворачивайтесь, пока 🕋 не встанет вверху', '«Компасты қосу» түймесін басып, 🕋 жоғарыға келгенше бұрылыңыз') + '</div>' +
+          '<div class="qb-btns"><button type="button" class="btn btn-primary qb-cbtn" id="qb-compass-btn">🧭 ' + T('Включить компас', 'Компасты қосу') + '</button>' +
+          '<button type="button" class="btn btn-sm btn-quiet" id="qb-help-btn" aria-label="?">❓</button></div>' +
+          '<details class="qb-fine"' + (window._qbFineOpen ? ' open' : '') + ' ontoggle="window._qbFineOpen=this.open"><summary>⚙ ' + T('Точнее настроить', 'Дәлірек баптау') + ' <small id="qb-fine-val">' + (S.corr ? fmtCorr() : '') + '</small></summary>' +
           '<div class="qb-corr"><div class="qb-corr-row"><span>' + T('Поправка компаса: ', 'Компас түзетуі: ') + '<b id="qb-corr-val">' + fmtCorr() + '</b></span>' +
           '<span class="qb-corr-btns"><button type="button" class="btn btn-sm" data-qb-corr="-5">−5</button><button type="button" class="btn btn-sm" data-qb-corr="-1">−1</button>' +
           '<button type="button" class="btn btn-sm" data-qb-corr="1">+1</button><button type="button" class="btn btn-sm" data-qb-corr="5">+5</button>' +
@@ -55459,17 +55464,18 @@ function startApp() {
           '<button type="button" class="btn btn-sm" id="qb-corr-known">📌 ' + T('Здесь кибла', 'Құбыла осында') + '</button>' +
           '<button type="button" class="btn btn-sm" id="qb-corr-walk">🚶 ' + T('По ходьбе', 'Жүру бойынша') + '</button></div>' +
           '<div class="ayah-translation qb-acc">' + T('Компас телефона обычно точен до ±5–10°, а может ошибаться на 20–30° рядом с металлом, магнитами и в машине. «По Солнцу» и «По ходьбе» подгоняют его под ваше место. Засчитывается «лицом к кибле» при отклонении до ±8°.', 'Телефон компасы әдетте ±5–10° дәл, ал металл, магнит жанында және көлікте 20–30° қателесуі мүмкін. «Күн бойынша» және «Жүру бойынша» оны орныңызға бейімдейді. «Құбылаға қарап тұрсыз» ±8° ауытқуға дейін есептеледі.') + '</div>' +
-          '<div id="qb-corr-help" class="ayah-translation qb-corr-help" style="display:none"></div></div>' +
+          '<div id="qb-corr-help" class="ayah-translation qb-corr-help" style="display:none"></div></div></details>' +
           '<div id="qb-help" class="qb-help" style="display:none">' +
           '<p><b>' + T('Компас:', 'Компас:') + '</b> ' + T('держите телефон ровно, как поднос, вдали от металла и магнитов (чехлы-магниты, колонки). Если стрелка «плывёт», нарисуйте телефоном в воздухе восьмёрку — это калибровка.', 'телефонды науа сияқты тегіс ұстаңыз, металл мен магниттерден (магнитті қаптар, динамиктер) аулақ. Көрсеткі «қалқыса», телефонмен ауада сегіздік сызыңыз — бұл калибрлеу.') + '</p>' +
           '<p><b>' + T('Погрешность:', 'Қателік:') + '</b> ' + T('компас показывает магнитный север, он обычно отличается от истинного на несколько градусов (зависит от города). Для точности сверяйтесь с линией на карте и ориентирами на местности.', 'компас магнит солтүстігін көрсетеді, ол нақты солтүстіктен әдетте бірнеше градусқа ерекшеленеді (қалаға байланысты). Дәлдік үшін картадағы сызық пен жердегі бағдарларға қараңыз.') + '</p>' +
           '<p><b>' + T('Без датчика (компьютер):', 'Датчиксіз (компьютер):') + '</b> ' + T('север вверху, стрелка и линия на карте показывают направление от вашего места.', 'солтүстік жоғарыда, көрсеткі мен картадағы сызық орныңыздан бағытты көрсетеді.') + '</p></div></div>' +
 
-          '<div class="card qb-poscard"><div id="qb-pos-line" class="qb-posline"></div>' +
-          '<div class="qb-coords-row"><span id="qb-coords" class="qb-coords"></span></div>' +
-          '<div id="qb-pos-msg" class="ayah-translation qb-posmsg"></div>' +
-          '<div class="qb-btns"><button type="button" class="btn btn-sm btn-primary" id="qb-locate">📍 ' + T('Определить моё место', 'Орнымды анықтау') + '</button>' +
-          (loc && loc.lat != null ? '<button type="button" class="btn btn-sm" id="qb-usecity">🏙 ' + T('Взять город', 'Қаланы алу') + (loc.city ? ' «' + esc(loc.city) + '»' : '') + '</button>' : '') + '</div></div>' +
+          // 7.126: место — одной строкой: «По городу «Алматы»» + кнопка «📍 Моё место»; координаты и «Взять город» — только при GPS
+          '<div class="card qb-poscard"><div class="qb-prow"><div id="qb-pos-line" class="qb-posline"></div>' +
+          '<button type="button" class="btn btn-sm btn-primary" id="qb-locate">📍 ' + T('Моё место', 'Менің орным') + '</button></div>' +
+          '<div class="qb-coords-row"><span id="qb-coords" class="qb-coords"></span>' +
+          (loc && loc.lat != null ? ' <button type="button" class="qb-link" id="qb-usecity">🏙 ' + T('Взять город', 'Қаланы алу') + (loc.city ? ' «' + esc(loc.city) + '»' : '') + '</button>' : '') + '</div>' +
+          '<div id="qb-pos-msg" class="ayah-translation qb-posmsg"></div></div>' +
 
           '<div class="card qb-card"><b>🗺 ' + T('Карта', 'Карта') + '</b>' +
           '<div class="ayah-translation qb-maphint" style="font-size:0.85rem">' + T('Ориентируйтесь по карте: зелёная линия показывает киблу от вашего места и не зависит от датчиков. Компас выше может сбоить — рядом с металлом, магнитами (чехлы, колонки), в машине или на ходу.', 'Картаға сүйеніңіз: жасыл сызық орныңыздан құбыланы көрсетеді және датчиктерге тәуелді емес. Жоғарыдағы компас қателесуі мүмкін — металл, магниттер (қаптамалар, колонкалар) жанында, көлікте немесе жүргенде.') + '</div>' +
@@ -55487,7 +55493,7 @@ function startApp() {
 
         $('qb-locate').addEventListener('click', locate);
         var uc = $('qb-usecity'); if (uc) uc.addEventListener('click', function () { stopGeo(); S.nearKey = null; S.items = null; applyPos({ lat: +loc.lat, lon: +loc.lon, src: 'city', city: loc.city }, false); });
-        $('qb-compass-btn').addEventListener('click', function () { if (S.on) { stopCompass(); this.textContent = T('Включить компас', 'Компасты қосу'); this.classList.remove('btn-primary'); setStatus(T('Компас выключен. Стрелка показывает азимут от севера.', 'Компас өшірулі. Көрсеткі солтүстіктен азимутты көрсетеді.')); } else startCompass(true); });
+        $('qb-compass-btn').addEventListener('click', function () { if (S.on) { stopCompass(); this.textContent = '🧭 ' + T('Включить компас', 'Компасты қосу'); this.classList.add('btn-primary'); setStatus(T('Компас выключен. Стрелка показывает азимут от севера.', 'Компас өшірулі. Көрсеткі солтүстіктен азимутты көрсетеді.')); } else startCompass(true); });
         $('qb-help-btn').addEventListener('click', function () { var h = $('qb-help'); h.style.display = h.style.display === 'none' ? 'block' : 'none'; });
         host.querySelectorAll('[data-qb-corr]').forEach(function (b) {
           b.addEventListener('click', function () { var d = parseFloat(b.getAttribute('data-qb-corr')); setCorr(d === 0 ? 0 : (S.corr || 0) + d); });
@@ -56166,7 +56172,7 @@ function pushQuiet(d) {
   if (a === b) return false;
   return a < b ? (x >= a && x < b) : (x >= a || x < b);
 }
-function pushSettingsHtml() {
+function pushSettingsHtml(part) { // 7.126: part 'chips' — только выбор намазов, 'rest' — остальное (в «Дополнительно»)
   const kk = (typeof isKk === 'function') && isKk();
   const st = state.settings || {};
   const L = function(r, q) { return kk ? q : r; };
@@ -56174,8 +56180,8 @@ function pushSettingsHtml() {
     const on = pushPrayerOn(p[0]);
     return '<button type="button" class="btn btn-sm ' + (on ? 'btn-primary' : '') + '" data-pn-prayer="' + p[0] + '" style="flex:1 1 30%">' + (kk ? p[2] : p[1]) + '</button>';
   }).join('');
-  return '<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:0.35rem"><span>' + L('О каких намазах напоминать', 'Қай намаздар туралы еске салу') + '</span>' +
-    '<div style="display:flex;gap:0.35rem;flex-wrap:wrap">' + chips + '</div></div>' +
+  return (part === 'rest' ? '' : '<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:0.35rem"><span>' + L('О каких намазах напоминать', 'Қай намаздар туралы еске салу') + '</span>' +
+    '<div style="display:flex;gap:0.35rem;flex-wrap:wrap">' + chips + '</div></div>') + (part === 'chips' ? '' :
     '<div class="setting-row"><span>' + L('Времена всего дня в уведомлении (одно на день, заменяется)', 'Хабарламада күннің барлық уақыты (күніне біреу, ауысып отырады)') + '</span>' +
     '<button type="button" class="btn btn-sm ' + (st.pushToday !== false ? 'btn-primary' : '') + '" id="pn-today">' + (st.pushToday !== false ? L('Вкл', 'Қосулы') : L('Выкл', 'Өшірулі')) + '</button></div>' +
     (qaLN() ? '<div class="setting-row"><span>' + L('Времена дня в шторке — закреплённое уведомление (приложение)', 'Күн уақыттары шторкада — бекітілген хабарлама (қосымша)') + '</span>' +
@@ -56189,7 +56195,7 @@ function pushSettingsHtml() {
     '<button type="button" class="btn btn-sm ' + (st.pushSound !== false ? 'btn-primary' : '') + '" id="pn-sound">' + (st.pushSound !== false ? L('Вкл', 'Қосулы') : L('Выкл', 'Өшірулі')) + '</button></div>' +
     '<button type="button" class="btn btn-sm" id="pn-diag" style="margin-top:0.35rem">🔍 ' + L('Проверить уведомления', 'Хабарламаларды тексеру') + '</button><div id="pn-diag-out"></div>' +
     '<div class="ayah-translation" id="pn-status" style="font-size:calc(0.78rem * var(--ru-scale, 1));margin-top:0.25rem;min-height:1.1rem">' +
-    L('Уведомления приходят и при закрытом сайте (аккаунт не нужен). На iPhone — только если добавить сайт на экран «Домой».', 'Хабарламалар сайт жабық болса да келеді (аккаунт керек емес). iPhone-да — сайтты «Басты экранға» қосқанда ғана.') + '</div>';
+    L('Уведомления приходят и при закрытом сайте (аккаунт не нужен). На iPhone — только если добавить сайт на экран «Домой».', 'Хабарламалар сайт жабық болса да келеді (аккаунт керек емес). iPhone-да — сайтты «Басты экранға» қосқанда ғана.') + '</div>');
 }
 function pushBuildSchedule() {
   const loc = state.prayerLoc || state.prayerLocSaved;
