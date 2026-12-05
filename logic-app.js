@@ -155,18 +155,25 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, b64ToBuf(payload.data));
       return new TextDecoder().decode(plainBuf);
     }
+    // 7.133: если запись в телефон не удалась (например, память браузера заполнена) — говорим об этом, а не молчим
+    function saveFailWarn(e) {
+      try { console.warn('saveState failed', e); } catch (x) {}
+      if (window._saveFailShown) return; window._saveFailShown = true;
+      try { var kk = state.settings && state.settings.lang === 'kk'; toast(kk ? '⚠️ Өзгерістер телефонға сақталмады: браузер жады толы болуы мүмкін. «Деректер» бөлімінен резервтік көшірме жасап алыңыз.' : '⚠️ Изменения не сохранились в телефоне: возможно, заполнена память браузера. Сделайте резервную копию в разделе «Данные».'); } catch (x) {}
+    }
     function encryptAndStore(json) {
       // fire-and-forget
       try {
         if (!isAppLockEnabled()) {
           const data = JSON.parse(json);
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ plain: true, data: data }));
+          window._saveFailShown = false;
           return;
         }
-      } catch(e) {}
+      } catch(e) { saveFailWarn(e); return; }
       if (!cryptoKey) return;
       encryptString(cryptoKey, json).then(payload => {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) { console.warn('encryptAndStore', e); }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) { console.warn('encryptAndStore', e); saveFailWarn(e); }
       }).catch(e => console.warn('encryptAndStore', e));
     }
     async function decryptMainBlob(key) {
@@ -580,7 +587,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     }
 
     // 7.95: всё, что должно переживать перезагрузку, кроме старого списка выше. Новое поле state.* — добавлять сюда (тест t-persist это проверяет).
-    function qaPersistExtra() { return ['dhikr', 'course2', 'qs', 'goals', 'goalLog', 'ramadan', 'qwKnow', 'dictFolders', 'storyFavs', 'duaOrder', 'askDrafts', 'mrTab', 'mrMap']; }
+    function qaPersistExtra() { return ['dhikr', 'course2', 'qs', 'goals', 'goalLog', 'ramadan', 'qwKnow', 'dictFolders', 'storyFavs', 'duaOrder', 'askDrafts', 'mrTab', 'mrMap', 'customDuas']; } // 7.133: «Свои дуа» тоже сохраняются
     function buildSyncPayload() {
       var out = {
         settings: state.settings,
@@ -13857,7 +13864,8 @@ function speakLetter(ch, name, ttsOnly) {
       C2._hearUsed = {};
       var l = c2Lesson(id); if (!l) return;
       var S = c2St();
-      if (resume && S.cur && S.cur.id === id && S.cur.steps && S.cur.i < S.cur.steps.length) { C2.steps = S.cur.steps; C2.i = S.cur.i; C2.ok = S.cur.ok || 0; C2.n = S.cur.n || 0; }
+      var sv = (S.cur && S.cur.id === id) ? S.cur : (S.pos && S.pos[id]); if (!resume && !(S.pos && S.pos[id])) sv = null; // 7.133: незаконченный урок продолжается с места, даже если между ними открывали другой
+      if (sv && sv.steps && sv.i < sv.steps.length) { C2.steps = sv.steps; C2.i = sv.i; C2.ok = sv.ok || 0; C2.n = sv.n || 0; }
       else {
         C2.steps = c2Trim(c2Steps(l), l); C2.i = 0; C2.ok = 0; C2.n = 0;
         var chS = c2Chapter(l.ch), stS = C2_STORY[l.ch]; if (!S.story) S.story = {};
@@ -13869,13 +13877,15 @@ function speakLetter(ch, name, ttsOnly) {
       try { showView('teacher'); } catch (e) {}
       c2Save(); c2Render(); try { window.scrollTo(0, 0); } catch (e) {}
     }
-    function c2Save() { var S = c2St(); if (C2.lesson && (C2.lesson.type === 'mile' || C2.lesson.type === 'test' || C2.lesson.type === 'revday' || C2.lesson.type === 'arcade' || C2.lesson.type === 'practice')) { try { saveState(); } catch (e) {} return; } S.cur = C2.lesson ? { id: C2.lesson.id, steps: C2.steps, i: C2.i, ok: C2.ok, n: C2.n } : null; try { saveState(); } catch (e) {} }
+    function c2Save() { var S = c2St(); if (C2.lesson && (C2.lesson.type === 'mile' || C2.lesson.type === 'test' || C2.lesson.type === 'revday' || C2.lesson.type === 'arcade' || C2.lesson.type === 'practice')) { try { saveState(); } catch (e) {} return; } S.cur = C2.lesson ? { id: C2.lesson.id, steps: C2.steps, i: C2.i, ok: C2.ok, n: C2.n } : null; if (S.cur) { /* 7.133: место запоминается в каждом начатом уроке (до 6 последних) */ var P = S.pos || (S.pos = {}); delete P[S.cur.id]; P[S.cur.id] = S.cur; var pk = Object.keys(P); while (pk.length > 6) delete P[pk.shift()]; } try { saveState(); } catch (e) {} }
     function c2Exit() { var ret = C2.ret; C2.ret = null; clearInterval(C2.tm); C2.lesson = null; try { saveState(); } catch (e) {} if (ret && ret !== 'teacher') { try { showView(ret); } catch (e) {} try { if (typeof qzHubRefresh === 'function') qzHubRefresh(); } catch (e) {} return; } c2Home(); }
     window.c2Back = function () {
       var v = document.getElementById('view-teacher');
       if (!C2.lesson || !v || !v.classList.contains('active')) return false;
-      c2Exit(); return true;
+      if (!c2ExitOk()) return true; c2Exit(); return true;
     };
+    // 7.133: тесты, экзамены, повторение, аркады и практика не продолжаются с середины — предупреждаем перед выходом
+    function c2ExitOk() { var l = C2.lesson; if (!l || !C2.i || C2.i >= (C2.steps || []).length || ['mile', 'test', 'revday', 'arcade', 'practice'].indexOf(l.type) < 0) return true; try { return confirm(c2T('Выйти? Этот тест нельзя продолжить с середины — в следующий раз он начнётся сначала.', 'Шығасыз ба? Бұл тестті ортасынан жалғастыру мүмкін емес — келесі жолы басынан басталады.')); } catch (e) { return true; } }
     function c2OptBtn(val, label, cls) { return '<button type="button" class="c2-opt' + (cls ? ' ' + cls : '') + '" data-c2-a="' + c2Esc(val) + '">' + label + '</button>'; }
     function c2Ar(t, cls) { return '<span class="c2-ar' + (cls ? ' ' + cls : '') + '" dir="rtl" lang="ar">' + c2Esc(t) + '</span>'; }
     function c2Render() {
@@ -14576,7 +14586,7 @@ function speakLetter(ch, name, ttsOnly) {
     function c2Finish() {
       var l = C2.lesson, S = c2St();
       S.done[l.id] = Date.now();
-      S.cur = null;
+      S.cur = null; if (S.pos) delete S.pos[l.id];
       // 7.85: статистика урока для «наблюдений» (первые ответы)
       try { if (!S.ls) S.ls = {}; var fst = C2.steps.filter(function (x) { return !x.rev2 && C2_PRAC.indexOf(x.k) >= 0; }).length, rv = C2.steps.filter(function (x) { return x.rev2; }).length; if (fst) S.ls[l.id] = { n: fst, ok: Math.max(0, fst - rv) }; } catch (e) {}
       S.lastT = Date.now(); S.lastDay = c2Today();
@@ -14852,7 +14862,7 @@ function speakLetter(ch, name, ttsOnly) {
       var b = t.closest('[data-c2]'); if (!b) return;
       var k = b.getAttribute('data-c2'), cur = C2.lesson ? C2.steps[C2.i] : null;
       if (k === 'next') { if (C2.lesson && C2.i + 1 >= C2.steps.length && C2.lesson.type === 'test') { C2.i++; c2TestFinish(); return; } c2Next(); return; }
-      if (k === 'exit') { c2Exit(); return; }
+      if (k === 'exit') { if (!c2ExitOk()) return; c2Exit(); return; }
       if (k === 'home') { c2Home(); try { window.scrollTo(0, 0); } catch (e2) {} return; }
       if (k === 'go') { c2St().started = 1; c2Start(b.getAttribute('data-id'), !!b.getAttribute('data-resume')); return; }
       if (k === 'mile') { c2MileStart(b.getAttribute('data-id')); return; }
