@@ -706,7 +706,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     // 7.58: на компьютере меню слева — к главным вкладкам добавлены «Время намаза», «Как читать намаз»,
     // «Данные», «Обновления» и «Настройки» (на телефоне этот блок скрыт стилями)
     var SIDE_NAV_ITEMS = [
-      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'], ['taharah', 'Очищение', 'Тазалық'],
+      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'], ['taharah', 'Очищение', 'Тазалық'], ['shadith', 'Хадисы (проверенные)', 'Хадистер (тексерілген)'], ['whatif', 'Что если…', 'Егер…'],
       ['cache', 'Данные', 'Деректер'], ['changelog', 'Обновления', 'Жаңартулар'], ['settings', 'Настройки', 'Баптаулар']
     ];
     function renderSideNav(kk) {
@@ -2025,7 +2025,7 @@ async function fetchTafsir(surah, ayah) {
       try { if (window.c2Back && window.c2Back()) return; } catch(e) {}
       // build 6.36: внутри папки «Назад» поднимает на уровень выше (а не уходит с экрана и не выглядит как «отмена»)
       try { if (typeof fsBackHook === 'function' && fsBackHook()) return; } catch(e) {}
-      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
+      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
       // build 4.47: разделы, переехавшие из «Ещё» в отдельную вкладку «Онлайн» —
       // если открыли их напрямую (深-ссылка/восстановление после перезагрузки)
       // без остального стека, «назад» должен вести в «Онлайн», а не в «Ещё».
@@ -2890,7 +2890,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
             // вкладку «Онлайн» — для них родитель в стеке теперь online, а не
             // more, чтобы «назад» вело туда, откуда реально открыли раздел.
             const ONLINE_IDS = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
+            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
             if (ONLINE_IDS.has(name)) {
               if (cur !== 'online' && !viewStack.includes('online')) viewStack = ['online', name];
               else viewStack.push(name);
@@ -2911,7 +2911,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       // Запомнить глубокий раздел «Ещё»/«Онлайн» для возврата при перезагрузке
       try {
         const ONLINE_SET2 = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
+        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
         if (name === 'more') {
           state.moreDeep = null;
           try { sessionStorage.removeItem('quran_more_deep'); } catch(e) {}
@@ -3115,6 +3115,8 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (name === 'qurandua') try { renderQuranDua(); } catch(e) {}
       if (name === 'howsalah') try { renderHowSalah(); } catch(e) {}
       if (name === 'taharah') try { renderTaharah(); } catch(e) {}
+      if (name === 'shadith') try { renderSHadiths(); } catch(e) {}
+      if (name === 'whatif') try { renderWhatIf(); } catch(e) {}
       if (name === 'hisn') try { renderHisn(); } catch(e) {}
       if (name === 'memorize') try { _memoSession = null; renderMemorize(); } catch(e) {}
       if (name === 'fatihaphon') try { renderFatihaPhon(); } catch(e) {}
@@ -9308,7 +9310,7 @@ document.getElementById('audio-stop').addEventListener('click', () => {
 
         if (v === 'more') {
           const cur = (viewStack && viewStack.length) ? viewStack[viewStack.length - 1] : '';
-          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
+          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
           let deep = state.moreDeep || null;
           try { deep = deep || sessionStorage.getItem('quran_more_deep'); } catch(e) {}
           // Уже в глубоком разделе «Ещё» → в меню «Ещё»
@@ -27953,7 +27955,7 @@ function renderDictation(area) {
         '<button type="button" class="btn btn-primary btn-sm" data-hs-check="1">📝 ' + (kk ? 'Өзіңізді тексеріңіз' : 'Проверить себя') + '</button></div>';
     }
     // 7.134: «Что если забыл» — по главе о саджда сахв («Аль-Фикх аль-Муяссар», с. 140–143)
-    function hsForgotHtml(kk) {
+    function hsForgotData(kk) { // 7.137: данные вынесены — ими же пользуется поиск «Что если…»
       const R = kk ? [
         ['#f87171', 'Шарт сақталмаса', 'Намаз жоқ: басталмайды не бұзылады.'],
         ['#f87171', 'Парыз (рүкін) қалса', 'Сәһу алмастырмайды. Намаз ішінде есіне түссе — орнын толтырып, соңында сәһу сәждесін жасайды (мысалы, ұмытылған сәжде). Толтырмаса — намаз қайта оқылады.'],
@@ -27982,12 +27984,17 @@ function renderDictation(area) {
         'В 4-ракаатном намазе по забывчивости дал салам после двух ракаатов (и не сделал ничего несовместимого с намазом) — досовершает и делает саджда сахв.',
         'Забыл сана и уже начал аль-Фатиху — к сана не возвращается, саджда сахв не нужна.'
       ];
+      return { R: R, cases: cases };
+    }
+    function hsForgotHtml(kk) {
+      const D = hsForgotData(kk), R = D.R, cases = D.cases;
       return '<div class="card" style="margin-top:0.6rem;border-color:#fbbf24"><b>' + (kk ? '🤔 Ұмытып кетсе не істеу керек' : '🤔 Что делать, если забыл') + '</b>' +
         R.map(function (x) { return '<div style="margin-top:0.45rem;border-left:3px solid ' + x[0] + ';padding-left:0.55rem"><b style="font-size:0.9rem">' + x[1] + '</b><div class="ayah-translation" style="line-height:1.5;font-size:calc(0.86rem * var(--ru-scale, 1))">' + x[2] + '</div></div>'; }).join('') +
         '<div style="margin-top:0.7rem"><b style="font-size:0.9rem">' + (kk ? 'Сәһу сәждесі қалай жасалады' : 'Как делают саджда сахв') + '</b><div class="ayah-translation" style="line-height:1.5;font-size:calc(0.86rem * var(--ru-scale, 1))">' +
         (kk ? 'Соңғы отыруда тәшәһһудты оқып, оңға бір сәлем береді, «Аллаһу акбар» деп екі сәжде жасайды, қайта отырып, тәшәһһуд, салауат пен дұға оқып, сәлем береді. Сәлемге дейін жасаса — намаз жарамды, бірақ мәкрүһ танзиһи.' : 'В последнем сидении прочитать ташаххуд, дать один салам вправо, с «Аллаху акбар» сделать две сажды, снова сесть, прочитать ташаххуд, салават и дуа и дать салам. Если сделать её до салама — намаз действителен, но это макрух танзихи.') + '</div></div>' +
         '<div style="margin-top:0.7rem"><b style="font-size:0.9rem">' + (kk ? 'Жиі кездесетін жағдайлар' : 'Частые случаи') + '</b>' + cases.map(function (c) { return '<div class="ayah-translation" style="margin-top:0.3rem;line-height:1.5;font-size:calc(0.86rem * var(--ru-scale, 1))">• ' + c + '</div>'; }).join('') + '</div>' +
-        '<div style="margin-top:0.5rem;font-size:0.74rem;color:var(--text-muted)">' + (kk ? 'Дереккөз: «Әл-Фиқһ әл-Муяссар», 140–143-б.' : 'Источник: «Аль-Фикх аль-Муяссар», с. 140–143.') + '</div></div>';
+        '<div style="margin-top:0.5rem;font-size:0.74rem;color:var(--text-muted)">' + (kk ? 'Дереккөз: «Әл-Фиқһ әл-Муяссар», 140–143-б.' : 'Источник: «Аль-Фикх аль-Муяссар», с. 140–143.') + '</div>' +
+        '<button type="button" class="btn btn-sm btn-secondary" style="margin-top:0.55rem" onclick="showView(\'whatif\')">🔎 ' + (kk ? 'Басқа жағдайды іздеу («Егер…»)' : 'Найти другой случай («Что если…»)') + '</button></div>';
     }
     function hsRulesFlowHtml(B, kk) {
       const f = hsFilterCur('rules');
@@ -28839,6 +28846,280 @@ function renderDictation(area) {
     const TH_KIND = { arkan: ['#f87171', 'Фарз', 'Парыз'], shurut: ['#f87171', 'Условие', 'Шарт'], wajib: ['#fbbf24', 'Ваджиб', 'Уәжіп'], sunan: ['#4ade80', 'Сунна', 'Сүннет'], mustahabb: ['#93c5fd', 'Адаб', 'Әдеп'],
       makruh: ['#fb923c', 'Макрух', 'Мәкрүһ'], mufsidat: ['#f87171', 'Нарушает', 'Бұзады'], notNull: ['#4ade80', 'Не нарушает', 'Бұзбайды'], grave: ['#f87171', 'Тяжёлая', 'Ауыр'], light: ['#fbbf24', 'Лёгкая', 'Жеңіл'],
       invalid: ['#f87171', 'Нельзя', 'Болмайды'], when: ['#a5b4fc', '', ''], note: ['#c084fc', 'Что если', 'Егер'], how: ['#38bdf8', '', ''] };
+    // 7.137: «Хадисы (проверенные)» — только хадисы, на которые ссылаются уже сверенные разделы (зикры, «Как читать намаз», «Очищение», азан).
+    // Прежний раздел «Хадисы» остаётся как был (он ещё на проверке).
+    const SH_SECS = [
+      { id: 'dhikr', ic: '📿', t: 'Зикр и азкары', tk: 'Зікір мен азкарлар', go: 'dhikr' },
+      { id: 'howsalah', ic: '🧎', t: 'Как читать намаз', tk: 'Намаз қалай оқылады', go: 'howsalah' },
+      { id: 'taharah', ic: '💧', t: 'Очищение', tk: 'Тазалық', go: 'taharah' },
+      { id: 'azan', ic: '📢', t: 'Азан и икама', tk: 'Азан мен қамат', go: 'prayertimes' }];
+    function shSources() {
+      const g = function (f) { try { return f(); } catch (e) { return undefined; } };
+      const strip = function (h) { return String(h || '').replace(/<\/(div|p|li|h\d|summary|button|details)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n'); };
+      const azKk = (typeof isKk === 'function') && isKk();
+      return {
+        dhikr: [g(function () { return DHIKR_LIST; }), g(function () { return DHIKR_SESSIONS; }), g(function () { return AZ_WEAK; })],
+        howsalah: [g(function () { return HOWSALAH_STAGES; }), g(function () { return HOWSALAH_F; }), g(function () { return HOWSALAH_MODE_INFO; }), g(function () { return HOWSALAH_SAHW_CARD; }), g(function () { return SALAH_NAFL; }), g(function () { return HANAFI_SALAH_BOOK; })],
+        taharah: [g(function () { return TAHARAH_BOOK; })],
+        azan: [g(function () { const t = strip(buildIqamaCard()) + '\n' + strip(buildAzanDuaCard()); return azKk ? { kk: t } : { ru: t }; })]
+      };
+    }
+    const SH_KK_KEY = /(^|[a-z])(kk|Kk)$|^nk$|^tk$/;
+    // все ссылки на хадисы: { label, book, num, refs: [{ sec, title, q: {ru:[], kk:[]}, grade }] }
+    function shCollect() {
+      const curKk = (typeof isKk === 'function') && isKk();
+      if (window._shCache && window._shCacheLang === curKk) return window._shCache;
+      const map = {}, src = shSources();
+      const sentence = function (str, idx) {
+        const a = Math.max(str.lastIndexOf('. ', idx), str.lastIndexOf('! ', idx), str.lastIndexOf('? ', idx), str.lastIndexOf('\n', idx));
+        let b = str.slice(idx).search(/[.!?](\s|$)/); b = b < 0 ? str.length : idx + b + 1;
+        if (/\(с\.$/.test(str.slice(Math.max(0, b - 3), b))) { const c = str.indexOf(')', b); if (c > 0 && c - b < 20) b = c + 1; }
+        let t = str.slice(a < 0 ? 0 : a + 1, b).trim().replace(/^[\d📚\s]+(?=\S)/u, '');
+        if (t.length < 25 && a > 0) { const a2 = str.lastIndexOf('. ', a - 1); t = str.slice(a2 < 0 ? 0 : a2 + 1, b).trim(); }
+        return t.length > 420 ? t.slice(0, 420).replace(/\s+\S*$/, '') + '…' : t;
+      };
+      // оценка — только та, что стоит прямо при этой ссылке: «(… 3383, хасан)», «3464 (сахих по аль-Албани)» или «— слабый (Абу Дауд 5069»
+      const gradeOf = function (str, idx, num) {
+        const after = str.slice(idx + String(num).length, idx + String(num).length + 60).split(/[;)]/)[0];
+        let m = /^[\s,(]*((?:хасан[ -]сахих|сахих|хасан)(?: по аль-Албани| по әл-Әлбани)?)/i.exec(after); if (m) return m[1];
+        m = /^[\s,(]*(?:аль-Албани|әл-Әлбани)/.exec(after) ? /(слаб\S*|әлсіз|выдуманн\S*)[^(]{0,25}\([^()]*$/i.exec(str.slice(Math.max(0, idx - 60), idx)) : null; if (m) return m[1];
+        m = /(слаб\S*|әлсіз|выдуманн\S*)\s*\([^()]*$/i.exec(str.slice(Math.max(0, idx - 40), idx)); return m ? m[1] : '';
+      };
+      const add = function (secId, title, str, lang, par) {
+        let refs = []; try { refs = extractHadithRefs(str); } catch (e) { refs = []; }
+        refs.forEach(function (r) {
+          const lb = String(r.label).replace(/^Хадис:\s*/, '');
+          const key = lb.replace(/^(аль-|ат-|ан-|әл-|әт-)/i, '').toLowerCase();
+          const e = map[key] || (map[key] = { label: lb, book: r.book, num: r.num, refs: [] });
+          let ref = e.refs.find(function (x) { return x.sec === secId && x.title === title; });
+          if (!ref) { ref = { sec: secId, title: title, q: { ru: [], kk: [] }, grade: '' }; e.refs.push(ref); }
+          const idx = Math.max(0, str.indexOf(String(r.num)));
+          let q = sentence(str, idx);
+          if (q.length > 280) { const end = Math.min(str.length, idx + String(r.num).length + 1); q = '…' + str.slice(Math.max(0, end - 260), end).replace(/^\S*\s/, '').trim(); }
+          // голая ссылка («Муслим 2698») — берём смысл/достоинство из той же карточки
+          if (q.length < 40 && par) { const alt = lang === 'kk' ? (par.fadlKk || par.meanKk) : (par.fadl || par.mean); if (typeof alt === 'string' && alt.length > q.length) q = alt; }
+          if (q && ref.q[lang].indexOf(q) < 0) ref.q[lang].push(q);
+          const gr = gradeOf(str, idx, r.num); if (gr && !ref.grade) ref.grade = gr;
+        });
+      };
+      const walk = function (secId, o, title, depth, lang, par) {
+        if (o == null || depth > 9) return;
+        if (typeof o === 'string') { if (/\d/.test(o)) add(secId, title, o, lang || 'ru', par); return; }
+        if (Array.isArray(o)) {
+          if (o.length === 2 && typeof o[0] === 'string' && typeof o[1] === 'string') { walk(secId, o[0], title, depth + 1, 'ru', par); walk(secId, o[1], title, depth + 1, 'kk', par); return; }
+          o.forEach(function (x) { walk(secId, x, title, depth + 1, lang, par); }); return;
+        }
+        if (typeof o !== 'object') return;
+        const t2 = (typeof o.t === 'string' && o.t) || (typeof o.label === 'string' && o.label) || (typeof o.title === 'string' && o.title) || (typeof o.tr === 'string' && o.tr) || title;
+        Object.keys(o).forEach(function (k) { walk(secId, o[k], t2, depth + 1, SH_KK_KEY.test(k) ? 'kk' : (lang === 'kk' ? 'kk' : 'ru'), o); });
+      };
+      Object.keys(src).forEach(function (sec) { src[sec].forEach(function (o) { walk(sec, o, '', 0, 'ru'); }); });
+      const out = Object.keys(map).map(function (k) { return map[k]; });
+      out.forEach(function (e) { try { e.h = findCitedHadith(e.book, e.num) || null; } catch (x) { e.h = null; } });
+      out.sort(function (a, b) { return a.label.localeCompare(b.label, 'ru', { numeric: true }); });
+      window._shCache = out; window._shCacheLang = curKk;
+      return out;
+    }
+    window.shCollect = shCollect; // для проверки ссылок скриптом
+    // ——— 7.137: раздел «Хадисы (проверенные)»: вкладки по разделам, окошко без подвала источников, хадис дня ———
+    function shEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function shGrade(g, kk) {
+      g = String(g || '').trim(); if (!g) return '';
+      if (/^слаб|^әлсіз/i.test(g)) return kk ? 'әлсіз' : 'слабый';
+      if (/^выдуман/i.test(g)) return kk ? 'ойдан шығарылған' : 'выдуманный';
+      const alb = /аль-Албани|әл-Әлбани/.test(g), base = g.replace(/\s*по (аль-Албани|әл-Әлбани)/, '');
+      return kk ? base + (alb ? ' (әл-Әлбани бойынша)' : '') : base + (alb ? ' (по аль-Албани)' : '');
+    }
+    function shQuote(e, kk) {
+      for (let i = 0; i < e.refs.length; i++) { const q = e.refs[i].q; const t = (kk ? q.kk[0] || q.ru[0] : q.ru[0] || q.kk[0]); if (t) return t; }
+      return '';
+    }
+    function shHasFull(e) { return !!(e.h && e.h.ar && e.h.ar !== '…'); }
+    function shSecOf(id) { return SH_SECS.find(function (s) { return s.id === id; }) || SH_SECS[0]; }
+    function shDayPick(list) {
+      if (!list.length) return null;
+      const d = new Date(), day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      const good = list.filter(function (e) { return !e.refs.some(function (r) { return /слаб|әлсіз|выдуман/i.test(r.grade); }) && (shHasFull(e) || shQuote(e, false).length > 40); });
+      const pool = good.length ? good : list;
+      return pool[(day * 7) % pool.length];
+    }
+    function shOpen(idx) {
+      const list = shCollect(), e = list[idx]; if (!e) return;
+      const kk = (typeof isKk === 'function') && isKk();
+      const ov = document.getElementById('hadith-full-overlay'), body = document.getElementById('hadith-full-body'), title = document.getElementById('hadith-full-title');
+      if (!ov || !body) return;
+      _hadithPopupKey = null;
+      if (title) title.textContent = hadithLabelLocal(e.label);
+      let html = '';
+      if (shHasFull(e)) {
+        const h = e.h, from = kk && h.fromKk ? h.fromKk : (h.from || ''), tr = kk && h.kk ? h.kk : h.ru;
+        html += (from ? '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.45rem">' + from + '</div>' : '') +
+          '<div class="arabic" dir="rtl" style="font-size:calc(1.25rem * var(--ar-scale, 1));line-height:1.9;margin-bottom:0.65rem">' + h.ar + '</div>' +
+          '<div class="ayah-translation" style="line-height:1.55;white-space:pre-wrap">' + tr + '</div>';
+      } else {
+        const seen = [];
+        e.refs.forEach(function (r) { (kk ? (r.q.kk.length ? r.q.kk : r.q.ru) : (r.q.ru.length ? r.q.ru : r.q.kk)).forEach(function (q) { if (seen.indexOf(q) < 0) seen.push(q); }); });
+        html += seen.slice(0, 3).map(function (q) { return '<div class="ayah-translation" style="line-height:1.55;border-left:3px solid var(--accent);padding-left:0.6rem;margin-bottom:0.5rem">' + shEsc(q) + '</div>'; }).join('');
+      }
+      const gr = (e.refs.find(function (r) { return r.grade; }) || {}).grade;
+      if (gr) {
+        const weak = /слаб|әлсіз|выдуман/i.test(gr);
+        html += '<div style="margin-top:0.5rem;font-size:0.85rem;color:' + (weak ? '#f87171' : 'var(--text-muted)') + '">' + (kk ? 'Дереккөздегі баға: ' : 'Оценка в источнике: ') + '<b>' + shEsc(shGrade(gr, kk)) + '</b></div>';
+      }
+      html += '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-muted)">' + (kk ? 'Сайттың қай жерінде:' : 'Где на сайте:') + '</div><div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.3rem">' +
+        e.refs.map(function (r, i) { const s = shSecOf(r.sec); return '<button class="btn btn-sm btn-secondary" data-sh-go="' + i + '">' + s.ic + ' ' + shEsc(kk ? s.tk : s.t) + (r.title && r.title.length < 40 ? ' — ' + shEsc(r.title) : '') + '</button>'; }).join('') + '</div>';
+      const url = (typeof hadithSunnahUrl === 'function') ? hadithSunnahUrl(e.book, e.num) : '';
+      if (url) html += '<a class="btn btn-sm btn-primary" href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:0.7rem;text-decoration:none">' + (kk ? 'sunnah.com сайтында ашу' : 'Открыть на sunnah.com') + '</a>';
+      body.innerHTML = html;
+      body.querySelectorAll('[data-sh-go]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const r = e.refs[+b.getAttribute('data-sh-go')], s = shSecOf(r.sec);
+          if (typeof closeHadithFullPopup === 'function') closeHadithFullPopup(); else ov.classList.remove('open');
+          showView(s.go);
+        });
+      });
+      const gb = document.getElementById('hadith-full-goto'); if (gb) gb.style.display = 'none';
+      const cb = document.getElementById('hadith-full-close'); if (cb) cb.textContent = kk ? 'Жабу' : 'Закрыть';
+      ov.classList.add('open');
+    }
+    // ——— 7.137: «Что если…» — поиск по всем случаям из сверенных разделов (намаз, сахв, вуду, гусль, таяммум, масх, наджаса, истинджа) ———
+    const WI_CATS = [
+      { id: 'salah', ic: '🧎', t: 'Намаз', tk: 'Намаз' }, { id: 'sahw', ic: '🤔', t: 'Забыл (сахв)', tk: 'Ұмытса (сәһу)' },
+      { id: 'wudu', ic: '💧', t: 'Вуду', tk: 'Дәрет' }, { id: 'ghusl', ic: '🚿', t: 'Гусль', tk: 'Ғұсыл' },
+      { id: 'tayammum', ic: '🪨', t: 'Таяммум', tk: 'Тәйәммум' }, { id: 'masah', ic: '🧦', t: 'Масх', tk: 'Мәсіх' },
+      { id: 'najasa', ic: '⚠️', t: 'Наджаса', tk: 'Нәжіс' }, { id: 'istinja', ic: '🚽', t: 'Истинджа', tk: 'Истинжа' }];
+    function wiIndex() {
+      if (window._wiIdx) return window._wiIdx;
+      const out = [], pg = function (t) { const m = /\((?:с\.|стр\.)\s*(\d+)\)|\((\d+)-б\.\)/.exec(t || ''); return m ? +(m[1] || m[2]) : 0; };
+      const unp = function (t) { return String(t || '').replace(/\s*\((?:с\.|стр\.)\s*\d+[–-]?\d*\)|\s*\(\d+[–-]?\d*-б\.\)/g, '').trim(); };
+      try {
+        const B = HANAFI_SALAH_BOOK;
+        [['mufsidat', '#f87171', 'Нарушает намаз', 'Намазды бұзады'], ['notNull', '#4ade80', 'Не нарушает намаз', 'Намазды бұзбайды'],
+         ['makruh', '#fb923c', 'Макрух в намазе', 'Намазда мәкрүһ'], ['notMakruh', '#4ade80', 'Не макрух', 'Мәкрүһ емес']].forEach(function (k) {
+          (B[k[0]] || []).forEach(function (it) { out.push({ cat: 'salah', c: k[1], v: [k[2], k[3]], q: [it.ru, it.kk], a: ['', ''], p: 0, go: 'howsalah' }); });
+        });
+      } catch (e) {}
+      try {
+        QZS_SCEN.forEach(function (x) { out.push({ cat: 'sahw', c: '#fbbf24', v: ['Ответ', 'Жауап'], q: x.q, a: [x.a[0] + '. ' + unp(x.e[0]), x.a[1] + '. ' + unp(x.e[1])], p: pg(x.e[0]), go: 'howsalah' }); });
+      } catch (e) {}
+      try {
+        const R0 = hsForgotData(false), R1 = hsForgotData(true);
+        R0.R.forEach(function (x, i) { out.push({ cat: 'sahw', c: x[0], v: ['Если', 'Егер'], q: [x[1], R1.R[i][1]], a: [x[2], R1.R[i][2]], p: 140, go: 'howsalah' }); });
+        R0.cases.forEach(function (x, i) { out.push({ cat: 'sahw', c: '#fbbf24', v: ['Частый случай', 'Жиі жағдай'], q: [x, R1.cases[i]], a: ['', ''], p: 141, go: 'howsalah' }); });
+      } catch (e) {}
+      try {
+        TAHARAH_BOOK.parts.forEach(function (P) {
+          P.s.forEach(function (S) {
+            const K = TH_KIND[S[0]] || TH_KIND.note;
+            S[3].forEach(function (it) { out.push({ cat: P.id, c: K[0], v: [S[1], S[2]], q: [it[0], it[1]], a: ['', ''], p: it[2] || 0, go: 'taharah', tab: P.id }); });
+          });
+        });
+      } catch (e) {}
+      out.forEach(function (o) { o.n = wiNorm([o.q[0], o.q[1], o.a[0], o.a[1], o.v[0], o.v[1]].join(' ')); });
+      window._wiIdx = out; return out;
+    }
+    function wiNorm(t) { return ' ' + String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-яәғқңөұүһі0-9]+/g, ' ') + ' '; }
+    // основа слова: «кровь» → «кров», «носки» → «носк», «забыл» → «забы»; короткие слова — целиком
+    function wiStem(w) {
+      if (/[әғқңөұүһі]/.test(w) && w.length > 4) w = w.replace(/(ты|ті|ды|ді|тым|дым|са|се|ған|ген|қан|кен|ғанда|генде)$/, '');
+      return (w.length > 6 ? w.slice(0, w.length - 2) : w.length > 3 ? w.slice(0, w.length - 1) : w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    // синонимы — регулярные выражения от начала слова («сон» не должен находить казахское «сондай», «носки» — масх головы)
+    const WI_SYN = { 'сон': ['сон ', 'сна ', 'спит', 'спящ', 'уснул', 'засн', 'спал', 'дрем', 'задрем'], 'спать': ['сон ', 'сна ', 'спит', 'спящ', 'уснул', 'засн', 'дрем'], 'ұйқы': ['ұйқы', 'ұйықта', 'ұйықта'],
+      'носки': ['носк', 'хуфф', 'джураб', 'мәсі(?!х)'], 'носок': ['носк', 'хуфф', 'джураб', 'мәсі(?!х)'], 'мәсі': ['мәсі(?!х)', 'хуфф'], 'хуффы': ['хуфф'],
+      'кровь': ['кров'], 'қан': ['қан( |ы|ға|да|нан|ды)'], 'смех': ['смех', 'смея', 'засмея', 'рассмея', 'хохот'], 'күлу': ['күл'], 'вода': ['вод'], 'су': ['су '] };
+    function wiSearch(q, cat) {
+      const words = wiNorm(q).trim().split(/\s+/).filter(function (w) { return w.length >= 2; });
+      const idx = wiIndex().filter(function (o) { return !cat || cat === 'all' || o.cat === cat; });
+      if (!words.length) return idx;
+      const res = words.map(function (w) { return (WI_SYN[w] || [wiStem(w)]).map(function (a) { return new RegExp(' ' + a); }); });
+      return idx.map(function (o) {
+        const qn = wiNorm(o.q[0] + ' ' + o.q[1]); let score = 0;
+        const ok = res.every(function (alts) { return alts.some(function (re) { if (re.test(qn)) { score += 2; return true; } if (re.test(o.n)) { score += 1; return true; } return false; }); });
+        return ok ? { o: o, s: score } : null;
+      }).filter(Boolean).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.o; });
+    }
+    function renderWhatIf() {
+      const el = document.getElementById('whatif-body'); if (!el) return;
+      const kk = (typeof isKk === 'function') && isKk(), L = kk ? 1 : 0;
+      const t = document.querySelector('#view-whatif .section-title'); if (t) t.textContent = kk ? 'Егер… болса?' : 'Что если…?';
+      const cat = window._wiCat || 'all', q = window._wiQ || '';
+      el.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted);line-height:1.5;margin-bottom:0.6rem">' +
+        (kk ? 'Жағдайды жазыңыз — «Намаз қалай оқылады» мен «Тазалық» бөлімдеріндегі барлық ереже табылады, кітаптың бетімен («Әл-Фиқһ әл-Муяссар», ханафи мәзһабы).'
+            : 'Напишите ситуацию — найдутся все правила из разделов «Как читать намаз» и «Очищение», с ответом и страницей книги («Аль-Фикх аль-Муяссар», ханафитский мазхаб).') + '</div>' +
+        '<input id="wi-q" type="search" class="input" autocomplete="off" style="width:100%;box-sizing:border-box;padding:0.6rem 0.7rem;font-size:1rem;border-radius:0.6rem;border:1px solid var(--border);background:var(--bg);color:var(--text)" placeholder="' +
+        (kk ? 'Мысалы: қан, ұйқы, күлу, мәсі, ұмытты…' : 'Например: кровь, сон, смех, носки, забыл…') + '" value="' + shEsc(q) + '">' +
+        '<div class="hs-filter" style="margin:0.55rem 0">' + '<button type="button" class="btn btn-sm' + (cat === 'all' ? ' on' : '') + '" style="--hf:var(--accent)" data-wi-cat="all">' + (kk ? 'Барлығы' : 'Все') + '</button>' +
+        WI_CATS.map(function (c) { return '<button type="button" class="btn btn-sm' + (cat === c.id ? ' on' : '') + '" style="--hf:var(--accent)" data-wi-cat="' + c.id + '">' + c.ic + ' ' + (kk ? c.tk : c.t) + '</button>'; }).join('') + '</div>' +
+        '<div id="wi-res"></div>';
+      const inp = el.querySelector('#wi-q');
+      const draw = function () {
+        const qq = inp.value.trim(); window._wiQ = qq;
+        const box = el.querySelector('#wi-res');
+        if (!qq && cat === 'all') {
+          const ex = kk ? ['қан', 'ұйқы', 'күлу', 'мәсі', 'ұмытты', 'құсу'] : ['кровь', 'сон', 'смех', 'носки', 'забыл', 'рвота', 'сахв'];
+          box.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted)">' + (kk ? 'Мысалдар: ' : 'Примеры: ') + ex.map(function (w) { return '<button type="button" class="btn btn-sm btn-secondary" style="margin:0.15rem" data-wi-ex="' + w + '">' + w + '</button>'; }).join('') + '</div>';
+          box.querySelectorAll('[data-wi-ex]').forEach(function (b) { b.addEventListener('click', function () { inp.value = b.getAttribute('data-wi-ex'); draw(); }); });
+          return;
+        }
+        const res = wiSearch(qq, cat), MAX = 60;
+        box.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem">' + (kk ? 'Табылды: ' : 'Найдено: ') + res.length + (res.length > MAX ? (kk ? ' (алғашқы ' + MAX + ')' : ' (первые ' + MAX + ')') : '') + '</div>' +
+          (res.length ? '' : '<div class="card" style="font-size:0.88rem">' + (kk ? 'Ештеңе табылмады. Басқа сөзбен жазып көріңіз немесе ғалымнан сұраңыз.' : 'Ничего не нашлось. Попробуйте другое слово или спросите знающего человека.') + '</div>') +
+          res.slice(0, MAX).map(function (o) {
+            const c = WI_CATS.find(function (x) { return x.id === o.cat; }) || WI_CATS[0];
+            return '<div class="card" style="padding:0.6rem 0.7rem;margin-bottom:0.45rem;border-left:4px solid ' + o.c + '">' +
+              '<div style="font-size:0.72rem;color:var(--text-muted);display:flex;justify-content:space-between;gap:0.4rem"><span>' + c.ic + ' ' + (kk ? c.tk : c.t) + ' · <b style="color:' + o.c + '">' + shEsc(o.v[L]) + '</b></span>' +
+              (o.p ? '<span style="white-space:nowrap">' + (kk ? o.p + '-б.' : 'с. ' + o.p) + '</span>' : '') + '</div>' +
+              '<div class="ayah-translation" style="line-height:1.5;margin-top:0.2rem;font-size:calc(0.9rem * var(--ru-scale, 1))">' + shEsc(o.q[L] || o.q[0]) + '</div>' +
+              (o.a[L] ? '<div style="line-height:1.5;margin-top:0.3rem;font-size:0.88rem"><b>→</b> ' + shEsc(o.a[L]) + '</div>' : '') +
+              '<button type="button" class="btn btn-sm btn-secondary" style="margin-top:0.35rem;font-size:0.75rem" data-wi-go="' + o.go + '" data-wi-tab="' + (o.tab || '') + '">' + (o.go === 'taharah' ? (kk ? '💧 «Тазалық» бөліміне' : '💧 В раздел «Очищение»') : (kk ? '🧎 «Намаз қалай оқылады»' : '🧎 В «Как читать намаз»')) + '</button></div>';
+          }).join('');
+        box.querySelectorAll('[data-wi-go]').forEach(function (b) { b.addEventListener('click', function () { const tb = b.getAttribute('data-wi-tab'); if (tb) window._thTab = tb; showView(b.getAttribute('data-wi-go')); }); });
+      };
+      let tmr = 0; inp.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
+      el.querySelectorAll('[data-wi-cat]').forEach(function (b) { b.addEventListener('click', function () { window._wiCat = b.getAttribute('data-wi-cat'); window._wiQ = inp.value; renderWhatIf(); }); });
+      draw();
+    }
+    function renderSHadiths() {
+      const el = document.getElementById('shadith-body'); if (!el) return;
+      const kk = (typeof isKk === 'function') && isKk();
+      const t = document.querySelector('#view-shadith .section-title'); if (t) t.textContent = kk ? 'Хадистер (тексерілген)' : 'Хадисы (проверенные)';
+      const list = shCollect();
+      const tab = window._shTab || 'all';
+      const cnt = function (id) { return list.filter(function (e) { return e.refs.some(function (r) { return r.sec === id; }); }).length; };
+      const day = shDayPick(list);
+      let html = '<div style="font-size:0.85rem;color:var(--text-muted);line-height:1.5;margin-bottom:0.7rem">' +
+        (kk ? 'Мұнда тек тексерілген бөлімдерде келтірілген хадистер. Әр нөмір толық жинақтармен салыстырылды. Басыңыз — толық мәтін немесе сайттағы үзінді ашылады.'
+            : 'Здесь только хадисы, на которые ссылаются уже сверенные разделы. Каждый номер сверен с полными сборниками. Нажмите — откроется полный текст или цитата с сайта.') + '</div>';
+      if (day) {
+        const di = list.indexOf(day), q = shHasFull(day) ? (kk && day.h.kk ? day.h.kk : day.h.ru) : shQuote(day, kk);
+        html += '<div class="card" style="padding:0.8rem;margin-bottom:0.8rem;border:1px solid var(--accent)">' +
+          '<div style="font-size:0.78rem;color:var(--accent);font-weight:700;margin-bottom:0.3rem">✨ ' + (kk ? 'Күннің хадисі' : 'Хадис дня') + '</div>' +
+          '<div class="ayah-translation" style="line-height:1.5">' + shEsc(String(q).length > 300 ? String(q).slice(0, 300).replace(/\s+\S*$/, '') + '…' : q) + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.35rem">' + shEsc(hadithLabelLocal(day.label)) + '</div>' +
+          '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem"><button class="btn btn-sm btn-primary" data-sh-open="' + di + '">' + (kk ? 'Ашу' : 'Открыть') + '</button>' +
+          '<button class="btn btn-sm btn-secondary" data-sh-sec="' + day.refs[0].sec + '">' + shSecOf(day.refs[0].sec).ic + ' ' + (kk ? shSecOf(day.refs[0].sec).tk : shSecOf(day.refs[0].sec).t) + '</button></div></div>';
+      }
+      html += '<div class="th-tabs" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.7rem">' +
+        '<button class="btn btn-sm ' + (tab === 'all' ? 'btn-primary' : 'btn-secondary') + '" data-sh-tab="all">' + (kk ? 'Барлығы' : 'Все') + ' · ' + list.length + '</button>' +
+        SH_SECS.map(function (s) { return '<button class="btn btn-sm ' + (tab === s.id ? 'btn-primary' : 'btn-secondary') + '" data-sh-tab="' + s.id + '">' + s.ic + ' ' + (kk ? s.tk : s.t) + ' · ' + cnt(s.id) + '</button>'; }).join('') + '</div>';
+      const shown = list.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return tab === 'all' || x.e.refs.some(function (r) { return r.sec === tab; }); });
+      html += shown.map(function (x) {
+        const e = x.e, rr = e.refs.filter(function (r) { return tab === 'all' || r.sec === tab; });
+        const names = rr.map(function (r) { return r.title; }).filter(function (v, i, a) { return v && v.length < 60 && a.indexOf(v) === i; }).slice(0, 2).join(' · ');
+        const q = shQuote(e, kk), gr = (e.refs.find(function (r) { return r.grade; }) || {}).grade;
+        const weak = gr && /слаб|әлсіз|выдуман/i.test(gr);
+        return '<div class="card" data-sh-open="' + x.i + '" style="padding:0.65rem 0.75rem;margin-bottom:0.5rem;cursor:pointer">' +
+          '<div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:baseline"><b style="color:var(--accent);font-size:0.9rem">' + shEsc(hadithLabelLocal(e.label)) + '</b>' +
+          (gr ? '<span style="font-size:0.72rem;white-space:nowrap;padding:0.05rem 0.4rem;border-radius:0.6rem;border:1px solid ' + (weak ? '#f87171;color:#f87171' : 'var(--border);color:var(--text-muted)') + '">' + shEsc(shGrade(gr, kk)) + '</span>' : (shHasFull(e) ? '<span style="font-size:0.72rem;color:var(--text-muted)">' + (kk ? 'толық мәтін' : 'полный текст') + '</span>' : '')) + '</div>' +
+          (names ? '<div style="font-size:0.8rem;margin-top:0.15rem">' + shEsc(names) + '</div>' : '') +
+          (q ? '<div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.25rem;line-height:1.45">' + shEsc(q.length > 170 ? q.slice(0, 170).replace(/\s+\S*$/, '') + '…' : q) + '</div>' : '') + '</div>';
+      }).join('');
+      el.innerHTML = html;
+      el.querySelectorAll('[data-sh-tab]').forEach(function (b) { b.addEventListener('click', function () { window._shTab = b.getAttribute('data-sh-tab'); renderSHadiths(); }); });
+      el.querySelectorAll('[data-sh-open]').forEach(function (b) { b.addEventListener('click', function () { shOpen(+b.getAttribute('data-sh-open')); }); });
+      el.querySelectorAll('[data-sh-sec]').forEach(function (b) { b.addEventListener('click', function () { showView(shSecOf(b.getAttribute('data-sh-sec')).go); }); });
+    }
     function renderTaharah() {
       const el = document.getElementById('taharah-body'); if (!el) return;
       const kk = isKk(), B = typeof TAHARAH_BOOK !== 'undefined' ? TAHARAH_BOOK : null;
@@ -28849,6 +29130,7 @@ function renderDictation(area) {
       let h = '<div class="ayah-translation" style="font-size:0.8rem;margin-bottom:0.5rem">📕 ' + (kk ? 'Дереккөз: ' : 'Источник: ') + B.src[kk ? 1 : 0] + (kk ? '. Әр тармақтың жанында — кітаптың беті.' : '. У каждого пункта — страница книги.') + '</div>' +
         '<div class="hs-filter" style="margin-bottom:0.6rem">' + parts.map(function (p) { return '<button type="button" class="btn btn-sm' + (tab === p.id ? ' on' : '') + '" style="--hf:var(--accent)" data-th-tab="' + p.id + '">' + p.ic + ' ' + esc(({ masah: ['Масх', 'Мәсіх'], istinja: ['Истинджа', 'Истинжа'] })[p.id] ? ({ masah: ['Масх', 'Мәсіх'], istinja: ['Истинджа', 'Истинжа'] })[p.id][kk ? 1 : 0] : (kk ? p.tk : p.t).replace(/ \(.*\)$/, '')) + '</button>'; }).join('') +
         '<button type="button" class="btn btn-sm' + (tab === 'quiz' ? ' on' : '') + '" style="--hf:#4ade80" data-th-tab="quiz">✅ ' + (kk ? 'Өзіңізді тексеріңіз' : 'Проверьте себя') + '</button></div>';
+      h += '<button type="button" class="btn btn-sm btn-secondary" style="margin-bottom:0.6rem" onclick="showView(\'whatif\')">🔎 ' + (kk ? '«Егер…» іздеу: қан, ұйқы, мәсі…' : 'Поиск «Что если…»: кровь, сон, носки…') + '</button>';
       if (tab === 'quiz') {
         h += '<div class="card" id="th-quiz"></div>';
         el.innerHTML = h;
@@ -54387,9 +54669,19 @@ function startApp() {
     function qzClearSave() { try { localStorage.removeItem(QZ_SAVE_KEY); } catch (e) {} }
     function qzMistakes() { try { const a = JSON.parse(localStorage.getItem(QZ_MIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function qzSaveMistakes(a) { try { localStorage.setItem(QZ_MIST_KEY, JSON.stringify(a.slice(-300))); } catch (e) { toast('Мало места для сохранения'); } }
+    // 7.137: ошибки повторяются по интервалам — через 1, 3 и 7 дней. Верно ответил — следующий шаг; после третьего — «разобрано». Ошибся — снова с 1 дня.
+    const QZ_MIST_GAPS = [1, 3, 7], QZ_DAY = 86400000;
     function qzAddMistake(q) {
       const a = qzMistakes(); const ex = a.find(function(m) { return m.q.id === q.id; });
-      if (ex) { ex.rev = false; ex.ts = Date.now(); } else a.push({ q: q, ts: Date.now(), rev: false });
+      const due = Date.now() + QZ_DAY;
+      if (ex) { ex.rev = false; ex.ts = Date.now(); ex.st = 0; ex.due = due; } else a.push({ q: q, ts: Date.now(), rev: false, st: 0, due: due });
+      qzSaveMistakes(a);
+    }
+    function qzMistDue(m, now) { return !m.rev && (m.due || 0) <= (now || Date.now()); }
+    function qzMistStep(id, ok) {
+      const a = qzMistakes(), m = a.find(function(x) { return x.q.id === id; }); if (!m) return;
+      if (ok) { m.st = (m.st || 0) + 1; if (m.st >= QZ_MIST_GAPS.length) { m.rev = true; m.due = 0; } else m.due = Date.now() + QZ_MIST_GAPS[m.st] * QZ_DAY; }
+      else { m.st = 0; m.rev = false; m.due = Date.now() + QZ_DAY; }
       qzSaveMistakes(a);
     }
     function qzIsMistake(q) { return qzMistakes().some(function(m) { return m.q.id === q.id; }); }
@@ -54579,6 +54871,7 @@ function startApp() {
       if (!_qz || _qz.answered) return;
       qzStopTimer(); qzStopAudio();
       _qz.ans[_qz.i] = { ok: !!ok, pick: picked, timeout: !!timeout };
+      if (_qz.mistakeMode) try { const cq = _qz.qs[_qz.i]; if (cq && cq.id) qzMistStep(cq.id, !!ok); } catch (e) {}
       _qz.answered = true; _qz.rem = 0;
       qzPersist();
       qzReveal();
@@ -54650,18 +54943,27 @@ function startApp() {
       const all = qzMistakes(), showRev = !!window._qzShowRev, topic = window._qzMTopic || 'all';
       const list = all.filter(function(m) { return (showRev || !m.rev) && (topic === 'all' || m.q.topic === topic); });
       const trainable = all.filter(function(m) { return !m.rev && (topic === 'all' || m.q.topic === topic); });
+      const now = Date.now(), dueList = trainable.filter(function(m) { return qzMistDue(m, now); });
+      const whenTxt = function(m) {
+        if (m.rev) return '';
+        const st = Math.min(m.st || 0, QZ_MIST_GAPS.length - 1), d = Math.ceil(((m.due || 0) - now) / QZ_DAY);
+        return '<div style="font-size:0.74rem;color:' + (d <= 0 ? 'var(--accent)' : 'var(--text-muted)') + ';margin-top:0.25rem">🔁 ' + (d <= 0 ? qzL('Повторить сегодня', 'Бүгін қайталау') : qzL('Повтор через ' + d + ' дн.', d + ' күннен кейін қайталау')) +
+          ' · ' + qzL('шаг ' + (st + 1) + ' из ' + QZ_MIST_GAPS.length + ' (1 → 3 → 7 дней)', (st + 1) + '/' + QZ_MIST_GAPS.length + ' қадам (1 → 3 → 7 күн)') + '</div>';
+      };
       const chips = ['all'].concat(QZ_TOPICS.map(function(t) { return t.id; }));
       let h = '<div class="card"><div class="ayah-translation">Вопросы, на которые вы ответили неверно и сохранили. Разберите ошибку и отметьте «Разобрал».</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem">' + chips.map(function(id) { const t = QZ_TOPICS.find(function(x) { return x.id === id; }); const n = all.filter(function(m) { return !m.rev && (id === 'all' || m.q.topic === id); }).length;
           return '<button type="button" class="btn btn-sm' + (topic === id ? ' btn-primary' : '') + '" data-qm-topic="' + id + '">' + (t ? t.ic + ' ' + t.t : 'Все') + ' (' + n + ')</button>'; }).join('') + '</div>' +
-        '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.6rem"><button type="button" class="btn btn-primary btn-sm" id="qm-train"' + (trainable.length ? '' : ' disabled') + '>🎯 Потренировать ошибки (' + trainable.length + ')</button>' +
+        '<div class="ayah-translation" style="font-size:0.8rem;margin-top:0.45rem">' + qzL('Ошибки возвращаются на повтор через 1, 3 и 7 дней. Ответили верно все три раза — ошибка считается разобранной; ошиблись — отсчёт начинается заново.', 'Қателер 1, 3 және 7 күннен кейін қайталауға оралады. Үш рет те дұрыс жауап берсеңіз — қате талданды деп саналады; қателессеңіз — санақ қайта басталады.') + '</div>' +
+        '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.6rem"><button type="button" class="btn btn-primary btn-sm" id="qm-due"' + (dueList.length ? '' : ' disabled') + '>🔁 ' + qzL('Повторить сегодня', 'Бүгін қайталау') + ' (' + dueList.length + ')</button>' +
+        '<button type="button" class="btn btn-sm" id="qm-train"' + (trainable.length ? '' : ' disabled') + '>🎯 Потренировать ошибки (' + trainable.length + ')</button>' +
         '<button type="button" class="btn btn-sm" id="qm-rev">' + (showRev ? 'Скрыть разобранные' : 'Показать разобранные') + '</button></div></div>';
       if (!list.length) h += '<div class="empty-state">' + (all.length ? 'Нет неразобранных ошибок.' : 'Пока пусто. После неверного ответа в викторине нажмите «В мои ошибки».') + '</div>';
       list.forEach(function(m, i) {
         const q = m.q;
         h += '<div class="card" style="margin-top:0.6rem' + (m.rev ? ';opacity:0.6' : '') + '"><div style="font-size:0.75rem;color:var(--text-muted)">' + (QZ_TOPICS.find(function(t) { return t.id === q.topic; }) || { t: '' }).t + '</div>' +
           '<div style="margin-top:0.2rem">' + qzEsc(q.q) + '</div>' + (q.ar ? '<div class="arabic" dir="rtl" style="font-size:calc(1.3rem * var(--ar-scale, 1));line-height:2">' + qzEsc(q.ar) + '</div>' : '') +
-          '<div style="margin-top:0.3rem">Правильно: <b>' + qzEsc(q.correctText) + '</b></div>' + (q.expl ? '<div class="ayah-translation" style="margin-top:0.3rem;font-size:0.85rem;line-height:1.55">' + qzEsc(q.expl) + '</div>' : '') +
+          '<div style="margin-top:0.3rem">Правильно: <b>' + qzEsc(q.correctText) + '</b></div>' + (q.expl ? '<div class="ayah-translation" style="margin-top:0.3rem;font-size:0.85rem;line-height:1.55">' + qzEsc(q.expl) + '</div>' : '') + whenTxt(m) +
           '<div class="qz-row"><button type="button" class="btn btn-sm' + (m.rev ? ' btn-primary' : '') + '" data-qm-rev="' + q.id + '">' + (m.rev ? '↩ Вернуть' : '✓ Разобрал') + '</button>' +
           (q.mem ? '<button type="button" class="btn btn-sm" data-qm-mem="' + q.mem + '">' + (memoHas(q.mem) ? '✓ В заучивании' : '🧠 В заучивание') + '</button>' : '') +
           '<button type="button" class="btn btn-sm" data-qm-del="' + q.id + '" style="color:var(--danger)">Удалить</button></div></div>';
@@ -54670,17 +54972,19 @@ function startApp() {
       const upd = function(fn) { const a = qzMistakes(); fn(a); qzSaveMistakes(a); renderQuizMistakes(); };
       el.querySelectorAll('[data-qm-topic]').forEach(function(b) { b.addEventListener('click', function() { window._qzMTopic = b.getAttribute('data-qm-topic'); renderQuizMistakes(); }); });
       el.querySelector('#qm-rev').addEventListener('click', function() { window._qzShowRev = !window._qzShowRev; renderQuizMistakes(); });
-      el.querySelectorAll('[data-qm-rev]').forEach(function(b) { b.addEventListener('click', function() { const id = b.getAttribute('data-qm-rev'); upd(function(a) { const m = a.find(function(x) { return x.q.id === id; }); if (m) m.rev = !m.rev; }); }); });
+      el.querySelectorAll('[data-qm-rev]').forEach(function(b) { b.addEventListener('click', function() { const id = b.getAttribute('data-qm-rev'); upd(function(a) { const m = a.find(function(x) { return x.q.id === id; }); if (m) { m.rev = !m.rev; if (!m.rev) { m.st = 0; m.due = 0; } } }); }); });
       el.querySelectorAll('[data-qm-del]').forEach(function(b) { b.addEventListener('click', function() { const id = b.getAttribute('data-qm-del'); upd(function(a) { const i = a.findIndex(function(x) { return x.q.id === id; }); if (i >= 0) a.splice(i, 1); }); }); });
       el.querySelectorAll('[data-qm-mem]').forEach(function(b) { b.addEventListener('click', function() { memoToggle(b.getAttribute('data-qm-mem')); renderQuizMistakes(); }); });
-      el.querySelector('#qm-train')?.addEventListener('click', function() {
+      const train = function(src) {
         const r = qzRng(Date.now() >>> 0);
-        const qs = qzShuf(r, trainable.map(function(m) { const q = JSON.parse(JSON.stringify(m.q)); if (q.opts) q.opts = qzShuf(r, q.opts); return q; })).slice(0, 100);
+        const qs = qzShuf(r, src.map(function(m) { const q = JSON.parse(JSON.stringify(m.q)); if (q.opts) q.opts = qzShuf(r, q.opts); return q; })).slice(0, 100);
         const cfg = Object.assign({}, qzCfg(), { count: qs.length });
         window._qzStep = 'mode';
         showView('quiz');
         qzStart(cfg, qs);
-      });
+      };
+      el.querySelector('#qm-train')?.addEventListener('click', function() { train(trainable); });
+      el.querySelector('#qm-due')?.addEventListener('click', function() { train(dueList); });
     }
 
     // ========== SITE GUIDE (build 6.22): меню «?», обзор сайта, подсказка к разделу, подсказки-пузырьки, окно про женскую версию ==========
