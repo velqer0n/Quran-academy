@@ -706,7 +706,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     // 7.58: на компьютере меню слева — к главным вкладкам добавлены «Время намаза», «Как читать намаз»,
     // «Данные», «Обновления» и «Настройки» (на телефоне этот блок скрыт стилями)
     var SIDE_NAV_ITEMS = [
-      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'],
+      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'], ['taharah', 'Очищение', 'Тазалық'],
       ['cache', 'Данные', 'Деректер'], ['changelog', 'Обновления', 'Жаңартулар'], ['settings', 'Настройки', 'Баптаулар']
     ];
     function renderSideNav(kk) {
@@ -839,7 +839,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
         'Выученные суры': 'Жаттаған сүрелер', 'Сбросить весь прогресс': 'Барлық үлгерімді нөлдеу',
         'Порядок по риваяту ат-Тирмизи (начиная с «Аллах»). Нажмите имя — описание, аяты, хадисы. 🔊 — произношение (качество выше при интернете).':
           'Тіртімі ат-Тирмизи риуаяты бойынша («Алла»дан бастап). Есімді басыңыз — сипаттама, аяттар, хадистер. 🔊 — айтылуы (интернетпен сапалырақ).',
-        'Время намаза и кибла': 'Намаз уақыты және құбыла', 'Как читать намаз': 'Намаз қалай оқылады', 'Дуа и зикры': 'Дұғалар мен зікірлер',
+        'Время намаза и кибла': 'Намаз уақыты және құбыла', 'Очищение (тахарат)': 'Тазалық (тахарат)', 'Как читать намаз': 'Намаз қалай оқылады', 'Дуа и зикры': 'Дұғалар мен зікірлер',
         // build 5.74: не хватало вовсе — кнопки переключателя «Теория/Практика»
         // и вкладки внутри «Практики» никогда не переводились на казахский.
         '📖 Теория': '📖 Теория', '🎯 Практика': '🎯 Тәжірибе',
@@ -2025,7 +2025,7 @@ async function fetchTafsir(surah, ayah) {
       try { if (window.c2Back && window.c2Back()) return; } catch(e) {}
       // build 6.36: внутри папки «Назад» поднимает на уровень выше (а не уходит с экрана и не выглядит как «отмена»)
       try { if (typeof fsBackHook === 'function' && fsBackHook()) return; } catch(e) {}
-      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
+      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
       // build 4.47: разделы, переехавшие из «Ещё» в отдельную вкладку «Онлайн» —
       // если открыли их напрямую (深-ссылка/восстановление после перезагрузки)
       // без остального стека, «назад» должен вести в «Онлайн», а не в «Ещё».
@@ -2890,7 +2890,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
             // вкладку «Онлайн» — для них родитель в стеке теперь online, а не
             // more, чтобы «назад» вело туда, откуда реально открыли раздел.
             const ONLINE_IDS = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
+            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
             if (ONLINE_IDS.has(name)) {
               if (cur !== 'online' && !viewStack.includes('online')) viewStack = ['online', name];
               else viewStack.push(name);
@@ -2911,7 +2911,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       // Запомнить глубокий раздел «Ещё»/«Онлайн» для возврата при перезагрузке
       try {
         const ONLINE_SET2 = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
+        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
         if (name === 'more') {
           state.moreDeep = null;
           try { sessionStorage.removeItem('quran_more_deep'); } catch(e) {}
@@ -3114,6 +3114,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (name === 'teacher') try { renderPersonalTeacher({ resume: !!isBack }); } catch(e) {}
       if (name === 'qurandua') try { renderQuranDua(); } catch(e) {}
       if (name === 'howsalah') try { renderHowSalah(); } catch(e) {}
+      if (name === 'taharah') try { renderTaharah(); } catch(e) {}
       if (name === 'hisn') try { renderHisn(); } catch(e) {}
       if (name === 'memorize') try { _memoSession = null; renderMemorize(); } catch(e) {}
       if (name === 'fatihaphon') try { renderFatihaPhon(); } catch(e) {}
@@ -9307,7 +9308,7 @@ document.getElementById('audio-stop').addEventListener('click', () => {
 
         if (v === 'more') {
           const cur = (viewStack && viewStack.length) ? viewStack[viewStack.length - 1] : '';
-          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
+          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
           let deep = state.moreDeep || null;
           try { deep = deep || sessionStorage.getItem('quran_more_deep'); } catch(e) {}
           // Уже в глубоком разделе «Ещё» → в меню «Ещё»
@@ -27287,8 +27288,8 @@ function renderDictation(area) {
         n: 'После второго ракаата в намазе из 3–4 ракаатов садятся: женщина садится на ягодицы, бёдра — на земле, ногу выводит из-под правого бедра; ладони — на бёдрах. Это сидение — ваджиб: если его забыли — саджда сахв, если пропустили нарочно — намаз повторяют. Читают только ташаххуд, без салавата.',
         nk: '3–4 ракағатты намазда екінші ракағаттан кейін отырады: әйел бөксесіне отырып, санын жерге қояды, аяғын оң жамбасының астынан шығарады; алақан санда. Бұл отырыс — уәжіп: ұмытып кетсе — сәһу сәждесі, әдейі тастаса — намаз қайта оқылады. Тек тәшәһһуд оқылады, салауатсыз.' },
       qada: { detail: ['tawarrukF'],
-        n: 'Сидение — как в первом: женщина сидит на ягодицах, бёдра на земле, нога выведена из-под правого бедра; ладони на бёдрах, пальцы вытянуты. Взгляд — на колени.',
-        nk: 'Отырыс — бірінші отырыстағыдай: әйел бөксесіне отырады, сандары жерде, аяғы оң жамбасының астынан шығарылған; алақан санда, саусақтар созулы. Көз — тізеде.' }
+        n: 'Сидение — как в первом: женщина сидит на ягодицах, бёдра на земле, нога выведена из-под правого бедра; ладони на бёдрах, пальцы вытянуты. Взгляд — на колени (подол).',
+        nk: 'Отырыс — бірінші отырыстағыдай: әйел бөксесіне отырады, сандары жерде, аяғы оң жамбасының астынан шығарылған; алақан санда, саусақтар созулы. Көз — тізеде (етекте).' }
     };
     // карточка-уведомление женской версии
     // ----- «Что читать» в каждом действии намаза (build 6.05) -----
@@ -27507,11 +27508,11 @@ function renderDictation(area) {
       qada: { pose: 'sit', gaze: 'lap', detail: ['iftirash'],
         say: { ar: 'التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ …', ru: 'Ат-тахийяту ли-Лляхи ва-с-саляувату ва-т-таййибат…', kk: 'Әт-тахийяту лилләһи уәс-саләуәту уәт-таййибәт…' },
         t: 'Последнее сидение: ташаххуд', tk: 'Соңғы отырыс: тәшәһһуд',
-        n: 'Сидение — как в первом: левая стопа подстелена, правая стоит на пальцах к кибле (ифтираш); ладони на бёдрах, пальцы вытянуты. Взгляд — на колени.',
-        nk: 'Отырыс — бірінші отырыстағыдай: сол табан төселген, оң табан құбылаға қараған саусақтарда тұрады (ифтираш); алақан санда, саусақтар созулы. Көз — тізеде.',
+        n: 'Сидение — как в первом: левая стопа подстелена, правая стоит на пальцах к кибле (ифтираш); ладони на бёдрах, пальцы вытянуты. Взгляд — на колени (подол).',
+        nk: 'Отырыс — бірінші отырыстағыдай: сол табан төселген, оң табан құбылаға қараған саусақтарда тұрады (ифтираш); алақан санда, саусақтар созулы. Көз — тізеде (етекте).',
         fard: { arkan: [4] }, wajib: { wajib: [7] }, sunna: { sunan: [30] }, more: { mustahabb: [4, 8], makruh: ['iqa', 'handsThighs'] } },
       finger: { pose: 'sitFinger', gaze: 'lap', detail: ['fingerRest', 'finger'],
-        say: { ar: 'أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ', ru: 'Ашхаду ан ля иляха илля-Ллах', kk: 'Әшһәду әл лә иләһә иллаллаһ' },
+        say: { ar: 'أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ', ru: 'Ашхаду алля иляха илля-Ллах', kk: 'Әшһәду әл лә иләһә иллаллаһ' },
         t: 'Указательный палец', tk: 'Сұқ саусақ',
         n: 'При чтении ташаххуда указательный палец правой руки поднимается на словах «(ашхаду) алля иляха» и опускается на словах «илля-Ллах». Большой и средний пальцы смыкаются в «кольцо», безымянный и мизинец сжаты.',
         nk: 'Тәшәһһуд оқығанда оң қолдың сұқ саусағы «(әшһәду) әл лә иләһә» дегенде көтеріледі, «иллаллаһ» дегенде түсіріледі. Бас бармақ пен ортан саусақ «сақина» жасайды, атсыз саусақ пен шынашақ бүгіледі.',
@@ -27846,7 +27847,7 @@ function renderDictation(area) {
         add('sahwJalsa', { tr: 1300, hold: 2600, r: 2 });
         add('sahwSajda2', { tr: 1200, hold: 3400, r: 2 });
         add('sahwQada', { tr: 1300, hold: 4200, r: 2 });
-        add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: 2 });
+        add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: 2, sub: 'post' });
         add('salawat', { tr: 700, hold: 3200, r: 2 });
         add('salamR', { tr: 1200, hold: 3000, r: 2 });
         add('salamL', { tr: 1500, hold: 3000, r: 2 });
@@ -27857,8 +27858,8 @@ function renderDictation(area) {
       const n = v.n, sunna = v.kind !== 'f';
       const sajdaBlock = function(r) {
         add('qawma', { tr: 1200, hold: 3400, r: r });
-        add('down', { tr: 1900, hold: 700, r: r, pose: 'kneel' }); /* build 6.49: темп как у живого человека — на колени около 2 с (было 1,3 с) */
-        add('down', { tr: 800, hold: 500, r: r, pose: 'hands' });
+        add('down', { tr: 1900, hold: 700, r: r, pose: 'kneel', sub: 'pre' }); /* build 6.49: темп как у живого человека — на колени около 2 с (было 1,3 с) */
+        add('down', { tr: 800, hold: 500, r: r, pose: 'hands', sub: 'pre' });
         add('sajda', { tr: 1100, hold: 4200, r: r });
         add('jalsa', { tr: 1300, hold: 3000, r: r });
         add('sajda2', { tr: 1200, hold: 3600, r: r });
@@ -27872,13 +27873,13 @@ function renderDictation(area) {
         if (r === 2 && n > 2) {
           const q1 = 'qada1';
           add(q1, { tr: 1300, hold: 4200, r: r });
-          add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: r });
-          add(q1, { tr: 700, hold: 1200, r: r, short: true });
-          add('rise3', { tr: 2400, hold: 300, r: r }); /* build 6.56: подъём идёт 2,4 с (было 1,6 с) и без остановки в приседе */
-        } else if (r < n) add('rise', { tr: 2400, hold: 300, r: r });
+          add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: r, sub: 'post' });
+          add(q1, { tr: 700, hold: 1200, r: r, short: true, sub: 'post' });
+          add('rise3', { tr: 2400, hold: 300, r: r, sub: 'pre' }); /* build 6.56: подъём идёт 2,4 с (было 1,6 с) и без остановки в приседе */
+        } else if (r < n) add('rise', { tr: 2400, hold: 300, r: r, sub: 'pre' });
       }
       add('qada', { tr: 1300, hold: 4200, r: n });
-      add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: n });
+      add('finger', { tr: 1400, hold: 2100, fin: { d: 900, h: 1200, dn: 500 }, r: n, sub: 'post' });
       add('salawat', { tr: 700, hold: 4400, r: n });
       add('salamR', { tr: 1200, hold: 3000, r: n });
       add('salamL', { tr: 1500, hold: 3000, r: n });
@@ -28189,11 +28190,15 @@ function renderDictation(area) {
         '<div style="position:relative;border-radius:0.6rem;overflow:hidden;background:radial-gradient(ellipse at 50% 35%, #26344d 0%, #141c2b 75%)">' +
         '<div id="salah-3d"></div>' +
         '<svg id="salah-anim-svg" viewBox="-72 -196 232 226" style="width:100%;height:auto;display:block;cursor:grab;touch-action:none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + (kk ? 'Намаз анимациясы' : 'Анимация намаза') + '"></svg>' +
-        '<div id="salah-anim-step" style="position:absolute;top:0.4rem;left:0.55rem;right:2.6rem;font-size:0.75rem;color:#cbd5e1;pointer-events:none"></div>' +
+        '<div id="salah-anim-step" style="position:absolute;top:0.4rem;left:0.55rem;right:7rem;font-size:0.75rem;color:#cbd5e1;pointer-events:none"></div>' +
         '<div id="hs-pov-frame" style="display:none;position:absolute;right:6px;bottom:6px;width:34%;aspect-ratio:1/0.97;border:1.5px solid rgba(148,163,184,0.7);border-radius:0.35rem;pointer-events:none"><span style="position:absolute;left:4px;top:2px;font-size:0.6rem;color:#cbd5e1">' + (kk ? 'сырттан' : 'со стороны') + '</span></div>' +
         '<div id="hs-say" style="display:none;position:absolute;left:0.5rem;right:0.5rem;bottom:2.2rem;padding:0.45rem 0.6rem;border-radius:0.6rem;background:rgba(10,15,25,0.72);color:#f1f5f9;text-align:center;pointer-events:none"></div>' +
         '<div id="hs-tap" style="display:none;position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fbbf24;border-radius:50%;pointer-events:none"></div>' +
         '<button type="button" id="hs-full-btn" title="' + (kk ? 'Толық экран' : 'Во весь экран') + '" style="position:absolute;top:0.3rem;right:0.35rem;width:2rem;height:2rem;border-radius:0.45rem;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:1rem;line-height:1;padding:0;cursor:pointer">⛶</button>' +
+        /* 7.136: три вида плеера — сверху / мини-окошко (тянуть к любому углу) / закрыт (только текст с ◀ ▶) */
+        '<button type="button" class="hs-vbtn" data-hs-view="mini" title="' + (kk ? 'Кішкене терезе' : 'Мини-окошко') + '" style="right:2.6rem">⧉</button>' +
+        '<button type="button" class="hs-vbtn" data-hs-view="off" title="' + (kk ? 'Анимацияны жабу — тек мәтін' : 'Закрыть анимацию — только текст') + '" style="right:4.85rem">✕</button>' +
+        '<div id="hs-mini-bar"><span id="hs-mini-grip" title="' + (kk ? 'Сүйреп апарыңыз' : 'Перетащите') + '">⠿</span><button type="button" data-hs-mini="play">⏸</button><button type="button" data-hs-view="dock" title="' + (kk ? 'Үлкейту' : 'Развернуть') + '">⤢</button><button type="button" data-hs-view="off" title="' + (kk ? 'Жабу' : 'Закрыть') + '">✕</button></div>' +
         '<div id="hs-hints" style="display:flex;justify-content:space-between;align-items:baseline;gap:0.2rem 0.8rem;flex-wrap:wrap;padding:0.15rem 0.55rem 0.35rem;font-size:0.66rem;pointer-events:none">' +
         '<span id="hs-hint-g" style="color:#94a3b8">' + (kk ? '✥ айналдыру · екі рет басу — жақындату' : '✥ вращайте · двойное нажатие — приблизить') + '</span>' +
         '</div>' +
@@ -28206,6 +28211,8 @@ function renderDictation(area) {
         '<div id="hs-mode-row" style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;align-items:center">' + /* build 6.85: режимы видны и на телефоне */
         btn('together', '🤲 ' + (kk ? 'Бірге оқу' : 'Намаз вместе')) +
         '</div><div id="hs-drag" class="hs-drag" title="' + (kk ? 'Басыңыз — анимация өлшемі' : 'Нажмите — размер анимации') + '"><span></span><em>⇕ ' + (kk ? 'Өлшем' : 'Размер') + '</em></div></div><div id="hs-text">' +
+        '<div id="hs-readbar"><button type="button" class="btn btn-sm" data-hs-rd="prev">◀ ' + (kk ? 'Алдыңғы' : 'Пред') + '</button><span id="hs-rd-lbl"></span><button type="button" class="btn btn-sm" data-hs-rd="next">' + (kk ? 'Келесі' : 'След') + ' ▶</button>' +
+        '<button type="button" class="btn btn-sm btn-primary" data-hs-view="dock" style="flex-basis:100%">▶ ' + (kk ? 'Анимацияны көрсету' : 'Показать анимацию') + '</button></div>' +
         '<div id="hs-cam-row" style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;align-items:center">' +
         btn('cam-0', kk ? 'Бүйірден' : 'Сбоку') + btn('cam-35', '3/4') + btn('cam-90', kk ? 'Алдынан' : 'Спереди') + btn('cam-top', kk ? 'Үстінен' : 'Сверху') +
         '</div>' +
@@ -28248,7 +28255,17 @@ function renderDictation(area) {
       };
       const camEl = function(e) { return Math.max(0, Math.min(88, e)); };
       // build 6.05: номер шага внутри ракаата и выбор ракаата/шага из списка
-      const rakOf = function(i) { return steps[i].r; };
+      // 7.136: переходы (на колени → ладони, подъём, палец в ташаххуде) — часть шага-положения, а не отдельный шаг
+      const gMain = [], gStart = [], gEnd = [];
+      (function () {
+        steps.forEach(function (x, i) { gMain[i] = i; });
+        let last = -1;
+        steps.forEach(function (x, i) { if (x.sub === 'post' && last >= 0) gMain[i] = last; else if (!x.sub) last = i; });
+        for (let i = steps.length - 1, nx = -1; i >= 0; i--) { if (steps[i].sub === 'pre' && nx >= 0) gMain[i] = nx; else if (!steps[i].sub) nx = i; }
+        steps.forEach(function (x, i) { const m = gMain[i]; if (gStart[m] === undefined || i < gStart[m]) gStart[m] = i; if (gEnd[m] === undefined || i > gEnd[m]) gEnd[m] = i; });
+      })();
+      const grpStart = function (i) { return gStart[gMain[i]]; }, grpEnd = function (i) { return gEnd[gMain[i]]; };
+      const rakOf = function(i) { return steps[gMain[i]].r; };
       const rakTotal = (function () { let m = 0; steps.forEach(function (x) { if (typeof x.r === 'number' && x.r > m) m = x.r; }); return m; })(); // build 6.85: «Ракаат 2 из 4»
       const ofTot = function (r) { return (r !== 'after' && rakTotal) ? (kk ? ' / ' + rakTotal : ' из ' + rakTotal) : ''; };
       // «Намаз вместе»: сколько времени дать на чтение в шаге (мс на весь этап; делится на шаги этого этапа в ракаате)
@@ -28256,9 +28273,9 @@ function renderDictation(area) {
       const togCnt = {}; steps.forEach(function (x) { const k = x.r + '|' + x.stage; togCnt[k] = (togCnt[k] || 0) + 1; });
       const holdOf = function (s) { if (!st.together) return s.hold; const k = s.r + '|' + s.stage; return Math.max(s.hold, (HS_TOG[s.stage] || 0) / (togCnt[k] || 1)); };
       const rakName = function(r) { return r === 'after' ? (kk ? 'Намаздан кейін' : 'После намаза') : String(r); };
-      const stepNo = function(i) { let k = 0; for (let j = 0; j <= i; j++) if (steps[j].r === steps[i].r) k++; return k; };
+      const stepNo = function(i) { const m = gMain[i], r = steps[m].r; let k = 0; for (let j = 0; j <= m; j++) if (gMain[j] === j && steps[j].r === r) k++; return k; };
       const posRow = box.querySelector('#hs-pos-row');
-      const stName = function(i) { const G = HOWSALAH_STAGES[steps[i].stage]; let t = kk ? G.tk : G.t; if (steps[i].pose === 'kneel') t += kk ? ' — тізе' : ' — колени'; else if (steps[i].pose === 'hands') t += kk ? ' — алақан' : ' — ладони'; return t; };
+      const stName = function(i) { const G = HOWSALAH_STAGES[steps[gMain[i]].stage]; return kk ? G.tk : G.t; };
       const renderPos = function() {
         if (!posRow) return;
         const r = rakOf(st.i);
@@ -28268,22 +28285,22 @@ function renderDictation(area) {
         posRow.querySelector('[data-hs-pos="rak"]').addEventListener('click', function() {
           const rs = []; steps.forEach(function(x) { if (rs.indexOf(x.r) < 0) rs.push(x.r); });
           hsPicker(kk ? 'Ракағат' : 'Ракаат', rs.map(function(x) { return { v: x, label: x === 'after' ? rakName(x) + (kk ? ' (намазға кірмейді)' : ' (не часть намаза)') : (kk ? 'Ракағат ' : 'Ракаат ') + x }; }), r, function(v) {
-            const i = steps.findIndex(function(x) { return String(x.r) === String(v); }); if (i >= 0) { setPlay(false); go(i, true); } });
+            const i = steps.findIndex(function(x, j) { return gMain[j] === j && String(x.r) === String(v); }); if (i >= 0) { setPlay(false); go(i, true); } });
         });
         posRow.querySelector('[data-hs-pos="step"]').addEventListener('click', function() {
-          const opts = []; steps.forEach(function(x, i) { if (x.r === r) opts.push({ v: i, label: stepNo(i) + '. ' + stName(i) }); });
-          hsPicker((r === 'after' ? rakName(r) : (kk ? 'Ракағат ' : 'Ракаат ') + r) + (kk ? ' — қадамдар' : ' — шаги'), opts, st.i, function(v) { setPlay(false); go(+v, true); });
+          const opts = []; steps.forEach(function(x, i) { if (gMain[i] === i && x.r === r) opts.push({ v: i, label: stepNo(i) + '. ' + stName(i) }); });
+          hsPicker((r === 'after' ? rakName(r) : (kk ? 'Ракағат ' : 'Ракаат ') + r) + (kk ? ' — қадамдар' : ' — шаги'), opts, gMain[st.i], function(v) { setPlay(false); go(+v, true); });
         });
       };
-      const caption = function() {
-        const s = steps[st.i], G = stageOf(s.stage);
+      const caption = function(force) {
+        const mi = gMain[st.i], s = steps[mi], G = stageOf(s.stage), sayG = stageOf(steps[st.i].stage);
         stepEl.textContent = (s.r === 'after' ? rakName(s.r) : (kk ? 'Ракағат ' : 'Ракаат ') + s.r + ofTot(s.r)) + ' · ' + (kk ? 'қадам ' : 'шаг ') + stepNo(st.i) + ' · ' + stName(st.i);
         renderPos();
         seek.value = st.i;
         try {
           const sayEl = box.querySelector('#hs-say');
           if (sayEl) {
-            const sy = G.say;
+            const sy = sayG.say;
             if (st.together && sy) {
               sayEl.innerHTML = (sy.ar ? '<div dir="rtl" lang="ar" style="font-family:Amiri,\'Scheherazade New\',serif;font-size:1.35rem;line-height:1.7">' + esc(sy.ar) + '</div>' : '') +
                 '<div style="font-size:0.85rem;line-height:1.4">' + esc(kk ? sy.kk : sy.ru) + '</div><div style="height:3px;background:rgba(148,163,184,0.35);border-radius:2px;margin-top:0.35rem"><div id="hs-say-bar" style="height:3px;width:0;background:#fbbf24;border-radius:2px"></div></div>';
@@ -28292,10 +28309,16 @@ function renderDictation(area) {
             else sayEl.style.display = 'none';
           }
         } catch (e) {}
+        try { box.dispatchEvent(new CustomEvent('hs-step', { detail: { i: st.i, main: mi } })); } catch (e) {}
+        if (!force && st._capG === mi && cap.innerHTML) return;
+        st._capG = mi;
         let html = (FEMALE ? '<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.25rem">ℹ️ ' + (kk ? 'Фигура ер адам — ыңғайлы болу үшін; әйел адамның қалыптары көрсетілген.' : 'Фигура мужская — для удобства; показаны женские положения.') + '</div>' : '') +
           '<b style="font-size:1.04rem">' + esc(kk ? G.tk : G.t) + '</b>';
         if (G.after) html += '<div style="margin-top:0.25rem;font-size:0.8rem;color:#fbbf24">' + (kk ? 'Намаз аяқталды — бұл оның бөлігі емес.' : 'Намаз уже завершён — это не его часть.') + '</div>';
         html += '<div class="ayah-translation" style="margin-top:0.35rem;line-height:1.55">' + esc(kk ? G.nk : G.n) + '</div>';
+        // 7.136: тексты переходов внутри шага (как опускаться на суджуд, как вставать, палец в ташаххуде)
+        (function () { const seen = {}; for (let j = gStart[mi]; j <= gEnd[mi]; j++) { const sg = steps[j].stage; if (j === mi || sg === s.stage || seen[sg]) continue; seen[sg] = 1; const SG = stageOf(sg);
+          html += '<div class="ayah-translation" style="margin-top:0.35rem;line-height:1.55"><b>' + esc(kk ? SG.tk : SG.t) + '.</b> ' + esc(kk ? SG.nk : SG.n) + '</div>'; } })();
         // что читать — полный текст
         const rc = (HS_RC[s.stage] || []);
         if (rc.length && !s.short) {
@@ -28326,7 +28349,7 @@ function renderDictation(area) {
           }
         }
         cap.innerHTML = html;
-        try { if (box.classList.contains('hs-compact') && st._capI !== st.i) { st._capI = st.i; const _tx = box.querySelector('#hs-text'); if (_tx) _tx.scrollTop = 0; } } catch (eTx) {} // 7.63: новый шаг — текст с начала
+        try { if (box.classList.contains('hs-compact') && st._capI !== mi) { st._capI = mi; const _tx = box.querySelector('#hs-text'); if (_tx) _tx.scrollTop = 0; } } catch (eTx) {} // 7.63: новый шаг — текст с начала
         cap.querySelectorAll('[data-hs-pic]').forEach(function(b) { b.addEventListener('click', function() {
           const d = b.getAttribute('data-hs-pic'); setPlay(false);
           const m = document.createElement('div'); m.id = 'hs-pic-modal';
@@ -28339,7 +28362,7 @@ function renderDictation(area) {
         cap.querySelector('#salah-anim-more')?.addEventListener('click', function() {
           st.more = !st.more;
           if (st.more) setPlay(false);
-          caption();
+          caption(true);
         });
       };
       const showQuizOffer = function() {
@@ -28406,7 +28429,7 @@ function renderDictation(area) {
           : 'Женская 3D-фигура пока скрыта — переделывается. Тексты и рисунки ниже работают.') + '</div>';
         ['[data-sa="zin"]', '[data-sa="zout"]', '[data-sa="cam-0"]', '[data-sa="cam-35"]', '[data-sa="cam-90"]'].forEach(function(q) { const e = box.querySelector(q); if (e) e.style.display = 'none'; });
       };
-      const setPlay = function(p) { st.play = p; st.fwd = false; const b = box.querySelector('[data-sa="play"]'); if (b) b.textContent = p ? '⏸' : '▶'; };
+      const setPlay = function(p) { st.play = p; st.fwd = false; const b = box.querySelector('[data-sa="play"]'); if (b) b.textContent = p ? '⏸' : '▶'; const mb = box.querySelector('[data-hs-mini="play"]'); if (mb) mb.textContent = p ? '⏸' : '▶'; };
       // отдельный показ ступней в сидении: ткань почти прозрачна, видно, как лежит левая и стоит правая стопа
       const isSit = function(s) { if (FEMALE) return false; try { return (HOWSALAH_STAGES[s.stage].detail || []).indexOf('iftirash') >= 0; } catch (e) { return false; } };
       const feetNote = box.querySelector('#salah-feet-note');
@@ -28428,7 +28451,7 @@ function renderDictation(area) {
         feetNoteUpd();
       };
       const go = function(i, toEnd) {
-        st.rev = null; st.fwd = false; /* build 6.56: обратный переход «пред» прерывается любым прямым переходом */
+        st.rev = null; st.fwd = false; st.fwdTo = -1; /* build 6.56: обратный переход «пред» прерывается любым прямым переходом */
         st.i = Math.max(0, Math.min(steps.length - 1, i));
         st.t = toEnd ? steps[st.i].tr + 400 : 0;
         if (st.ghost && !isSit(steps[st.i])) { st.ghost = false; st.focus = null; st.zoom = 1; st.elTarget = 12; feetNoteUpd(); }
@@ -28455,7 +28478,7 @@ function renderDictation(area) {
         } else if (st.fwd && !st.play && !document.hidden) {
           const sf = steps[st.i], end = sf.tr + (sf.fin ? sf.fin.h + sf.fin.dn : 0) + 400;
           st.t += dt * st.speed;
-          if (st.t >= end) { st.t = end; st.fwd = false; } need = true;
+          if (st.t >= end) { if (st.fwdTo > st.i && st.i < steps.length - 1) { go(st.i + 1); st.fwd = true; } else { st.t = end; st.fwd = false; } } need = true;
         } else if (st.play && !document.hidden) {
           const s = steps[st.i];
           st.t += dt * st.speed;
@@ -28521,14 +28544,17 @@ function renderDictation(area) {
           } else if (a === 'prev') {
             /* build 6.63: «пред» не ставит на паузу — играло, значит после обратного хода играет дальше */
             if (st.rev) go(st.rev.to, true); /* повторное нажатие во время обратного хода — сразу к концу показанного шага */
-            const tgt = st.i - 1, sc = steps[st.i];
+            const g0 = grpStart(st.i), tgt = g0 > 0 ? (st.i > gMain[st.i] && !st.play ? gMain[st.i] : grpEnd(g0 - 1)) : -1, sc = steps[st.i];
+            if (tgt >= 0 && tgt !== st.i - 1) { go(tgt, true); } else
             if (tgt < 0 || !sc.tr || st.t <= 0 || !r3d) go(Math.max(0, tgt), true);
             else {
               st.t = Math.min(st.t, sc.tr); st.rev = { to: tgt };
               const keep = st.i; st.i = tgt; caption(); st.i = keep; /* подпись и список шагов — уже нового шага, поза ещё едет назад */
             }
           }
-          else if (a === 'next') { /* build 6.63: на паузе «след» проигрывает переход и встаёт в конце шага, а не прыгает */ if (st.play || st.i >= steps.length - 1 || !r3d) go(st.i + 1, !st.play); else { go(st.i + 1); st.fwd = true; } }
+          else if (a === 'next') { /* build 6.63: на паузе «след» проигрывает переход и встаёт в конце шага; 7.136: шаг = положение вместе с переходами */
+            const nx = Math.min(steps.length - 1, grpEnd(st.i) + 1), ne = grpEnd(nx);
+            if (st.play || st.i >= steps.length - 1 || !r3d) go(st.play ? nx : ne, !st.play); else { go(nx); st.fwd = true; st.fwdTo = ne; } }
           else if (a === 'speed') { /* build 6.56: пять скоростей вместо переключения 1×/0,5× */
             hsPicker(kk ? 'Анимация жылдамдығы' : 'Скорость анимации', HS_SPEEDS.map(function(x) { return { v: x, label: hsSpeedLabel(x) }; }), st.speed, function(v) {
               st.speed = +v; b.textContent = hsSpeedLabel(st.speed);
@@ -28544,7 +28570,7 @@ function renderDictation(area) {
           else if (a === 'zreset') { feetMode(false); st.focus = null; st.zp = null; zoomAt(1, 0, 0); }
           else if (a === 'cam-back') { st.yawTarget = Math.round((st.yaw - 270) / 360) * 360 + 270; st.elTarget = 14; }
           else if (a === 'pov') { st.pov = !st.pov; btnOn('pov', st.pov); const pf = box.querySelector('#hs-pov-frame'); if (pf) pf.style.display = st.pov ? '' : 'none'; draw(); }
-          else if (a === 'together') { st.together = !st.together; btnOn('together', st.together); if (st.together) { if (st.i >= steps.length - 1) go(0); setPlay(true); } caption(); }
+          else if (a === 'together') { st.together = !st.together; btnOn('together', st.together); if (st.together) { if (st.i >= steps.length - 1) go(0); setPlay(true); } caption(true); }
           else if (a === 'cam-top') { st.elTarget = st.ghost ? 62 : 80; st.yawTarget = Math.round(st.yaw / 360) * 360 + 30; }
           else if (a.indexOf('cam-') === 0) { const y = parseFloat(a.slice(4)); st.yawTarget = camYaw(Math.round((st.yaw - y) / 360) * 360 + y); st.elTarget = 12; }
         });
@@ -28662,6 +28688,13 @@ function renderDictation(area) {
           if (!box.isConnected) { window.removeEventListener('resize', layout); return; }
           if (window._hsNoLayout) { if (fullBtn) fullBtn.style.display = 'none'; return; } /* служебный флаг для снимков картинок «крупно» — прежний квадратный кадр */
           const full = box.classList.contains('hs-full'), vw = window.innerWidth;
+          if (box.classList.contains('hs-mini') || box.classList.contains('hs-off')) { /* 7.136: мини-окошко или без анимации — текст идёт по странице */
+            box.classList.remove('hs-wide', 'hs-compact');
+            const stg = box.querySelector('#hs-stage'); const mw = stg ? stg.clientWidth : 220;
+            host3d.setAttribute('data-maxh', String(Math.round(mw * 0.85))); host3d.setAttribute('data-full', '0');
+            if (r3d) { try { r3d.resize(); draw(); } catch (e) {} }
+            return;
+          }
           /* build 6.30: адресная строка телефона прячется/появляется и меняет innerHeight — берём наибольшую высоту при той же ширине, чтобы фигура не дёргалась при скролле */
           if (box._hsVw !== vw) { box._hsVw = vw; box._hsVh = 0; }
           box._hsVh = Math.max(box._hsVh || 0, window.innerHeight);
@@ -28695,6 +28728,53 @@ function renderDictation(area) {
         window.addEventListener('resize', layout);
         layout();
         box._hsLayout = layout;
+        // 7.136: вид плеера — сверху (dock) / мини-окошко (mini) / закрыт (off); выбор и угол окошка запоминаются
+        const stg = box.querySelector('#hs-stage'), miniPlay = box.querySelector('[data-hs-mini="play"]');
+        let corner = 'br'; try { corner = localStorage.getItem('qa_hs_corner') || 'br'; } catch (e) {}
+        const placeMini = function () {
+          if (!stg) return; const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+          let hv = 0; try { hv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-vis')) || 0; } catch (e) {}
+          stg.style.left = stg.style.right = stg.style.top = stg.style.bottom = '';
+          if (corner[1] === 'l') stg.style.left = '10px'; else stg.style.right = '10px';
+          if (corner[0] === 't') stg.style.top = (hv + 10) + 'px'; else stg.style.bottom = 'calc(' + (nav ? nav + 'px' : 'var(--nav-h, 4.2rem)') + ' + 10px)';
+        };
+        const setView = function (v, quiet) {
+          box.classList.toggle('hs-mini', v === 'mini'); box.classList.toggle('hs-off', v === 'off');
+          if (v !== 'dock') box.classList.remove('hs-full');
+          if (stg && v !== 'mini') stg.style.left = stg.style.right = stg.style.top = stg.style.bottom = '';
+          if (v === 'mini') placeMini();
+          if (v === 'off') setPlay(false);
+          box._hsView = v; try { localStorage.setItem('qa_hs_view', v); } catch (e) {}
+          layout(); readLbl();
+          if (!quiet && v !== 'mini') try { box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+        };
+        const readLbl = function () {
+          const l = box.querySelector('#hs-rd-lbl'); if (!l) return; const r = rakOf(st.i);
+          l.textContent = (r === 'after' ? rakName(r) : (kk ? 'Ракағат ' : 'Ракаат ') + r + ofTot(r)) + ' · ' + (kk ? 'қадам ' : 'шаг ') + stepNo(st.i);
+          if (miniPlay) miniPlay.textContent = st.play ? '⏸' : '▶';
+        };
+        box.addEventListener('hs-step', readLbl);
+        box.querySelectorAll('[data-hs-view]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); setView(b.getAttribute('data-hs-view')); }); });
+        box.querySelectorAll('[data-hs-rd]').forEach(function (b) { b.addEventListener('click', function () {
+          const a = b.getAttribute('data-hs-rd'); setPlay(false);
+          const nx = a === 'next' ? Math.min(steps.length - 1, grpEnd(st.i) + 1) : Math.max(0, grpStart(st.i) - 1);
+          go(a === 'next' ? grpEnd(nx) : gMain[nx], true);
+          try { const y = box.querySelector('#hs-text').getBoundingClientRect().top; if (y < 0) box.querySelector('#hs-text').scrollIntoView({ block: 'start' }); } catch (e) {}
+        }); });
+        if (miniPlay) miniPlay.addEventListener('click', function (e) { e.stopPropagation(); if (!st.play && st.i >= steps.length - 1) go(0); setPlay(!st.play); readLbl(); });
+        const grip = box.querySelector('#hs-mini-bar');
+        if (grip && stg) {
+          let d = null;
+          ['mousedown', 'touchstart', 'wheel', 'dblclick'].forEach(function (ev) { grip.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+          grip.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target.closest('button')) return; const r = stg.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; try { grip.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+          grip.addEventListener('pointermove', function (e) { if (!d) return; e.stopPropagation(); stg.style.right = stg.style.bottom = ''; stg.style.left = Math.max(0, Math.min(window.innerWidth - stg.offsetWidth, e.clientX - d.x)) + 'px'; stg.style.top = Math.max(0, Math.min(window.innerHeight - stg.offsetHeight, e.clientY - d.y)) + 'px'; });
+          const up = function () { if (!d) return; d = null; const r = stg.getBoundingClientRect();
+            corner = (r.top + r.height / 2 < window.innerHeight / 2 ? 't' : 'b') + (r.left + r.width / 2 < window.innerWidth / 2 ? 'l' : 'r');
+            try { localStorage.setItem('qa_hs_corner', corner); } catch (x) {} placeMini(); };
+          grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+        }
+        let v0 = 'dock'; try { v0 = localStorage.getItem('qa_hs_view') || 'dock'; } catch (e) {}
+        if (v0 !== 'dock') setView(v0, true); else readLbl();
       }
       box._hsDbg = { st: st, draw: draw, steps: steps }; /* служебная ручка для проверки поз */
       caption(); draw();
@@ -28703,21 +28783,22 @@ function renderDictation(area) {
 
     // ----- «Проверьте себя»: мини-тест по намазу -----
     // 7.134: старые 21 вопрос заменены вопросами, которые составляются из правил раздела (qzGenSalah) — ответы всегда совпадают с правилами
-    function howSalahQuiz(box, kk) {
+    function howSalahQuiz(box, kk, topic) {
+      topic = topic || 'salah';
       if (!box) return;
       const D = [['easy', 'Лёгкий', 'Жеңіл'], ['mid', 'Средний', 'Орташа'], ['hard', 'Сложный', 'Қиын']];
       const diff = D.some(function (d) { return d[0] === window._hsQzDiff; }) ? window._hsQzDiff : 'easy';
       let qs = [];
-      try { qs = qzBuildQuestions({ topics: ['salah'], types: ['choice', 'tf'], diff: diff, count: 8, timer: 0 }, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0); } catch (e) { qs = []; }
+      try { qs = qzBuildQuestions({ topics: [topic], types: ['choice', 'tf'], diff: diff, count: 8, timer: 0 }, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0); } catch (e) { qs = []; }
       let i = 0, score = 0;
       const head = function () {
         return '<div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;margin-bottom:0.5rem"><span style="font-size:0.82rem;color:var(--text-muted)">' + (kk ? 'Қиындық:' : 'Сложность:') + '</span>' +
           D.map(function (d) { return '<button type="button" class="btn btn-sm' + (d[0] === diff ? ' btn-primary' : '') + '" data-hsq-d="' + d[0] + '">' + d[kk ? 2 : 1] + '</button>'; }).join('') + '</div>';
       };
       const bindHead = function () {
-        box.querySelectorAll('[data-hsq-d]').forEach(function (b) { b.addEventListener('click', function () { window._hsQzDiff = b.getAttribute('data-hsq-d'); howSalahQuiz(box, kk); }); });
+        box.querySelectorAll('[data-hsq-d]').forEach(function (b) { b.addEventListener('click', function () { window._hsQzDiff = b.getAttribute('data-hsq-d'); howSalahQuiz(box, kk, topic); }); });
         box.querySelector('[data-hsq-more]')?.addEventListener('click', function () {
-          try { const c = qzCfg(); c.topics = ['salah']; c.types = ['choice', 'tf']; c.diff = diff; qzSaveCfg(c); window._qzCfg = c; } catch (e) {}
+          try { const c = qzCfg(); c.topics = [topic]; c.types = ['choice', 'tf']; c.diff = diff; qzSaveCfg(c); window._qzCfg = c; } catch (e) {}
           showView('quiz');
         });
       };
@@ -28730,7 +28811,7 @@ function renderDictation(area) {
             '<div class="ayah-translation" style="margin-top:0.35rem">' + (pct >= 80 ? (kk ? 'Керемет! 🌟 Келесі қиындықты байқап көріңіз.' : 'Отлично! 🌟 Попробуйте уровень сложнее.') : (kk ? '«Барлық ережелер» мен «Не бұзады» бөлімдерін тағы бір қарап шығыңыз.' : 'Перечитайте «Все правила» и «Что нарушает» и попробуйте снова.')) + '</div>' +
             '<div><button type="button" class="btn btn-primary btn-sm" id="hs-quiz-again" style="margin-top:0.5rem">' + (kk ? 'Қайта' : 'Ещё раз') + '</button></div>' + more;
           bindHead();
-          box.querySelector('#hs-quiz-again').addEventListener('click', function () { howSalahQuiz(box, kk); });
+          box.querySelector('#hs-quiz-again').addEventListener('click', function () { howSalahQuiz(box, kk, topic); });
           return;
         }
         const q = qs[i];
@@ -28753,6 +28834,39 @@ function renderDictation(area) {
         });
       };
       show();
+    }
+    // 7.136: раздел «Очищение» — по книге «Аль-Фикх аль-Муяссар» (данные TAHARAH_BOOK в data-islamic-knowledge.js)
+    const TH_KIND = { arkan: ['#f87171', 'Фарз', 'Парыз'], shurut: ['#f87171', 'Условие', 'Шарт'], wajib: ['#fbbf24', 'Ваджиб', 'Уәжіп'], sunan: ['#4ade80', 'Сунна', 'Сүннет'], mustahabb: ['#93c5fd', 'Адаб', 'Әдеп'],
+      makruh: ['#fb923c', 'Макрух', 'Мәкрүһ'], mufsidat: ['#f87171', 'Нарушает', 'Бұзады'], notNull: ['#4ade80', 'Не нарушает', 'Бұзбайды'], grave: ['#f87171', 'Тяжёлая', 'Ауыр'], light: ['#fbbf24', 'Лёгкая', 'Жеңіл'],
+      invalid: ['#f87171', 'Нельзя', 'Болмайды'], when: ['#a5b4fc', '', ''], note: ['#c084fc', 'Что если', 'Егер'], how: ['#38bdf8', '', ''] };
+    function renderTaharah() {
+      const el = document.getElementById('taharah-body'); if (!el) return;
+      const kk = isKk(), B = typeof TAHARAH_BOOK !== 'undefined' ? TAHARAH_BOOK : null;
+      const title = document.querySelector('#view-taharah .section-title'); if (title) title.textContent = kk ? 'Тазалық (тахарат)' : 'Очищение (тахарат)';
+      if (!B) { el.innerHTML = '<div class="card">' + (kk ? 'Деректер жүктелмеді.' : 'Данные не загрузились.') + '</div>'; return; }
+      const parts = B.parts, tab = (window._thTab === 'quiz' || parts.some(function (p) { return p.id === window._thTab; })) ? window._thTab : 'wudu';
+      const esc = function (x) { return String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+      let h = '<div class="ayah-translation" style="font-size:0.8rem;margin-bottom:0.5rem">📕 ' + (kk ? 'Дереккөз: ' : 'Источник: ') + B.src[kk ? 1 : 0] + (kk ? '. Әр тармақтың жанында — кітаптың беті.' : '. У каждого пункта — страница книги.') + '</div>' +
+        '<div class="hs-filter" style="margin-bottom:0.6rem">' + parts.map(function (p) { return '<button type="button" class="btn btn-sm' + (tab === p.id ? ' on' : '') + '" style="--hf:var(--accent)" data-th-tab="' + p.id + '">' + p.ic + ' ' + esc(({ masah: ['Масх', 'Мәсіх'], istinja: ['Истинджа', 'Истинжа'] })[p.id] ? ({ masah: ['Масх', 'Мәсіх'], istinja: ['Истинджа', 'Истинжа'] })[p.id][kk ? 1 : 0] : (kk ? p.tk : p.t).replace(/ \(.*\)$/, '')) + '</button>'; }).join('') +
+        '<button type="button" class="btn btn-sm' + (tab === 'quiz' ? ' on' : '') + '" style="--hf:#4ade80" data-th-tab="quiz">✅ ' + (kk ? 'Өзіңізді тексеріңіз' : 'Проверьте себя') + '</button></div>';
+      if (tab === 'quiz') {
+        h += '<div class="card" id="th-quiz"></div>';
+        el.innerHTML = h;
+        howSalahQuiz(el.querySelector('#th-quiz'), kk, 'taharah');
+      } else {
+        const P = parts.find(function (p) { return p.id === tab; });
+        h += '<div class="card"><b style="font-size:1.05rem">' + P.ic + ' ' + esc(kk ? P.tk : P.t) + '</b><div class="ayah-translation" style="margin-top:0.35rem;line-height:1.55">' + esc(P.i[kk ? 1 : 0]) + '</div></div>';
+        P.s.forEach(function (S) {
+          const K = TH_KIND[S[0]] || TH_KIND.note;
+          h += '<div class="card" style="margin-top:0.55rem;border-left:4px solid ' + K[0] + '"><b>' + esc(kk ? S[2] : S[1]) + '</b>' + (S[0] === 'note' || S[0] === 'when' || S[0] === 'how' ? '' : '<span style="font-size:0.68rem;font-weight:700;color:' + K[0] + ';border:1px solid ' + K[0] + ';border-radius:999px;padding:0 0.4rem;margin-left:0.4rem;vertical-align:2px">' + K[kk ? 2 : 1] + '</span>') +
+            (S[3].length > 1 ? '<ol style="margin:0.4rem 0 0 1.2rem;padding:0;line-height:1.55">' : '<div style="margin-top:0.4rem;line-height:1.55">') +
+            S[3].map(function (it) { const t = '<span class="ayah-translation" style="font-size:calc(0.9rem * var(--ru-scale, 1))">' + esc(it[kk ? 1 : 0]) + '</span> <span style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap">(' + (kk ? it[2] + '-б.' : 'с. ' + it[2]) + ')</span>'; return S[3].length > 1 ? '<li style="margin-top:0.25rem">' + t + '</li>' : t; }).join('') +
+            (S[3].length > 1 ? '</ol>' : '</div>') + '</div>';
+        });
+        h += '<button type="button" class="btn btn-primary btn-sm" data-th-tab="quiz" style="margin-top:0.7rem">✅ ' + (kk ? 'Өзіңізді тексеріңіз' : 'Проверьте себя') + '</button>';
+        el.innerHTML = h;
+      }
+      el.querySelectorAll('[data-th-tab]').forEach(function (b) { b.addEventListener('click', function () { window._thTab = b.getAttribute('data-th-tab'); renderTaharah(); try { document.getElementById('taharah-body').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }); });
     }
 
     // ----- Вкладка «Доп. инфо» (build 6.06): всё из скрытого раздела «Намаз», что не вошло в анимацию -----
@@ -45965,7 +46079,10 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
       function curMin() { return sim === null ? (Date.now() - base) / 60000 : sim; }
       if (nowBtn) { nowBtn.hidden = live; nowBtn.addEventListener('click', function() { sim = live ? null : 720; playing = false; setPlay(); nowBtn.hidden = live; }); }
       if (range) range.addEventListener('input', function() { sim = +range.value; playing = false; setPlay(); if (nowBtn) nowBtn.hidden = false; });
-      if (playBtn) playBtn.addEventListener('click', function() { playing = !playing; if (playing && sim === null) sim = ((curMin() % 1440) + 1440) % 1440; if (nowBtn) nowBtn.hidden = false; setPlay(); });
+      // ▶ проигрывает ровно одни сутки от текущего положения и останавливается (7.136)
+      var played = 0, offscreen = false;
+      if (playBtn) playBtn.addEventListener('click', function() { playing = !playing; if (playing) { if (sim === null) sim = ((curMin() % 1440) + 1440) % 1440; played = 0; } if (nowBtn) nowBtn.hidden = false; setPlay(); });
+      try { if (window.IntersectionObserver) new IntersectionObserver(function(es) { offscreen = !es[0].isIntersecting; }).observe(card); } catch (e) {}
       // свайп по ползунку не листает дни
       card.querySelectorAll('.qa-sky-scrub').forEach(function(sc) { ['touchstart', 'touchend'].forEach(function(ev) { sc.addEventListener(ev, function(e) { e.stopPropagation(); }, { passive: true }); }); });
       var reduce = document.body.classList.contains('reduce-motion') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -45974,8 +46091,12 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
         if (!card.isConnected || QA_SKY.card !== card) { QA_SKY.raf = 0; return; }
         QA_SKY.raf = requestAnimationFrame(frame);
         var dt = now - last; last = now;
-        if (playing) sim = (sim + dt / 1000 * 72) % 1440;
-        if (document.hidden) return;
+        if (document.hidden || offscreen) return;
+        if (playing) {
+          var step = Math.min(dt, 100) / 1000 * 72;
+          if (played + step >= 1440) { sim = (sim + 1440 - played) % 1440; playing = false; played = 0; setPlay(); }
+          else { sim = (sim + step) % 1440; played += step; }
+        }
         var gap = playing ? 0 : (reduce ? 30000 : 90);
         if (now - lastDraw < gap) return;
         lastDraw = now;
@@ -53582,7 +53703,7 @@ function startApp() {
     // Вопросы строятся из данных сайта по случайному ключу (seed), поэтому позже все игроки комнаты смогут получить одинаковый набор.
     const QZ_CFG_KEY = 'quran_quiz_cfg', QZ_SAVE_KEY = 'quran_quiz_save', QZ_MIST_KEY = 'quran_quiz_mistakes';
     // build 6.96: экраны викторины на казахском — словарь фраз (длинные сначала); тексты самих вопросов пока по-русски
-    const QZ_KK = [["фарзы, ваджибы, сунны, что нарушает, что делать, если забыл","парыз, уәжіп, сүннет, не бұзады, ұмытса не істейді"],["Намаз: правила","Намаз: ережелер"],["Выберите хотя бы одну тему.","Кемінде бір тақырып таңдаңыз."],["Выберите хотя бы один вид вопросов.","Кемінде бір сұрақ түрін таңдаңыз."],["Выбранные виды вопросов не подходят к выбранным темам — отметьте доступный (не серый) вид.","Таңдалған сұрақ түрлері тақырыптарға сәйкес келмейді — қолжетімді (сұр емес) түрді белгілеңіз."],["Не удалось загрузить дуа — проверьте интернет или уберите эту тему.","Дұғаларды жүктеу мүмкін болмады — интернетті тексеріңіз немесе бұл тақырыпты алып тастаңыз."],["Не получилось составить вопросы по этим настройкам. Выберите другие темы или виды (для вопросов про аяты нужны скачанные суры).","Бұл баптаулар бойынша сұрақ құрастыру мүмкін болмады. Басқа тақырып не түр таңдаңыз (аяттар туралы сұрақтарға жүктелген сүрелер керек)."],["Максимум — 100 вопросов","Ең көбі — 100 сұрақ"],[" вопросов — больше уникальных нет"," сұрақ — бұдан артық қайталанбайтын жоқ"],["Получилось ","Шықты: "],["Чем сложнее — тем больше вариантов ответа, а числа на «сложной» нужно вводить самому. Если в вопросе вариантов меньше, показывается сколько есть.","Күрделірек болған сайын жауап нұсқалары көбейеді, ал «күрделіде» сандарды өзіңіз енгізесіз. Сұрақта нұсқалар азырақ болса, барынша көрсетіледі."],["Вопросы, на которые вы ответили неверно и сохранили. Разберите ошибку и отметьте «Разобрал».","Қате жауап берген және сақтаған сұрақтарыңыз. Қатені талдап, «Талдадым» деп белгілеңіз."],["Тексты нашего сайта. Если нашли ошибку — нажмите «Сообщить об ошибке» в вопросе.","Біздің сайттың мәтіндері. Қате тапсаңыз — сұрақтағы «Қате туралы хабарлау» батырмасын басыңыз."],["3 варианта · к арабскому тексту показаны транскрипция и перевод · короткие суры","3 нұсқа · араб мәтініне транскрипция мен аударма көрсетіледі · қысқа сүрелер"],["Для этих тем не отмечен ни один подходящий вид, вопросов по ним не будет: ","Бұл тақырыптарға сәйкес бірде-бір түр белгіленбеген, олар бойынша сұрақ болмайды: "],["Коран и «Хисн аль-муслим»: тексты и переводы взяты из внешних источников.","Құран және «Хисн әл-муслим»: мәтіндер мен аудармалар сыртқы дереккөздерден алынған."],["Пока пусто. После неверного ответа в викторине нажмите «В мои ошибки».","Әзірге бос. Викторинада қате жауап бергеннен кейін «Қателеріме» батырмасын басыңыз."],["5 вариантов · к арабскому тексту показан только перевод · суры шире","5 нұсқа · араб мәтініне тек аударма көрсетіледі · сүрелер кеңірек"],["8 вариантов · только арабский текст · любые суры · числа вводятся","8 нұсқа · тек араб мәтіні · кез келген сүре · сандар енгізіледі"],["<b>Одиночный</b><small>играть самому, в своём темпе</small>","<b>Жеке</b><small>өз қарқыныңызбен ойнау</small>"],["<b>Онлайн-комната</b><small>в разработке</small>","<b>Онлайн-бөлме</b><small>әзірленуде</small>"],["<b>С друзьями</b><small>в разработке</small>","<b>Достармен</b><small>әзірленуде</small>"],["номер, количество (на сложной — вводится)","нөмір, сан (күрделіде — енгізіледі)"],["вопросы из раздела «Как читать намаз»","«Намазды қалай оқу» бөлімінен сұрақтар"],["узнать аят, дуа или букву по звучанию","аятты, дұғаны не әріпті дыбысынан тану"],["расставить слова по порядку","сөздерді ретімен қою"],["когда читают, что означают","қашан оқылады, мағынасы"],["выбрать ответ из вариантов","нұсқалардан жауап таңдау"],["Нет неразобранных ошибок.","Талданбаған қате жоқ."],["номера, число аятов, аяты","нөмірлері, аят саны, аяттар"],["Из внешних источников","Сыртқы дереккөздерден"],["нет для выбранных тем","таңдалған тақырыптарға жоқ"],["Дуа (Хисн аль-муслим)","Дұға (Хисн әл-муслим)"],["Потренировать ошибки","Қателерді жаттықтыру"],["Показать разобранные","Талданғандарды көрсету"],["🚩 Сообщить об ошибке","🚩 Қате туралы хабарлау"],["Правильный ответ: <b","Дұрыс жауап: <b"],["названия букв, звуки","әріп атаулары, дыбыстар"],["Количество вопросов","Сұрақ саны"],["placeholder=\"число\"","placeholder=\"сан\""],[">Проверить</button>",">Тексеру</button>"],["оценить утверждение","тұжырымды бағалау"],["Скрыть разобранные","Талданғандарды жасыру"],["🚩 Ошибка в вопросе","🚩 Сұрақтағы қате"],["✓ В «Моих ошибках»","✓ «Қателерімде»"],["Незаконченная игра","Аяқталмаған ойын"],["placeholder=\"своё\"","placeholder=\"өзіңіз\""],[">Ответить</button>",">Жауап беру</button>"],[">Сбросить</button>",">Тазарту</button>"],["имя и его значение","есім және мағынасы"],[">Неверно</button>",">Қате</button>"],["Из текстов сайта","Сайт мәтіндерінен"],["<b>Сложность</b>","<b>Күрделілік</b>"],["Намаз (по книге)","Намаз (кітап бойынша)"],["Максимум — 100.","Ең көбі — 100."],["Время на вопрос","Бір сұраққа уақыт"],[">Верно</button>",">Дұрыс</button>"],["Верно / неверно","Дұрыс / қате"],["Правильно: <b>","Дұрысы: <b>"],["✓ В заучивании","✓ Жаттауда"],["🧠 В заучивание","🧠 Жаттауға"],["📝 В мои ошибки","📝 Қателеріме"],["Выберите режим","Режимді таңдаңыз"],[" вар.</button>"," нұсқа</button>"],["99 имён Аллаха","Аллаһтың 99 есімі"],["Арабские буквы","Араб әріптері"],["Собери из слов","Сөздерден құра"],["⏰ Время вышло","⏰ Уақыт бітті"],["Виды вопросов","Сұрақ түрлері"],["<span>Вопрос ","<span>Сұрақ "],["▶ Продолжить","▶ Жалғастыру"],["<b>Число</b>","<b>Сан</b>"],[">Результат<",">Нәтиже<"],["<b>Темы</b>","<b>Тақырыптар</b>"],["выбрать все","барлығын таңдау"],[" с</button>"," с</button>"],["Суры Корана","Құран сүрелері"],["✓ Разобрал","✓ Талдадым"],["без лимита","шектеусіз"],["↩ Вернуть","↩ Қайтару"],["❌ Неверно","❌ Қате"],[">Удалить<",">Жою<"],["🔊 Слушать","🔊 Тыңдау"],["▶ Начать","▶ Бастау"],["Далее →","Келесі →"],["✅ Верно","✅ Дұрыс"],["← Режим","← Режим"],["⏸ Пауза","⏸ Үзіліс"],["✕ Выйти","✕ Шығу"],["На слух","Естіп тану"],["Средняя","Орташа"],["Сложная","Күрделі"],["Лёгкая","Жеңіл"],[">Все (",">Барлығы ("]];
+    const QZ_KK = [["фарзы, ваджибы, сунны, что нарушает, что делать, если забыл","парыз, уәжіп, сүннет, не бұзады, ұмытса не істейді"],["фарзы и сунны вуду, гусля, таяммума; что нарушает; наджаса","дәрет, ғұсыл, тәйәммумның парыз-сүннеттері; не бұзады; нәжіс"],["Очищение (тахарат)","Тазалық (тахарат)"],["Намаз: правила","Намаз: ережелер"],["Выберите хотя бы одну тему.","Кемінде бір тақырып таңдаңыз."],["Выберите хотя бы один вид вопросов.","Кемінде бір сұрақ түрін таңдаңыз."],["Выбранные виды вопросов не подходят к выбранным темам — отметьте доступный (не серый) вид.","Таңдалған сұрақ түрлері тақырыптарға сәйкес келмейді — қолжетімді (сұр емес) түрді белгілеңіз."],["Не удалось загрузить дуа — проверьте интернет или уберите эту тему.","Дұғаларды жүктеу мүмкін болмады — интернетті тексеріңіз немесе бұл тақырыпты алып тастаңыз."],["Не получилось составить вопросы по этим настройкам. Выберите другие темы или виды (для вопросов про аяты нужны скачанные суры).","Бұл баптаулар бойынша сұрақ құрастыру мүмкін болмады. Басқа тақырып не түр таңдаңыз (аяттар туралы сұрақтарға жүктелген сүрелер керек)."],["Максимум — 100 вопросов","Ең көбі — 100 сұрақ"],[" вопросов — больше уникальных нет"," сұрақ — бұдан артық қайталанбайтын жоқ"],["Получилось ","Шықты: "],["Чем сложнее — тем больше вариантов ответа, а числа на «сложной» нужно вводить самому. Если в вопросе вариантов меньше, показывается сколько есть.","Күрделірек болған сайын жауап нұсқалары көбейеді, ал «күрделіде» сандарды өзіңіз енгізесіз. Сұрақта нұсқалар азырақ болса, барынша көрсетіледі."],["Вопросы, на которые вы ответили неверно и сохранили. Разберите ошибку и отметьте «Разобрал».","Қате жауап берген және сақтаған сұрақтарыңыз. Қатені талдап, «Талдадым» деп белгілеңіз."],["Тексты нашего сайта. Если нашли ошибку — нажмите «Сообщить об ошибке» в вопросе.","Біздің сайттың мәтіндері. Қате тапсаңыз — сұрақтағы «Қате туралы хабарлау» батырмасын басыңыз."],["3 варианта · к арабскому тексту показаны транскрипция и перевод · короткие суры","3 нұсқа · араб мәтініне транскрипция мен аударма көрсетіледі · қысқа сүрелер"],["Для этих тем не отмечен ни один подходящий вид, вопросов по ним не будет: ","Бұл тақырыптарға сәйкес бірде-бір түр белгіленбеген, олар бойынша сұрақ болмайды: "],["Коран и «Хисн аль-муслим»: тексты и переводы взяты из внешних источников.","Құран және «Хисн әл-муслим»: мәтіндер мен аудармалар сыртқы дереккөздерден алынған."],["Пока пусто. После неверного ответа в викторине нажмите «В мои ошибки».","Әзірге бос. Викторинада қате жауап бергеннен кейін «Қателеріме» батырмасын басыңыз."],["5 вариантов · к арабскому тексту показан только перевод · суры шире","5 нұсқа · араб мәтініне тек аударма көрсетіледі · сүрелер кеңірек"],["8 вариантов · только арабский текст · любые суры · числа вводятся","8 нұсқа · тек араб мәтіні · кез келген сүре · сандар енгізіледі"],["<b>Одиночный</b><small>играть самому, в своём темпе</small>","<b>Жеке</b><small>өз қарқыныңызбен ойнау</small>"],["<b>Онлайн-комната</b><small>в разработке</small>","<b>Онлайн-бөлме</b><small>әзірленуде</small>"],["<b>С друзьями</b><small>в разработке</small>","<b>Достармен</b><small>әзірленуде</small>"],["номер, количество (на сложной — вводится)","нөмір, сан (күрделіде — енгізіледі)"],["вопросы из раздела «Как читать намаз»","«Намазды қалай оқу» бөлімінен сұрақтар"],["узнать аят, дуа или букву по звучанию","аятты, дұғаны не әріпті дыбысынан тану"],["расставить слова по порядку","сөздерді ретімен қою"],["когда читают, что означают","қашан оқылады, мағынасы"],["выбрать ответ из вариантов","нұсқалардан жауап таңдау"],["Нет неразобранных ошибок.","Талданбаған қате жоқ."],["номера, число аятов, аяты","нөмірлері, аят саны, аяттар"],["Из внешних источников","Сыртқы дереккөздерден"],["нет для выбранных тем","таңдалған тақырыптарға жоқ"],["Дуа (Хисн аль-муслим)","Дұға (Хисн әл-муслим)"],["Потренировать ошибки","Қателерді жаттықтыру"],["Показать разобранные","Талданғандарды көрсету"],["🚩 Сообщить об ошибке","🚩 Қате туралы хабарлау"],["Правильный ответ: <b","Дұрыс жауап: <b"],["названия букв, звуки","әріп атаулары, дыбыстар"],["Количество вопросов","Сұрақ саны"],["placeholder=\"число\"","placeholder=\"сан\""],[">Проверить</button>",">Тексеру</button>"],["оценить утверждение","тұжырымды бағалау"],["Скрыть разобранные","Талданғандарды жасыру"],["🚩 Ошибка в вопросе","🚩 Сұрақтағы қате"],["✓ В «Моих ошибках»","✓ «Қателерімде»"],["Незаконченная игра","Аяқталмаған ойын"],["placeholder=\"своё\"","placeholder=\"өзіңіз\""],[">Ответить</button>",">Жауап беру</button>"],[">Сбросить</button>",">Тазарту</button>"],["имя и его значение","есім және мағынасы"],[">Неверно</button>",">Қате</button>"],["Из текстов сайта","Сайт мәтіндерінен"],["<b>Сложность</b>","<b>Күрделілік</b>"],["Намаз (по книге)","Намаз (кітап бойынша)"],["Максимум — 100.","Ең көбі — 100."],["Время на вопрос","Бір сұраққа уақыт"],[">Верно</button>",">Дұрыс</button>"],["Верно / неверно","Дұрыс / қате"],["Правильно: <b>","Дұрысы: <b>"],["✓ В заучивании","✓ Жаттауда"],["🧠 В заучивание","🧠 Жаттауға"],["📝 В мои ошибки","📝 Қателеріме"],["Выберите режим","Режимді таңдаңыз"],[" вар.</button>"," нұсқа</button>"],["99 имён Аллаха","Аллаһтың 99 есімі"],["Арабские буквы","Араб әріптері"],["Собери из слов","Сөздерден құра"],["⏰ Время вышло","⏰ Уақыт бітті"],["Виды вопросов","Сұрақ түрлері"],["<span>Вопрос ","<span>Сұрақ "],["▶ Продолжить","▶ Жалғастыру"],["<b>Число</b>","<b>Сан</b>"],[">Результат<",">Нәтиже<"],["<b>Темы</b>","<b>Тақырыптар</b>"],["выбрать все","барлығын таңдау"],[" с</button>"," с</button>"],["Суры Корана","Құран сүрелері"],["✓ Разобрал","✓ Талдадым"],["без лимита","шектеусіз"],["↩ Вернуть","↩ Қайтару"],["❌ Неверно","❌ Қате"],[">Удалить<",">Жою<"],["🔊 Слушать","🔊 Тыңдау"],["▶ Начать","▶ Бастау"],["Далее →","Келесі →"],["✅ Верно","✅ Дұрыс"],["← Режим","← Режим"],["⏸ Пауза","⏸ Үзіліс"],["✕ Выйти","✕ Шығу"],["На слух","Естіп тану"],["Средняя","Орташа"],["Сложная","Күрделі"],["Лёгкая","Жеңіл"],[">Все (",">Барлығы ("]];
     function qzKk(s) { if (!(typeof isKk === 'function' && isKk())) return s; s = String(s); for (var i = 0; i < QZ_KK.length; i++) s = s.split(QZ_KK[i][0]).join(QZ_KK[i][1]); return s; }
     const QZ_TYPES = [
       { id: 'choice', ic: '🔘', t: 'Тест', d: 'выбрать ответ из вариантов' },
@@ -53601,8 +53722,12 @@ function startApp() {
       { id: 'surah', grp: 'ext', ic: '📖', t: 'Суры Корана', d: 'номера, число аятов, аяты', types: ['choice', 'tf', 'num', 'build', 'listen'] },
       { id: 'dua', grp: 'ext', ic: '🤲', t: 'Дуа (Хисн аль-муслим)', d: 'когда читают, что означают', types: ['choice', 'tf', 'build', 'listen'] },
       { id: 'salah', grp: 'site', ic: '🧎', t: 'Намаз: правила', d: 'фарзы, ваджибы, сунны, что нарушает, что делать, если забыл', types: ['choice', 'tf'] },
+      { id: 'taharah', grp: 'site', ic: '💧', t: 'Очищение (тахарат)', d: 'фарзы и сунны вуду, гусля, таяммума; что нарушает; наджаса', types: ['choice', 'tf'] },
       { id: 'letters', grp: 'site', ic: '🔤', t: 'Арабские буквы', d: 'названия букв, звуки', types: ['choice', 'tf', 'listen'] }
     ];
+    // 7.136: о чём вопросы в теме «Намаз: правила» — можно отметить несколько
+    const QZ_SALAH_SUB = [['mix', '🔀 Вперемешку', '🔀 Аралас'], ['shurut', 'Шарты', 'Шарттар'], ['arkan', 'Фарзы', 'Парыздар'], ['wajib', 'Ваджибы', 'Уәжіптер'], ['sunan', 'Сунны и мустахабы', 'Сүннеттер мен мұстахабтар'],
+      ['brk', 'Нарушает / не нарушает', 'Бұзады / бұзбайды'], ['makruh', 'Макрух', 'Мәкрүһ'], ['forgot', 'Если забыл', 'Ұмытып кетсе'], ['scen', 'Ситуации', 'Жағдайлар'], ['surahs', 'Суры в намазе', 'Намаздағы сүрелер']];
     let _qz = null;        // текущая игра: { cfg, qs, i, ans, rem, answered, paused }
     let _qzTimer = null, _qzAudio = null;
 
@@ -53615,6 +53740,7 @@ function startApp() {
         if (QZ_DIFF.some(function(x) { return x.id === o.diff; })) d.diff = o.diff;
         if (+o.count >= 1 && +o.count <= 100) d.count = Math.floor(+o.count);
         if (QZ_TIMERS.indexOf(+o.timer) >= 0) d.timer = +o.timer;
+        if (Array.isArray(o.salahSub)) { const ss = o.salahSub.filter(function (x) { return QZ_SALAH_SUB.some(function (y) { return y[0] === x; }); }); if (ss.length) d.salahSub = ss; }
       } catch (e) {}
       return d;
     }
@@ -53971,7 +54097,40 @@ function startApp() {
       { q: ['Как совершают саджда сахв?', 'Сәһу сәждесі қалай жасалады?'],
         a: ['После ташаххуда последнего сидения — салам вправо, две сажды, снова ташаххуд, салават, дуа и салам', 'Соңғы отырудағы тәшәһһудтан кейін — оңға сәлем, екі сәжде, қайта тәшәһһуд, салауат, дұға және сәлем'],
         w: [['Полный салам в обе стороны, потом две сажды без ташаххуда', 'Екі жаққа толық сәлем, сосын тәшәһһудсыз екі сәжде'], ['Две сажды до ташаххуда последнего сидения, затем салам', 'Соңғы отырудың тәшәһһудына дейін екі сәжде, сосын сәлем'], ['Одна сажда сразу после руку‘', 'Рукуғтан кейін бірден бір сәжде']],
-        e: ['Порядок саджда сахв по книге (с. 143). Если сделать её до салама, намаз действителен, но это макрух танзихи.', 'Кітап бойынша сәһу сәждесінің тәртібі (143-б.). Сәлемге дейін жасаса, намаз жарамды, бірақ бұл — мәкрүһ танзиһи.'] }
+        e: ['Порядок саджда сахв по книге (с. 143). Если сделать её до салама, намаз действителен, но это макрух танзихи.', 'Кітап бойынша сәһу сәждесінің тәртібі (143-б.). Сәлемге дейін жасаса, намаз жарамды, бірақ бұл — мәкрүһ танзиһи.'] },
+      // 7.136: ещё ситуации из той же главы (с. 141–143)
+      { q: ['По забывчивости прочитал аль-Фатиху два раза подряд, и сура из-за этого задержалась. Что нужно?', 'Ұмытып әл-Фатиханы қатарынан екі рет оқыды, сол себепті сүре кешікті. Не керек?'],
+        a: ['Саджда сахв в конце намаза', 'Намаз соңында сәһу сәждесі'],
+        w: [['Ничего — лишнее чтение Корана не вредит', 'Ештеңе — артық оқу зиян емес'], ['Начать намаз заново', 'Намазды қайта бастау'], ['Прочитать аль-Фатиху ещё раз в конце', 'Соңында әл-Фатиханы тағы оқу']],
+        e: ['Если прочитал аль-Фатиху дважды и этим задержал суру, — саджда сахв (с. 141, п. 4).', 'Әл-Фатиханы екі рет оқып, сүрені кешіктірсе — сәһу сәждесі (141-б., 4-т.).'] },
+      { q: ['Имам в зухре по забывчивости стал читать вслух. Что нужно?', 'Имам бесін намазында ұмытып дауыстап оқыды. Не керек?'],
+        a: ['Саджда сахв — имаму и стоящим за ним', 'Сәһу сәждесі — имамға да, оған ұйығандарға да'],
+        w: [['Ничего — громкость чтения не важна', 'Ештеңе — дауыс маңызды емес'], ['Намаз нужно совершить заново', 'Намазды қайта оқу керек'], ['Саджда сахв только тем, кто за имамом', 'Сәһу тек имамға ұйығандарға']],
+        e: ['Если имам читал вслух в «тихом» намазе или про себя в «громком», — саджда сахв (с. 141, п. 10–11); за ошибку имама её делают и стоящие за ним (с. 142).', 'Имам «іштей» оқылатын намазда дауыстап, не «дауыстап» оқылатын намазда іштей оқыса — сәһу сәждесі (141-б., 10–11-т.); имамның қатесі үшін оған ұйығандар да жасайды (142-б.).'] },
+      { q: ['В витре забыл прочитать дуа кунут и вспомнил уже после руку‘. Что нужно?', 'Үтірде құнұт дұғасын ұмытып, рукұғтан кейін есіне түсті. Не керек?'],
+        a: ['Саджда сахв в конце намаза', 'Намаз соңында сәһу сәждесі'],
+        w: [['Ничего — кунут лишь желателен', 'Ештеңе — құнұт тек мұстахаб'], ['Начать витр заново', 'Үтірді қайта бастау'], ['Прочитать кунут после салама', 'Құнұтты сәлемнен кейін оқу']],
+        e: ['Если в витре оставил кунут перед руку‘ (или его такбир), — саджда сахв (с. 141, п. 8–9).', 'Үтірде рукұғ алдындағы құнұтты (не оның тәкбірін) қалдырса — сәһу сәждесі (141-б., 8–9-т.).'] },
+      { q: ['В 4-ракаатном нафле в 3-м ракаате забыл добавить суру после аль-Фатихи. Что нужно?', 'Төрт ракағатты нәпілдің 3-ракағатында әл-Фатихадан кейін сүре қосуды ұмытты. Не керек?'],
+        a: ['Саджда сахв — в нафле сура нужна в каждом ракаате', 'Сәһу сәждесі — нәпілде сүре әр ракағатта керек'],
+        w: [['Ничего — в 3-м и 4-м ракаатах сура не нужна', 'Ештеңе — 3–4-ракағатта сүре керек емес'], ['Намаз нужно совершить заново', 'Намазды қайта оқу керек'], ['Добавить ещё один ракаат', 'Тағы бір ракағат қосу']],
+        e: ['В нафле и витре суру добавляют в каждом ракаате; если забыл — саджда сахв (с. 141, п. 3).', 'Нәпіл мен үтірде сүре әр ракағатта қосылады; ұмытса — сәһу сәждесі (141-б., 3-т.).'] },
+      { q: ['В пятничном намазе, где очень много людей, имам по забывчивости оставил ваджиб. Обязательно ли делать саджда сахв?', 'Адам өте көп жұма намазында имам ұмытып уәжіпті қалдырды. Сәһу сәждесін міндетті түрде жасау керек пе?'],
+        a: ['Нет — при большом скоплении людей она отпадает, чтобы люди не запутались', 'Жоқ — адам көп болса, жұрт шатаспас үшін ол түседі'],
+        w: [['Да — без неё намаз недействителен', 'Иә — онсыз намаз жарамсыз'], ['Да, но только имаму', 'Иә, бірақ тек имамға'], ['Нужно повторить пятничный намаз', 'Жұма намазын қайта оқу керек']],
+        e: ['В джума и праздничных намазах при большом числе людей саджда сахв отпадает, чтобы молящиеся не запутались (с. 143, п. 1–2).', 'Жұма мен айт намаздарында адам көп болса, жұрт шатаспас үшін сәһу сәждесі түседі (143-б., 1–2-т.).'] },
+      { q: ['Должен был сделать саджда сахв, но после салама заговорил с человеком. Что теперь?', 'Сәһу сәждесін жасауы керек еді, бірақ сәлемнен кейін біреумен сөйлесіп қойды. Енді не болады?'],
+        a: ['Саджда сахв уже не делают — она отпала', 'Сәһу сәждесі енді жасалмайды — түсіп қалды'],
+        w: [['Сразу сделать саджда сахв', 'Бірден сәһу сәждесін жасау'], ['Сделать её в следующем намазе', 'Келесі намазда жасау'], ['Сделать её дома перед сном', 'Үйде ұйқы алдында жасау']],
+        e: ['Если после салама сделал что-то несовместимое с намазом (например, заговорил), саджда сахв отпадает (с. 143, п. 5).', 'Сәлемнен кейін намазға сыйыспайтын іс жасаса (мысалы, сөйлесе), сәһу сәждесі түседі (143-б., 5-т.).'] },
+      { q: ['Должен был сделать саджда сахв, но дал салам с намерением выйти из намаза. Сразу вспомнил, не разговаривал и не отворачивался от киблы. Что делать?', 'Сәһу сәждесін жасауы керек еді, бірақ намаздан шығу ниетімен сәлем берді. Бірден есіне түсті, сөйлеген жоқ, құбыладан бұрылған жоқ. Не істейді?'],
+        a: ['Сделать саджда сахв — пока ничего несовместимого с намазом не сделал', 'Сәһу сәждесін жасайды — намазға сыйыспайтын іс жасамағанша'],
+        w: [['Уже поздно — сахв отпала', 'Енді кеш — сәһу түсті'], ['Совершить намаз заново', 'Намазды қайта оқу'], ['Добавить ещё один ракаат', 'Тағы бір ракағат қосу']],
+        e: ['Кто дал салам, чтобы выйти из намаза, хотя был должен саджда сахв, делает её, пока не совершил ничего несовместимого с намазом — не отвернулся от киблы и не заговорил (с. 142).', 'Сәһу міндет бола тұра намаздан шығу үшін сәлем берген кісі намазға сыйыспайтын іс жасамағанша — құбыладан бұрылмай, сөйлемей тұрып — сәһуді жасайды (142-б.).'] },
+      { q: ['В фаджре дал салам, чтобы сделать саджда сахв, и в этот момент взошло солнце. Что делать?', 'Таң намазында сәһу жасау үшін сәлем берді, сол сәтте күн шықты. Не істейді?'],
+        a: ['Саджда сахв отпадает', 'Сәһу сәждесі түседі'],
+        w: [['Сделать саджда сахв всё равно', 'Бәрібір сәһу сәждесін жасау'], ['Подождать, пока солнце поднимется, и сделать её', 'Күн көтерілгенше күтіп, сосын жасау'], ['Сделать её в зухре', 'Бесінде жасау']],
+        e: ['Саджда сахв отпадает, если в фаджре после салама взошло солнце, а в асре — солнце покраснело (с. 143, п. 3–4).', 'Таң намазында сәлемнен кейін күн шықса, екінтіде күн қызарса — сәһу сәждесі түседі (143-б., 3–4-т.).'] },
     ];
     function qzsItems(B, sec, maxLen) { // пункты раздела без «особых случаев», с текстом на нужном языке
       const special = {}; try { ((B.order && B.order.special) || []).forEach(function (k) { special[k] = 1; }); } catch (e) {}
@@ -53990,14 +54149,30 @@ function startApp() {
       const src = qzL(QZS_SRC[0], QZS_SRC[1]), base = { topic: 'salah', type: type, mem: null };
       const T = qzL('Верно', 'Дұрыс'), F = qzL('Неверно', 'Қате');
       const explOf = function (it, label) { return src + ' · ' + label + ': «' + it.tx + '»' + (it.d ? ' — ' + it.d : ''); };
-      const pickFrom = function (secs, maxLen) { const all = [].concat.apply([], secs.map(function (s) { return qzsItems(B, s, maxLen); })); return all.length ? qzPick(r, all) : null; };
-      const kinds = type === 'tf'
-        ? (diff === 'easy' ? ['tfCls'] : diff === 'mid' ? ['tfCls', 'tfBrk', 'tfBrk'] : ['tfCls', 'tfBrk', 'tfScen', 'tfScen'])
-        : (diff === 'easy' ? ['cls', 'cls', 'pickBrk'] : diff === 'mid' ? ['cls', 'brk', 'mak', 'forgot', 'odd'] : ['scen', 'scen', 'forgot2', 'three', 'odd', 'forgot']);
-      const kind = qzPick(r, kinds);
+      // 7.136: разнообразие — сначала пункты, которых ещё не было в этой игре; если все были — хотя бы не из последних вопросов
+      const used = ctx.usedKeys || new Set(), recent = ctx.recentKeys || [];
+      const fresh = function (all, keyOf) { const a = all.filter(function (x) { return !used.has(keyOf(x)); }); if (a.length) return a; const b = all.filter(function (x) { return recent.indexOf(keyOf(x)) < 0; }); return b.length ? b : all; };
+      const itKey = function (x) { return x.sec + ':' + x.i; };
+      let lastKey = null;
+      const pickFrom = function (secs, maxLen) { const all = [].concat.apply([], secs.map(function (s) { return qzsItems(B, s, maxLen); })); if (!all.length) return null; const it = qzPick(r, fresh(all, itKey)); lastKey = itKey(it); return it; };
       const CLS_ALL = ['shurut', 'arkan', 'wajib', 'sunan', 'mustahabb'];
+      const subs = cfg.salahSub && cfg.salahSub.length ? cfg.salahSub : ['mix'], mix = subs.indexOf('mix') >= 0, has = function (k) { return mix || subs.indexOf(k) >= 0; };
+      const clsSel = CLS_ALL.filter(function (c) { return !mix && subs.indexOf(c === 'mustahabb' ? 'sunan' : c) >= 0; });
+      const CLS = clsSel.length ? clsSel : CLS_ALL, clsOn = mix || clsSel.length > 0;
+      const KIND_OK = { cls: clsOn && CLS.length > 1, pick: clsOn, tfCls: clsOn, odd: clsOn, forgot: has('forgot') || clsSel.some(function (c) { return c !== 'shurut'; }), forgot2: has('forgot'),
+        pickBrk: has('brk'), brk: has('brk'), tfBrk: has('brk'), tfBrkE: has('brk'), three: has('brk') || has('makruh'), mak: has('makruh'), scen: has('scen') || (!mix && has('forgot')), tfScen: has('scen'), sorder: has('surahs'), tfSorder: has('surahs') };
+      const KIND_DIFF = type === 'tf'
+        ? (diff === 'easy' ? ['tfCls', 'tfSorder', 'tfBrkE'] : diff === 'mid' ? ['tfCls', 'tfBrk', 'tfBrk', 'tfSorder'] : ['tfCls', 'tfBrk', 'tfScen', 'tfScen', 'tfSorder'])
+        : (diff === 'easy' ? ['cls', 'cls', 'pick', 'pickBrk', 'sorder'] : diff === 'mid' ? ['cls', 'pick', 'brk', 'mak', 'forgot', 'odd', 'sorder'] : ['scen', 'scen', 'forgot2', 'three', 'odd', 'forgot', 'pick', 'sorder']);
+      const KIND_ANY = type === 'tf' ? ['tfCls', 'tfBrk', 'tfScen', 'tfSorder'] : ['cls', 'pick', 'pickBrk', 'brk', 'mak', 'forgot', 'forgot2', 'odd', 'three', 'scen', 'sorder'];
+      let kinds = KIND_DIFF.filter(function (k) { return KIND_OK[k]; });
+      if (!kinds.length) kinds = KIND_ANY.filter(function (k) { return KIND_OK[k]; });
+      if (!kinds.length) return null;
+      if (kinds.length > 1 && ctx.lastKind) { const k2 = kinds.filter(function (k) { return k !== ctx.lastKind; }); if (k2.length) kinds = k2; }
+      const kind = qzPick(r, kinds);
+      const out = (function () {
       if (kind === 'cls') { // какой это вид правила
-        const it = pickFrom(CLS_ALL, 160); if (!it) return null;
+        const it = pickFrom(CLS, 160); if (!it) return null;
         const wr = CLS_ALL.filter(function (s) { return s !== it.sec && !(diff === 'easy' && ((it.sec === 'shurut' && s === 'arkan') || (it.sec === 'arkan' && s === 'shurut'))); }).map(C);
         return Object.assign({}, base, { id: 'h.cls.' + it.sec + '.' + it.i, kind: 'choice', q: qzL('К какому виду относится в намазе: «', 'Намазда бұл қай түрге жатады: «') + it.tx + '»?', correctText: C(it.sec), opts: qzOpts(r, C(it.sec), wr, Math.min(N, 5)), expl: explOf(it, C(it.sec)) });
       }
@@ -54024,7 +54199,8 @@ function startApp() {
       }
       if (kind === 'forgot' || kind === 'forgot2') { // что делать, если пропустил (по забывчивости / нарочно)
         const deliberate = kind === 'forgot2';
-        const secs = deliberate ? ['wajib', 'wajib', 'sunan'] : ['arkan', 'wajib', 'wajib', 'sunan', 'mustahabb'];
+        let secs = deliberate ? ['wajib', 'wajib', 'sunan'] : ['arkan', 'wajib', 'wajib', 'sunan', 'mustahabb'];
+        if (clsSel.length && !has('forgot')) { const s2 = secs.filter(function (x) { return clsSel.indexOf(x) >= 0; }); if (s2.length) secs = s2; }
         const it = pickFrom(secs, 160); if (!it) return null;
         if (it.sec === 'wajib' && /салам|сәлем/i.test(it.tx)) return null;
         let ok;
@@ -54040,25 +54216,63 @@ function startApp() {
       }
       if (kind === 'odd') { // найди лишнее: три одного вида, одно — другого
         const pairs = diff === 'hard' ? [['makruh', 'mufsidat'], ['mufsidat', 'makruh'], ['wajib', 'sunan'], ['sunan', 'wajib']] : [['wajib', 'sunan'], ['sunan', 'wajib'], ['mufsidat', 'sunan'], ['arkan', 'mustahabb']];
-        const pr = qzPick(r, pairs), same = qzShuf(r, qzsItems(B, pr[0], 90)).slice(0, Math.min(3, N - 1)), odd = pickFrom([pr[1]], 90);
+        let prs = pairs; if (!mix) { const p2 = pairs.filter(function (p) { return (clsSel.indexOf(p[0]) >= 0 || clsSel.indexOf(p[1]) >= 0) || (has('brk') && (p[0] === 'mufsidat' || p[1] === 'mufsidat')) || (has('makruh') && (p[0] === 'makruh' || p[1] === 'makruh')); }); if (p2.length) prs = p2; }
+        const pr = qzPick(r, prs), same = qzShuf(r, qzsItems(B, pr[0], 90)).slice(0, Math.min(3, N - 1)), odd = pickFrom([pr[1]], 90);
         if (same.length < 2 || !odd) return null;
         const qMap = { wajib: ['Что из этого НЕ ваджиб?', 'Мыналардың қайсысы уәжіп ЕМЕС?'], sunan: ['Что из этого НЕ сунна?', 'Мыналардың қайсысы сүннет ЕМЕС?'], makruh: ['Что из этого НЕ просто макрух, а нарушает намаз?', 'Мыналардың қайсысы жай мәкрүһ ЕМЕС, намазды бұзады?'], mufsidat: ['Что из этого НЕ нарушает намаз?', 'Мыналардың қайсысы намазды бұзбайды?'], arkan: ['Что из этого НЕ фарз намаза?', 'Мыналардың қайсысы намаздың парызы ЕМЕС?'] };
         return Object.assign({}, base, { id: 'h.odd.' + pr[0] + '.' + odd.sec + '.' + odd.i, kind: 'choice', q: qzL(qMap[pr[0]][0], qMap[pr[0]][1]), correctText: odd.tx,
           opts: qzShuf(r, same.map(function (x) { return { t: x.tx, ok: false }; }).concat([{ t: odd.tx, ok: true }])), expl: explOf(odd, pr[1] === 'mufsidat' ? A('brk') : pr[1] === 'makruh' ? A('isMak') : C(pr[1])) });
       }
       if (kind === 'scen' || kind === 'tfScen') {
-        const i = Math.floor(r() * QZS_SCEN.length), s = QZS_SCEN[i], L = qzL(0, 1) ? 1 : 0;
+        const i = qzPick(r, fresh(QZS_SCEN.map(function (x, k) { return k; }), function (k) { return 'sc:' + k; })), s = QZS_SCEN[i], L = qzL(0, 1) ? 1 : 0; lastKey = 'sc:' + i;
         const ok = s.a[L], wr = s.w.map(function (x) { return x[L]; });
         if (kind === 'scen') return Object.assign({}, base, { id: 'h.sc.' + i, kind: 'choice', q: s.q[L], correctText: ok, opts: qzOpts(r, ok, wr, Math.min(N, wr.length + 1)), expl: src + ': ' + s.e[L] });
         const truth = r() < 0.5, shown = truth ? ok : qzPick(r, wr);
         return Object.assign({}, base, { id: 'h.tsc.' + i + '.' + (truth ? 'a' : wr.indexOf(shown)), kind: 'tf', q: s.q[L] + ' — ' + shown + '.', truth: truth, correctText: truth ? T : F + ' (' + ok + ')', expl: src + ': ' + s.e[L] });
       }
+      if (kind === 'pick') { // «Что из этого — сунна намаза?»: верный пункт выбранного вида, неверные — из других видов
+        const it = pickFrom(CLS, 110); if (!it) return null;
+        const far = { shurut: ['sunan', 'mustahabb', 'makruh'], arkan: ['sunan', 'mustahabb', 'makruh'], wajib: ['mustahabb', 'makruh', 'shurut'], sunan: ['arkan', 'shurut', 'makruh'], mustahabb: ['arkan', 'wajib', 'shurut'] };
+        const near = { shurut: ['arkan', 'wajib', 'sunan'], arkan: ['wajib', 'shurut', 'sunan'], wajib: ['sunan', 'arkan', 'mustahabb'], sunan: ['wajib', 'mustahabb', 'arkan'], mustahabb: ['sunan', 'wajib', 'makruh'] };
+        const wr = [].concat.apply([], (diff === 'easy' ? far : near)[it.sec].map(function (x) { return qzsItems(B, x, 110).map(function (y) { return y.tx; }); }));
+        const qT = { shurut: ['Что из этого — шарт (условие) намаза?', 'Мыналардың қайсысы — намаздың шарты?'], arkan: ['Что из этого — фарз (рукн) намаза?', 'Мыналардың қайсысы — намаздың парызы (рүкні)?'], wajib: ['Что из этого — ваджиб намаза?', 'Мыналардың қайсысы — намаздың уәжібі?'], sunan: ['Что из этого — сунна намаза?', 'Мыналардың қайсысы — намаздың сүннеті?'], mustahabb: ['Что из этого — мустахаб (желательное) в намазе?', 'Мыналардың қайсысы — намаздағы мұстахаб?'] }[it.sec];
+        return Object.assign({}, base, { id: 'h.pk.' + it.sec + '.' + it.i, kind: 'choice', q: qzL(qT[0], qT[1]), correctText: it.tx, opts: qzOpts(r, it.tx, wr, Math.min(N, 5)), expl: explOf(it, C(it.sec)) });
+      }
+      if (kind === 'sorder' || kind === 'tfSorder') { // 7.136: порядок сур в двух ракаатах (книга: макрух — п. 16–20 раздела «макрух»)
+        const SN = function (n) { return n + ' «' + qzSurahName(n) + '»'; };
+        const ok = qzL('Так правильно — по порядку Корана', 'Дұрыс — Құран ретімен'), mak = A('makruh'), nm = A('notMak'), brk = A('brk'), sw = qzL('Нужна саджда сахв', 'Сәһу сәждесі керек');
+        const cases = ['order', 'rev', 'skip', 'same', 'sameNafl', 'revForgot', 'wajibQ'];
+        const cs = qzPick(r, fresh(cases, function (c) { return 'so:' + c; })); lastKey = 'so:' + cs;
+        const a = 93 + Math.floor(r() * 19); // 93…111: у каждой суры есть следующая и через одну
+        const MK = function (i) { return B.makruh[i] ? qzL(B.makruh[i].ru, B.makruh[i].kk || B.makruh[i].ru) : ''; };
+        let q, right, ex;
+        const two = function (x, y, nafl) { return qzL('В ' + (nafl ? 'нафле' : 'фарзе') + ' в 1-м ракаате прочитал суру ' + SN(x) + ', во 2-м — ' + SN(y) + '.', (nafl ? 'Нәпілде' : 'Парызда') + ' 1-ракағатта ' + SN(x) + ' сүресін, 2-сінде ' + SN(y) + ' сүресін оқыды.'); };
+        if (cs === 'order') { q = two(a, a + 1); right = ok; ex = qzL('Суры идут по порядку Корана — так и надо.', 'Сүрелер Құран ретімен — солай болуы керек.'); }
+        else if (cs === 'rev') { q = two(a + 1, a) + qzL(' Нарочно.', ' Әдейі.'); right = mak; ex = MK(16); }
+        else if (cs === 'revForgot') { q = two(a + 1, a) + qzL(' По забывчивости.', ' Ұмытып.'); right = nm; ex = MK(16); }
+        else if (cs === 'skip') { q = two(a, a + 2) + qzL(' Сура ' + SN(a + 1) + ' (короткая) пропущена.', ' Арасындағы ' + SN(a + 1) + ' (қысқа) сүресі аттап кетілді.'); right = mak; ex = MK(17); }
+        else if (cs === 'same') { q = qzL('В фарзе в обоих ракаатах прочитал одну и ту же суру ' + SN(a) + ', хотя знает другие.', 'Парыздың екі ракағатында да басқа сүрелерді біле тұра бір ' + SN(a) + ' сүресін оқыды.'); right = mak; ex = MK(18); }
+        else if (cs === 'sameNafl') { q = qzL('В нафле в обоих ракаатах прочитал одну и ту же суру ' + SN(a) + '.', 'Нәпілдің екі ракағатында бір ' + SN(a) + ' сүресін оқыды.'); right = nm; ex = (B.notMakruh[3] ? qzL(B.notMakruh[3].ru, B.notMakruh[3].kk || B.notMakruh[3].ru) : ''); }
+        else { const b = a + 1; q = qzL('Читать суру ' + SN(b) + ' во 2-м ракаате после суры ' + SN(a) + ' в 1-м — это ваджиб? Что будет, если нарочно нарушить порядок?', SN(a) + ' сүресінен кейін 2-ракағатта ' + SN(b) + ' сүресін оқу — уәжіп пе? Ретін әдейі бұзса не болады?');
+          right = qzL('Не ваджиб: нарочно не по порядку — макрух, саджда сахв не нужна', 'Уәжіп емес: ретін әдейі бұзу — мәкрүһ, сәһу керек емес'); ex = MK(16); }
+        const pool = cs === 'wajibQ' ? [qzL('Ваджиб: если нарушить — саджда сахв', 'Уәжіп: бұзса — сәһу сәждесі'), qzL('Фарз: если нарушить — намаз недействителен', 'Парыз: бұзса — намаз жарамсыз'), qzL('Сунна: нарушить можно, это даже не макрух', 'Сүннет: бұзуға болады, тіпті мәкрүһ емес')]
+          : [ok, mak, nm, brk, sw];
+        const expl = src + ': ' + ex;
+        if (kind === 'sorder') return Object.assign({}, base, { id: 'h.so.' + cs + '.' + a, kind: 'choice', q: q + (cs === 'wajibQ' ? '' : qzL(' Как это?', ' Бұл қалай?')), correctText: right, opts: qzOpts(r, right, pool.filter(function (x) { return x !== right && !(x === ok && right === nm) && !(x === nm && right === ok); }), Math.min(N, 4)), expl: expl });
+        const truth = r() < 0.5, wrongs = pool.filter(function (x) { return x !== right && !(x === ok && right === nm) && !(x === nm && right === ok); }), shown = truth ? right : qzPick(r, wrongs);
+        return Object.assign({}, base, { id: 'h.tso.' + cs + '.' + a + '.' + (truth ? 'a' : wrongs.indexOf(shown)), kind: 'tf', q: q + ' — ' + shown + '.', truth: truth, correctText: truth ? T : F + ' (' + right + ')', expl: expl });
+      }
       if (kind === 'tfCls') {
-        const it = pickFrom(CLS_ALL, 160); if (!it) return null;
+        const it = pickFrom(CLS, 160); if (!it) return null;
         const far = { shurut: ['sunan', 'mustahabb'], arkan: ['sunan', 'mustahabb'], wajib: ['mustahabb', 'shurut'], sunan: ['arkan', 'shurut'], mustahabb: ['arkan', 'wajib'] };
         const near = { shurut: ['arkan', 'wajib'], arkan: ['wajib', 'shurut'], wajib: ['sunan', 'arkan'], sunan: ['wajib', 'mustahabb'], mustahabb: ['sunan', 'wajib'] };
         const truth = r() < 0.5, shownSec = truth ? it.sec : qzPick(r, diff === 'easy' ? far[it.sec] : near[it.sec]);
         return Object.assign({}, base, { id: 'h.tfc.' + it.sec + '.' + it.i + '.' + shownSec, kind: 'tf', q: '«' + it.tx.replace(/\.$/, '') + '» — ' + qzL('это ' + QZS_IS[shownSec][0], QZS_IS[shownSec][1]) + '.', truth: truth, correctText: truth ? T : F + ' (' + C(it.sec) + ')', expl: explOf(it, C(it.sec)) });
+      }
+      if (kind === 'tfBrkE') { // лёгкий, без ловушек: явное нарушение или обычная сунна намаза
+        const it = pickFrom(['mufsidat', 'sunan'], 120); if (!it) return null;
+        const truth = it.sec === 'mufsidat';
+        return Object.assign({}, base, { id: 'h.tfe.' + it.sec + '.' + it.i, kind: 'tf', q: qzL('Это нарушает намаз: «', 'Бұл намазды бұзады: «') + it.tx + '».', truth: truth, correctText: truth ? T : F + ' (' + qzL('это сунна намаза', 'бұл — намаздың сүннеті') + ')', expl: explOf(it, truth ? A('brk') : C('sunan')) });
       }
       if (kind === 'tfBrk') { // ловушки: «не нарушает» и макрух выдаются за нарушение
         const it = pickFrom(['mufsidat', 'notNull', 'makruh'], 200); if (!it) return null;
@@ -54066,6 +54280,54 @@ function startApp() {
         return Object.assign({}, base, { id: 'h.tfb.' + it.sec + '.' + it.id, kind: 'tf', q: qzL('Это нарушает намаз: «', 'Бұл намазды бұзады: «') + it.tx + '».', truth: truth, correctText: truth ? T : F + ' (' + (it.sec === 'makruh' ? A('makruh') : A('nobrk')) + ')', expl: explOf(it, truth ? A('brk') : (it.sec === 'makruh' ? A('makruh') : A('nobrk'))) });
       }
       return null;
+      })();
+      if (out) { out.key = lastKey; out.sk = kind; }
+      return out;
+    }
+    // 7.136: вопросы по разделу «Очищение» (данные TAHARAH_BOOK — по книге, с номерами страниц)
+    const TH_LBL = { arkan: ['Фарз', 'парызы'], shurut: ['Условие (шарт)', 'шарты'], sunan: ['Сунна', 'сүннеті'], mustahabb: ['Адаб (желательно)', 'әдебі (мұстахабы)'], makruh: ['Макрух', 'мәкрүһі'] };
+    const TH_IN = { wudu: 'Дәретте', tayammum: 'Тәйәммумда', ghusl: 'Ғұсылда', masah: 'Мәсіхте' };
+    const TH_OF = { wudu: ['вуду', 'дәреттің'], tayammum: ['таяммума', 'тәйәммумның'], ghusl: ['гусля', 'ғұсылдың'], masah: ['масха', 'мәсіхтің'] };
+    const TH_BRK = { wudu: ['Нарушает ли вуду', 'Дәретті бұза ма'], tayammum: ['Нарушает ли таяммум', 'Тәйәммумды бұза ма'], masah: ['Нарушает ли масх по хуффам', 'Мәсіге тартылған мәсіхті бұза ма'] };
+    function qzGenTaharah(type, cfg, r, ctx) {
+      if (typeof TAHARAH_BOOK === 'undefined') return null;
+      const L = qzL(0, 1) ? 1 : 0, src = qzL('Книга «Аль-Фикх аль-Муяссар»', '«Әл-Фиқһ әл-Муяссар» кітабы'), T = qzL('Верно', 'Дұрыс'), F = qzL('Неверно', 'Қате');
+      const used = ctx.usedKeys || new Set(), recent = ctx.recentKeys || [];
+      const items = [];
+      TAHARAH_BOOK.parts.forEach(function (P) { P.s.forEach(function (S, si) { S[3].forEach(function (it, ii) { if (it[L].length <= 150) items.push({ part: P.id, kind: S[0], tx: it[L].replace(/\.$/, ''), pg: it[2], key: 'th:' + P.id + ':' + si + ':' + ii }); }); }); });
+      const fresh = function (a) { const x = a.filter(function (y) { return !used.has(y.key); }); if (x.length) return x; const z = a.filter(function (y) { return recent.indexOf(y.key) < 0; }); return z.length ? z : a; };
+      const pick = function (f) { const a = items.filter(f); return a.length ? qzPick(r, fresh(a)) : null; };
+      const N = QZ_DIFF.find(function (x) { return x.id === cfg.diff; }).opts, diff = cfg.diff;
+      const expl = function (it, lab) { return src + ', ' + qzL('с. ', '') + it.pg + qzL('', '-б.') + ' · ' + lab + ': «' + it.tx + '»'; };
+      const kinds = type === 'tf' ? ['tfCls', 'tfBrk', 'tfNaj'] : (diff === 'easy' ? ['cls', 'brk', 'naj'] : ['cls', 'cls', 'brk', 'naj', 'pick']);
+      let ks = kinds; if (ks.length > 1 && ctx.lastKindTh) { const k2 = ks.filter(function (k) { return k !== ctx.lastKindTh; }); if (k2.length) ks = k2; }
+      const kind = qzPick(r, ks);
+      const base = { topic: 'taharah', type: type, mem: null };
+      let q = null, it = null;
+      const CL = function (k, part) { return qzL(TH_LBL[k][0] + ' ' + TH_OF[part][0], TH_OF[part][1].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + TH_LBL[k][1]); };
+      if (kind === 'cls' || kind === 'tfCls' || kind === 'pick') {
+        it = pick(function (x) { return TH_LBL[x.kind] && TH_OF[x.part]; }); if (!it) return null;
+        const kindsIn = Object.keys(TH_LBL).filter(function (k) { return items.some(function (y) { return y.part === it.part && y.kind === k; }); });
+        const ok = CL(it.kind, it.part);
+        if (kind === 'cls') q = { id: 't.c.' + it.key, kind: 'choice', q: qzL('Что это ' + ({ wudu: 'в вуду', tayammum: 'в таяммуме', ghusl: 'в гусле', masah: 'в масхе' })[it.part] + ': «', TH_IN[it.part] + ' бұл не: «') + it.tx + '»?', correctText: ok, opts: qzOpts(r, ok, kindsIn.filter(function (k) { return k !== it.kind; }).map(function (k) { return CL(k, it.part); }), Math.min(N, kindsIn.length)), expl: expl(it, ok) };
+        else if (kind === 'pick') { const wr = items.filter(function (y) { return y.part === it.part && y.kind !== it.kind && TH_LBL[y.kind]; }).map(function (y) { return y.tx; });
+          q = { id: 't.p.' + it.key, kind: 'choice', q: qzL('Что из этого — ' + TH_LBL[it.kind][0].toLowerCase() + ' ' + TH_OF[it.part][0] + '?', 'Мыналардың қайсысы — ' + TH_OF[it.part][1] + ' ' + TH_LBL[it.kind][1] + '?'), correctText: it.tx, opts: qzOpts(r, it.tx, wr, Math.min(N, 5)), expl: expl(it, ok) }; }
+        else { const truth = r() < 0.5, others = kindsIn.filter(function (k) { return k !== it.kind; }), sh = truth ? it.kind : qzPick(r, others.length ? others : [it.kind]);
+          q = { id: 't.tc.' + it.key + '.' + sh, kind: 'tf', q: '«' + it.tx + '» — ' + qzL('это ', 'бұл — ') + CL(sh, it.part).replace(/^./, function (c) { return c.toLowerCase(); }) + '.', truth: truth || sh === it.kind, correctText: (truth || sh === it.kind) ? T : F + ' (' + ok + ')', expl: expl(it, ok) }; }
+      } else if (kind === 'brk' || kind === 'tfBrk') {
+        it = pick(function (x) { return TH_BRK[x.part] && (x.kind === 'mufsidat' || x.kind === 'notNull'); }); if (!it) return null;
+        const yes = qzL('Нарушает', 'Бұзады'), no = qzL('Не нарушает', 'Бұзбайды'), ok = it.kind === 'mufsidat' ? yes : no;
+        if (kind === 'brk') q = { id: 't.b.' + it.key, kind: 'choice', q: qzL(TH_BRK[it.part][0], TH_BRK[it.part][1]) + ': «' + it.tx + '»?', correctText: ok, opts: qzOpts(r, ok, [ok === yes ? no : yes], 2), expl: expl(it, ok) };
+        else q = { id: 't.tb.' + it.key, kind: 'tf', q: qzL(TH_BRK[it.part][0].replace('Нарушает ли', 'Это нарушает'), TH_BRK[it.part][1].replace(' ма', 'ды')) + ': «' + it.tx + '».', truth: it.kind === 'mufsidat', correctText: it.kind === 'mufsidat' ? T : F + ' (' + no + ')', expl: expl(it, ok) };
+      } else {
+        it = pick(function (x) { return x.kind === 'grave' || x.kind === 'light'; }); if (!it) return null;
+        const g = qzL('Тяжёлая наджаса (гализа)', 'Ауыр нәжіс (ғализа)'), l = qzL('Лёгкая наджаса (хафифа)', 'Жеңіл нәжіс (хафифа)'), ok = it.kind === 'grave' ? g : l;
+        if (kind === 'naj') q = { id: 't.n.' + it.key, kind: 'choice', q: qzL('Какая это наджаса: «', 'Бұл қандай нәжіс: «') + it.tx + '»?', correctText: ok, opts: qzOpts(r, ok, [ok === g ? l : g], 2), expl: expl(it, ok) };
+        else { const truth = r() < 0.5, sh = truth ? ok : (ok === g ? l : g); q = { id: 't.tn.' + it.key + (truth ? 'a' : 'b'), kind: 'tf', q: '«' + it.tx + '» — ' + sh.toLowerCase() + '.', truth: truth, correctText: truth ? T : F + ' (' + ok + ')', expl: expl(it, ok) }; }
+      }
+      if (!q) return null;
+      ctx.lastKindTh = kind;
+      return Object.assign({}, base, q, { key: it.key, sk: kind });
     }
     function qzGenLetters(type, cfg, r, ctx) {
       const N = QZ_DIFF.find(function(x) { return x.id === cfg.diff; }).opts, L = ctx.letters.map(function (x) { return Object.assign({}, x, { name: qzL(x.name, x.nameKk) }); }), it = qzPick(r, L);
@@ -54091,7 +54353,8 @@ function startApp() {
         ayahs: qzAyahPool(),
         hisn: (typeof HISN_ITEMS !== 'undefined') ? HISN_ITEMS : null, cats: (typeof HISN_CATS !== 'undefined') ? HISN_CATS : [],
         book: (typeof HANAFI_SALAH_BOOK !== 'undefined') ? HANAFI_SALAH_BOOK : null,
-        letters: (typeof ARABIC_LETTERS !== 'undefined') ? ARABIC_LETTERS : []
+        letters: (typeof ARABIC_LETTERS !== 'undefined') ? ARABIC_LETTERS : [],
+        usedKeys: new Set(), recentKeys: [], lastKind: null
       };
       const pairs = [];
       cfg.topics.forEach(function(tid) {
@@ -54105,10 +54368,14 @@ function startApp() {
           if (p[0] === 'surah') q = qzGenSurah(p[1], cfg, r, ctx);
           else if (p[0] === 'dua') q = qzGenDua(p[1], cfg, r, ctx);
           else if (p[0] === 'salah') q = qzGenSalah(p[1], cfg, r, ctx);
+          else if (p[0] === 'taharah') q = qzGenTaharah(p[1], cfg, r, ctx);
           else if (p[0] === 'letters') q = ctx.letters.length > 8 ? qzGenLetters(p[1], cfg, r, ctx) : null;
         } catch (e) { q = null; }
         if (!q || used.has(q.id) || (q.kind === 'choice' && (!q.opts || q.opts.length < 2))) { fails++; continue; }
+        if (q.key && fails < 40 && ctx.recentKeys.indexOf(q.key) >= 0) { fails++; continue; } // 7.136: один и тот же пункт — не подряд
         used.add(q.id); out.push(q); fails = 0;
+        if (q.key) { ctx.usedKeys.add(q.key); ctx.recentKeys.push(q.key); if (ctx.recentKeys.length > 3) ctx.recentKeys.shift(); }
+        if (q.topic === 'salah') ctx.lastKind = q.sk;
       }
       return out;
     }
@@ -54166,6 +54433,8 @@ function startApp() {
         '<div class="card"><b>Темы</b>' +
           grp('ext', 'Из внешних источников', 'Коран и «Хисн аль-муслим»: тексты и переводы взяты из внешних источников.') +
           grp('site', 'Из текстов сайта', 'Тексты нашего сайта. Если нашли ошибку — нажмите «Сообщить об ошибке» в вопросе.') + '</div>' +
+        (cfg.topics.indexOf('salah') >= 0 ? '<div class="card"><b>🧎 ' + qzL('Намаз: о чём вопросы', 'Намаз: сұрақтар не туралы') + '</b><div class="ayah-translation" style="font-size:0.78rem;margin:0.2rem 0 0.4rem">' + qzL('Можно отметить несколько тем.', 'Бірнеше тақырыпты белгілеуге болады.') + '</div><div class="hs-filter">' +
+          QZ_SALAH_SUB.map(function (o) { const on = (cfg.salahSub || ['mix']).indexOf(o[0]) >= 0; return '<button type="button" class="btn btn-sm' + (on ? ' on' : '') + '" style="--hf:var(--accent)" data-qz-ss="' + o[0] + '">' + qzL(o[1], o[2]) + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="card"><div style="display:flex;align-items:center;gap:0.5rem"><b style="flex:1">Виды вопросов</b><button type="button" class="btn btn-sm" data-qz-all="types">выбрать все</button></div><div class="qz-grid" style="margin-top:0.4rem">' +
           QZ_TYPES.map(function(t) { const dis = !noTopics && !avail.has(t.id); return dis ? card(false, 'disabled aria-disabled="true" data-qz-off="1"', t.ic, t.t, 'нет для выбранных тем') : card(cfg.types.indexOf(t.id) >= 0, 'data-qz-type="' + t.id + '"', t.ic, t.t, t.d); }).join('') + '</div>' +
           (skipped.length ? '<div class="ayah-translation" style="color:var(--danger);margin-top:0.4rem;font-size:0.82rem">Для этих тем не отмечен ни один подходящий вид, вопросов по ним не будет: ' + qzEsc(skipped.join(', ')) + '.</div>' : '') + '</div>' +
@@ -54197,6 +54466,10 @@ function startApp() {
           re();
         });
       });
+      el.querySelectorAll('[data-qz-ss]').forEach(function (b) { b.addEventListener('click', function () {
+        const id = b.getAttribute('data-qz-ss'); let ss = (cfg.salahSub || ['mix']).filter(function (x) { return x !== 'mix'; });
+        if (id === 'mix') ss = ['mix']; else { const i = ss.indexOf(id); if (i >= 0) ss.splice(i, 1); else ss.push(id); if (!ss.length) ss = ['mix']; }
+        cfg.salahSub = ss; re(); }); });
       el.querySelectorAll('[data-qz-diff]').forEach(function(b) { b.addEventListener('click', function() { cfg.diff = b.getAttribute('data-qz-diff'); re(); }); });
       el.querySelectorAll('[data-qz-count]').forEach(function(b) { b.addEventListener('click', function() { cfg.count = +b.getAttribute('data-qz-count'); re(); }); });
       el.querySelectorAll('[data-qz-timer]').forEach(function(b) { b.addEventListener('click', function() { cfg.timer = +b.getAttribute('data-qz-timer'); re(); }); });
