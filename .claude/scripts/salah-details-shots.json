@@ -1,0 +1,11 @@
+[
+{"name":"stance","pose":"stand","yaw":90,"el":62,"zoom":2.0,"focus":"feet"},
+{"name":"ears","pose":"takbir","yaw":90,"el":8,"zoom":1.6,"focus":"head"},
+{"name":"fold","pose":"fold","yaw":75,"el":6,"zoom":2.4,"focus":"hands"},
+{"name":"knee","pose":"ruku","yaw":40,"el":12,"zoom":1.9,"focus":"hands"},
+{"name":"sajdaHands","pose":"sajda","yaw":140,"el":50,"zoom":1.7,"focus":"hands"},
+{"name":"sajdaFeet","pose":"sajda","yaw":-25,"el":18,"zoom":3.2,"focus":"feet","ghost":true},
+{"name":"iftirash","pose":"sit","yaw":-35,"el":28,"zoom":2.6,"focus":"feet","ghost":true},
+{"name":"fingerRest","pose":"sit","yaw":60,"el":20,"zoom":2.6,"focus":"hands"},
+{"name":"finger","pose":"sitFinger","yaw":60,"el":20,"zoom":2.6,"focus":"hands","finger":1}
+]
