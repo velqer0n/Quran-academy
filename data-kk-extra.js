@@ -339,7 +339,7 @@
   var KK_RE = [["^(\\d+) книг\\(и\\) в каталоге$", "каталогта $1 кітап"], ["^(\\d+) мин до намаза$", "намазға $1 мин қалғанда"], ["^(\\d+) с$", "$1 сек"], ["^Максимум (\\d+) списков$", "Ең көбі $1 тізім"], ["^Можно показать не больше (\\d+) кнопок в шапке — сначала скройте одну$", "Тақырыпта ең көбі $1 батырма көрсетуге болады — алдымен біреуін жасырыңыз"], ["^Аята (\\d+) нет в этой суре$", "Бұл сүреде $1-аят жоқ"], ["^Буква «(.*)»$", "«$1» әрпі"], ["^Напоминание за (\\d+) мин$", "Еске салу: $1 мин бұрын"], ["^Пресет «(.*)» применён$", "«$1» пресеті қолданылды"], ["^Пресет «(.*)» сохранён$", "«$1» пресеті сақталды"], ["^Цикл (\\d+)–(\\d+) \\(остановка — кнопка ■\\)$", "Цикл $1–$2 (тоқтату — ■ батырмасы)"], ["^Удалить список «(.*)»\\? Разделы останутся, но без списка\\.$", "«$1» тізімін жоясыз ба? Бөлімдер қалады, бірақ тізімсіз."], ["^Неверно\\. ?(.*)$", "Қате. $1"], ["^В папку «(.*)»$", "Қалтаға: «$1»"]];
   var prefKeys = Object.keys(KK_PREFIX).sort(function(a,b){return b.length-a.length;});
   var KK_RE_C = KK_RE.map(function(p){ return [new RegExp(p[0]), p[1]]; });
-  var REV = null;
+  var REV = null, REV_RE = null;
   function kkTrExtra(s) {
     if (typeof s !== 'string' || !s) return s;
     var m = s.match(/^(\s*)([\s\S]*?)(\s*)$/);
@@ -365,7 +365,28 @@
   function kkRevExtra(s) {
     if (!REV) { REV = {}; for (var k in KK_EXTRA) if (!(KK_EXTRA[k] in REV)) REV[KK_EXTRA[k]] = k; }
     var m = s.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    return REV[m[2]] !== undefined ? m[1] + REV[m[2]] + m[3] : s;
+    if (REV[m[2]] !== undefined) return m[1] + REV[m[2]] + m[3];
+    // 7.139: обратно и шаблоны с числами («намазға 10 мин қалғанда» → «10 мин до намаза»)
+    if (!REV_RE) {
+      REV_RE = [];
+      KK_RE.forEach(function (pr) {
+        var gi = 0, bad = false;
+        var ruT = pr[0].replace(/^\^/, '').replace(/\$$/, '').replace(/\\\(/g, '\u0001').replace(/\\\)/g, '\u0002').replace(/\((?!\?)[^()]*\)/g, function () { gi++; return '$' + gi; }).replace(/\u0001/g, '(').replace(/\u0002/g, ')');
+        ruT = ruT.replace(/\\(.)/g, '$1');
+        if (/[\[\]*+?|^]/.test(ruT) || !gi) bad = true;
+        if (bad) return;
+        var kkP = pr[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\$(\d)/g, '(.+?)');
+        try { REV_RE.push([new RegExp('^' + kkP + '$'), pr[1], ruT]); } catch (e) {}
+      });
+    }
+    for (var i = 0; i < REV_RE.length; i++) {
+      var mm = m[2].match(REV_RE[i][0]); if (!mm) continue;
+      var order = (REV_RE[i][1].match(/\$(\d)/g) || []).map(function (x) { return +x.slice(1); });
+      var out = REV_RE[i][2];
+      order.forEach(function (gn, k) { out = out.split('$' + gn).join(mm[k + 1]); });
+      return m[1] + out + m[3];
+    }
+    return s;
   }
   window.kkTrExtra = kkTrExtra;
   window.kkRevExtra = kkRevExtra;
