@@ -34,6 +34,6 @@
   <script src="../data-app-settings.js"></script>
   <script src="fiqh.js"></script>
   <script src="../data-fiqh.js"></script>
-  <script>fqStart();</script>
+  <script>/* 7.144: если скрипты не запустились (смесь старых и новых файлов из кэша) — один раз очищаем копию и перезагружаем */(function(){try{if(typeof fqStart!=='function'||typeof wiSearch!=='function')throw 0;fqStart();try{sessionStorage.removeItem('fq_heal');}catch(e){}}catch(err){try{if(sessionStorage.getItem('fq_heal'))return;sessionStorage.setItem('fq_heal','1');}catch(e){return;}var go=function(){location.reload();};try{caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf('fiqh-shell-')===0;}).map(function(n){return caches.delete(n);}));}).then(go,go);}catch(e){go();}}})();</script>
 </body>
 </html>

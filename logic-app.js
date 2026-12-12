@@ -28105,7 +28105,7 @@ function renderDictation(area) {
       const P = HS_PRAYERS.find(function(x) { return x.id === window._hsPrayer; }) || HS_PRAYERS[0];
       if (P.v && !P.v.some(function(v) { return v.k === window._hsVar; })) window._hsVar = 'f';
       const V = P.v ? P.v.find(function(v) { return v.k === window._hsVar; }) : null;
-      // 7.142: «Доп. инфо» разобран — правила списком и положения тела стали вкладкой 3, нафль и термины — вкладка 6; вуду/тайаммум — в разделе «Очищение»
+      // 7.142: «Доп. инфо» разобран — правила списком стали вкладкой 3 (7.144: положения тела убраны), нафль и термины — вкладка 6; вуду/тайаммум — в разделе «Очищение»
       if (window._hsX === 'rules' || window._hsX === 'poses') { if (window._hsTab === 'extra') window._hsTab = 'rules'; window._hsX = 'nafl'; }
       const tabs = [['before', kk ? '1. Намазға дейін' : '1. До намаза'], ['during', kk ? '2. Намаз ішінде' : '2. Во время намаза'], ['rules', kk ? '3. Ережелер ретімен' : '3. Правила по порядку'], ['after', kk ? '4. Не бұзады' : '4. Что нарушает'], ['quiz', kk ? '5. Өзіңізді тексеріңіз' : '5. Проверьте себя'], ['extra', kk ? '6. Нәпіл және терминдер' : '6. Нафль и термины']];
       let h = (B && (B.source || B.sourceKk) ? '<div style="margin:0 0.15rem 0.45rem;font-size:0.74rem;line-height:1.35;color:var(--text-muted)">' + (kk ? 'Дереккөз: ' + (B.sourceKk || B.source) : 'Источник: ' + (B.source || B.sourceKk)) + '</div>' : '') +
@@ -28132,7 +28132,7 @@ function renderDictation(area) {
           '<div class="ayah-translation" style="margin-top:0.6rem;font-size:0.82rem;color:var(--text-muted)">' + (kk ? 'Тахрима тәкбірі (соңғы шарт) және тұру қалпы «Намаз ішінде» бөлімінде анимациямен көрсетілген.' : 'Вступительный такбир (последнее условие) и то, как встать, показаны в анимации во вкладке «Во время намаза».') + '</div></div>';
         el.innerHTML = h;
       } else if (window._hsTab === 'rules') {
-        el.innerHTML = h + hsPosesCardHtml(kk) + hsRulesFlowHtml(B, kk);
+        el.innerHTML = h + hsRulesFlowHtml(B, kk);
         try { bindExpandableCards(el); } catch (e) {}
         hsBindFilters(el);
       } else if (window._hsTab === 'extra') {
@@ -29080,7 +29080,7 @@ function renderDictation(area) {
     }
 
     // ----- Вкладка «Доп. инфо» (build 6.06): всё из скрытого раздела «Намаз», что не вошло в анимацию -----
-    // Данные те же: SALAH_WUDU_STEPS, SALAH_TAYAMMUM_STEPS, SALAH_NAFL (раздел «Намаз»), SALAH_POSES и HANAFI_SALAH_BOOK.
+    // 7.144: остались SALAH_NAFL и HANAFI_SALAH_BOOK.
     function _hsMaleOnly(t) {
       return _hsStripWomen(t).replace(/\s*(Женщин[аеуы]?|Әйел(дер)?|Нәзік жанды(лар)?)[^.]*\./g, '').trim();
     }
@@ -29103,17 +29103,6 @@ function renderDictation(area) {
         try { h += '<div style="margin-top:0.5rem">' + termsDictionaryCardHtml('howsalah') + '</div>'; } catch (e) {}
       }
       return h;
-    }
-    // 7.142: положения тела с рисунками — свёрнутая карточка во вкладке «3. Правила по порядку»
-    function hsPosesCardHtml(kk) {
-      const P = typeof SALAH_POSES !== 'undefined' ? SALAH_POSES : [];
-      if (!P.length) return '';
-      return '<details class="card hs-poses" style="margin-top:0.6rem"><summary style="cursor:pointer;font-weight:700">🧍 ' + (kk ? 'Дене қалыптары — суреттермен' : 'Положения тела — с рисунками') + '</summary>' +
-        P.map(function(p) {
-          return '<div style="margin-top:0.7rem;padding-top:0.55rem;border-top:1px solid var(--border)"><b>' + ((kk && p.titleKk) || p.title) + '</b>' +
-            '<div class="ayah-translation" style="margin-top:0.35rem;line-height:1.55">' + _hsMaleOnly((kk && p.noteKk) || p.note) + '</div>' +
-            '<div style="margin-top:0.45rem;color:var(--accent)">' + p.svg + '</div></div>';
-        }).join('') + '</details>';
     }
 
 
