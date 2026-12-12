@@ -246,8 +246,8 @@
     const SALAH_POSES = [
       { id:'takbir', title:'1. Такбир (тахрима) — вступительный такбир',
         titleKk:'1. Тәкбір (тахрима) — намазды бастайтын тәкбір',
-        note:'Слова «Аллаху акбар» — ваджиб (начало намаза). Поднятие рук до уровня ушей, ладони и пальцы к кибле, пальцы в естественном положении — сунна.',
-        noteKk:'«Аллаһу акбар» сөзі — уәжіп (намаздың басталуы). Қолды құлақ деңгейіне дейін көтеру, алақан мен саусақтарды құбылаға қаратып, табиғи күйде ұстау — сүннет.',
+        note:'Вступительный такбир (тахрима) — условие намаза; начинать именно словами «Аллаху акбар» — ваджиб (с. 76, 82). Поднятие рук до уровня ушей, ладони и пальцы к кибле, пальцы в естественном положении — сунна.',
+        noteKk:'Намазды бастайтын тәкбір (тахрима) — намаздың шарты; дәл «Аллаһу акбар» сөзімен бастау — уәжіп (76, 82-б.). Қолды құлақ деңгейіне дейін көтеру, алақан мен саусақтарды құбылаға қаратып, табиғи күйде ұстау — сүннет.',
         svg:'<div style="display:flex;gap:0.85rem;justify-content:center;flex-wrap:wrap;padding:0.5rem 0">' +
           '<div style="text-align:center"><div style="font-size:0.7rem;opacity:0.75;margin-bottom:0.25rem">спереди</div>' +
           '<svg viewBox="0 0 70 118" width="78" xmlns="http://www.w3.org/2000/svg">' +
@@ -262,7 +262,7 @@
           '<path d="M35 58 L25 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
           '<path d="M35 58 L45 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
           '<circle cx="25" cy="100" r="3" fill="currentColor"/><circle cx="45" cy="100" r="3" fill="currentColor"/>' +
-          '<text x="35" y="115" text-anchor="middle" font-size="7" fill="var(--warning)">уаджиб: «Аллаху акбар»</text>' +
+          '<text x="35" y="115" text-anchor="middle" font-size="7" fill="var(--warning)">ваджиб: «Аллаху акбар»</text>' +
           '</svg><div style="font-size:0.68rem;color:var(--accent);margin-top:0.2rem">сунна: руки до уровня ушей</div></div>' +
           '<div style="text-align:center"><div style="font-size:0.7rem;opacity:0.75;margin-bottom:0.25rem">сбоку</div>' +
           '<svg viewBox="0 0 90 118" width="88" xmlns="http://www.w3.org/2000/svg">' +
@@ -277,7 +277,7 @@
           '<path d="M54 8 Q30 4 20 45" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2,3" opacity="0.6"/>' +
           '<text x="45" y="115" text-anchor="middle" font-size="7" fill="var(--accent)">ладонь раскрыта к кибле</text>' +
           '</svg><div style="font-size:0.68rem;color:var(--warning);margin-top:0.2rem">ладони к кибле, пальцы естественно</div></div></div>' },
-      { id:'qiyam', title:'2. Қиям — стояние',
+      { id:'qiyam', title:'2. Кыям — стояние',
         titleKk:'2. Қиям — тұру',
         note:'Стоя прямо; между стопами — примерно четыре пальца. Руки под пупком: правая на левой. Взгляд — на место суджуда.',
         noteKk:'Тік тұру; табандар арасы — шамамен төрт саусақ. Қол кіндіктен төмен: оң қол сол қолдың үстінде. Көз — сәжде орнына.',

@@ -6677,3 +6677,5 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 #salah-anim.hs-off #hs-readbar{display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;position:sticky;top:var(--hdr-vis,0px);z-index:5;background:var(--bg);padding:0.4rem 0;border-bottom:1px solid var(--border)}
 #hs-rd-lbl{flex:1;text-align:center;font-size:0.85rem;color:var(--text-muted)}
 #salah-anim.hs-off #hs-cam-row, #salah-anim.hs-mini #hs-cam-row{display:none !important}
+/* 7.142: закреплённая «← Назад» — с непрозрачным фоном, чтобы текст под ней не просвечивал */
+.view-back-bar .btn.btn-quiet{background:var(--bg-card);border-color:var(--border)}
