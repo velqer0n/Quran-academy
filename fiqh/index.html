@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Фикх</title>
+  <meta name="description" content="Фикх: правила намаза и очищения по книге «Аль-Фикх аль-Муяссар» (ханафитский мазхаб) и тест по ним">
+  <meta name="theme-color" content="#0E1513">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>(function(){try{var t=localStorage.getItem('fiqh_theme');if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var l=localStorage.getItem('fiqh_lang');if(l==='kk')document.documentElement.lang='kk';}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <link rel="stylesheet" href="fiqh.css">
+</head>
+<body>
+  <header class="fq-head">
+    <div class="fq-brand"><span class="fq-logo" aria-hidden="true">📘</span><b id="fq-title">Фикх</b></div>
+    <div class="fq-tools">
+      <button type="button" id="fq-lang" class="fq-chip" title="Тіл / Язык">🌐 <span id="fq-lang-lbl">RU</span></button>
+      <button type="button" id="fq-theme" class="fq-chip" title="Тема">🌓</button>
+    </div>
+  </header>
+  <main id="fq-main">
+    <section id="fq-rules" class="fq-view"></section>
+    <section id="fq-test" class="fq-view" hidden></section>
+  </main>
+  <nav class="fq-nav">
+    <button type="button" data-tab="rules" class="on"><span>📖</span><b id="fq-nav-rules">Правила</b></button>
+    <button type="button" data-tab="test"><span>📝</span><b id="fq-nav-test">Тест</b></button>
+  </nav>
+  <div id="fq-toast" class="fq-toast" hidden></div>
+  <noscript>Для работы приложения нужен JavaScript.</noscript>
+  <script src="../data-islamic-knowledge.js"></script>
+  <script src="../data-app-settings.js"></script>
+  <script src="fiqh.js"></script>
+  <script src="../data-fiqh.js"></script>
+  <script>fqStart();</script>
+</body>
+</html>
