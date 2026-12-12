@@ -2,7 +2,9 @@
 // вопросы теста по намазу и очищению. Только данные и чистые функции — без работы со страницей.
 // Нужны заранее: data-islamic-knowledge.js (HANAFI_SALAH_BOOK, TAHARAH_BOOK), data-app-settings.js (SURAH_RU/SURAH_KK),
 // глобальная isKk(). На сайте подключается перед logic-app.js. 7.140: вынесено из logic-app.js без изменений.
-
+// 7.143: всё внутри функции, наружу — через window. Так файл не конфликтует со старой копией logic-app.js
+// (где эти же const ещё объявлены): иначе при смеси версий из кэша сайт не запускался («уже объявлен»).
+(function () {
     // ===== _hsStripWomen — убирает пометки «(Женщин…)» из текста правила =====
     function _hsStripWomen(s) {
       s = String(s || '');
@@ -453,3 +455,8 @@
     // 7.136: о чём вопросы в теме «Намаз: правила» — можно отметить несколько
     const QZ_SALAH_SUB = [['mix', '🔀 Вперемешку', '🔀 Аралас'], ['shurut', 'Шарты', 'Шарттар'], ['arkan', 'Фарзы', 'Парыздар'], ['wajib', 'Ваджибы', 'Уәжіптер'], ['sunan', 'Сунны и мустахабы', 'Сүннеттер мен мұстахабтар'],
       ['brk', 'Нарушает / не нарушает', 'Бұзады / бұзбайды'], ['makruh', 'Макрух', 'Мәкрүһ'], ['forgot', 'Если забыл', 'Ұмытып кетсе'], ['scen', 'Ситуации', 'Жағдайлар'], ['surahs', 'Суры в намазе', 'Намаздағы сүрелер']];
+
+    // наружу — свойствами window (их можно перекрыть объявлением в другом скрипте, ошибки не будет)
+    var E = { _hsStripWomen: _hsStripWomen, hsForgotData: hsForgotData, TH_KIND: TH_KIND, WI_CATS: WI_CATS, wiIndex: wiIndex, wiNorm: wiNorm, wiStem: wiStem, WI_SYN: WI_SYN, wiSearch: wiSearch, QZ_DIFF: QZ_DIFF, qzShuf: qzShuf, qzPick: qzPick, qzSurahName: qzSurahName, qzOpts: qzOpts, qzL: qzL, QZS_CLS: QZS_CLS, QZS_IS: QZS_IS, QZS_SRC: QZS_SRC, QZS_ANS: QZS_ANS, QZS_SCEN: QZS_SCEN, qzsItems: qzsItems, qzGenSalah: qzGenSalah, TH_LBL: TH_LBL, TH_IN: TH_IN, TH_OF: TH_OF, TH_BRK: TH_BRK, qzGenTaharah: qzGenTaharah, QZ_SALAH_SUB: QZ_SALAH_SUB };
+    for (var k in E) window[k] = E[k];
+})();

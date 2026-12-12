@@ -1673,6 +1673,7 @@
   <script>window.qaBoot&&qaBoot(42)</script>
   <script src="data-fiqh.js"></script>
   <script src="logic-app.js"></script>
+  <script>/* 7.143: если logic-app.js не запустился (например, из кэша пришла смесь старых и новых файлов) — один раз очищаем копию сайта и перезагружаем */(function(){if(typeof startApp==='function'){try{sessionStorage.removeItem('qa_heal');}catch(e){}return;}try{if(sessionStorage.getItem('qa_heal'))return;sessionStorage.setItem('qa_heal','1');}catch(e){return;}var go=function(){location.reload();};try{caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf('quran-app-shell-')===0;}).map(function(n){return caches.delete(n);}));}).then(go,go);}catch(e){go();}})();</script>
   <script>(function(){try{qaBoot(100);var b=document.getElementById('qa-boot');setTimeout(function(){if(b){b.style.opacity='0';setTimeout(function(){b.remove();},300);}},150);}catch(e){}})();</script>
 
 </body>
