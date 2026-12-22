@@ -706,7 +706,7 @@ window.addEventListener('unhandledrejection', function(e) { qaErrLog('promise', 
     // 7.58: на компьютере меню слева — к главным вкладкам добавлены «Время намаза», «Как читать намаз»,
     // «Данные», «Обновления» и «Настройки» (на телефоне этот блок скрыт стилями)
     var SIDE_NAV_ITEMS = [
-      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'], ['taharah', 'Очищение', 'Тазалық'], ['shadith', 'Хадисы (проверенные)', 'Хадистер (тексерілген)'], ['whatif', 'Что если…', 'Егер…'],
+      ['prayertimes', 'Время намаза', 'Намаз уақыты'], ['howsalah', 'Как читать намаз', 'Намаз қалай оқылады'], ['taharah', 'Очищение', 'Тазалық'], ['shadith', 'Хадисы (проверенные)', 'Хадистер (тексерілген)'], ['whatif', 'Что если…', 'Егер…'], ['fiqhbook', 'Книга фикха', 'Фиқһ кітабы'],
       ['cache', 'Данные', 'Деректер'], ['changelog', 'Обновления', 'Жаңартулар'], ['settings', 'Настройки', 'Баптаулар']
     ];
     function renderSideNav(kk) {
@@ -2025,7 +2025,7 @@ async function fetchTafsir(surah, ayah) {
       try { if (window.c2Back && window.c2Back()) return; } catch(e) {}
       // build 6.36: внутри папки «Назад» поднимает на уровень выше (а не уходит с экрана и не выглядит как «отмена»)
       try { if (typeof fsBackHook === 'function' && fsBackHook()) return; } catch(e) {}
-      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
+      const MORE_SET = new Set(['myreading','data','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','fiqhbook','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','appupdate','dict','sadaqa','ask']);
       // build 4.47: разделы, переехавшие из «Ещё» в отдельную вкладку «Онлайн» —
       // если открыли их напрямую (深-ссылка/восстановление после перезагрузки)
       // без остального стека, «назад» должен вести в «Онлайн», а не в «Ещё».
@@ -2890,7 +2890,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
             // вкладку «Онлайн» — для них родитель в стеке теперь online, а не
             // more, чтобы «назад» вело туда, откуда реально открыли раздел.
             const ONLINE_IDS = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
+            const MORE_IDS = new Set(['prayertimes','notifications','settings','help','changelog','legaldocs','sources','data','aqidah','hadiths','stories','howsalah','taharah','shadith','whatif','fiqhbook','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','dict','myreading','topics','appupdate']);
             if (ONLINE_IDS.has(name)) {
               if (cur !== 'online' && !viewStack.includes('online')) viewStack = ['online', name];
               else viewStack.push(name);
@@ -2911,7 +2911,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       // Запомнить глубокий раздел «Ещё»/«Онлайн» для возврата при перезагрузке
       try {
         const ONLINE_SET2 = new Set(['account','myqa','forum','publicchat','groups','friends','usersearch','chatsearch','dmlist','notifications','stats','registration','reports','blockedlist','myreports']);
-        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
+        const MORE_SET = new Set(['sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','fiqhbook','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','login','register','forgot','more']);
         if (name === 'more') {
           state.moreDeep = null;
           try { sessionStorage.removeItem('quran_more_deep'); } catch(e) {}
@@ -3117,6 +3117,7 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (name === 'taharah') try { renderTaharah(); } catch(e) {}
       if (name === 'shadith') try { renderSHadiths(); } catch(e) {}
       if (name === 'whatif') try { renderWhatIf(); } catch(e) {}
+      if (name === 'fiqhbook') try { renderFiqhBook(); } catch(e) {}
       if (name === 'hisn') try { renderHisn(); } catch(e) {}
       if (name === 'memorize') try { _memoSession = null; renderMemorize(); } catch(e) {}
       if (name === 'fatihaphon') try { renderFatihaPhon(); } catch(e) {}
@@ -9321,7 +9322,7 @@ document.getElementById('audio-stop').addEventListener('click', () => {
 
         if (v === 'more') {
           const cur = (viewStack && viewStack.length) ? viewStack[viewStack.length - 1] : '';
-          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
+          const MORE_SET = new Set(['registration','reports','notifications','myqa','forum','publicchat','dmlist','friends','usersearch','chatsearch','groups','sins','aqidah','sunnahs','family','hadith','hadiths','stories','howsalah','taharah','shadith','whatif','fiqhbook','hisn','memorize','fatihaphon','quiz','quizmistakes','adhkar','qol','names','qdict','cache','settings','export','duabuilder','qurandua','ramadan','adab','calendar','library','topics','search','changelog','legaldocs','sources','help','prayertimes','account']);
           let deep = state.moreDeep || null;
           try { deep = deep || sessionStorage.getItem('quran_more_deep'); } catch(e) {}
           // Уже в глубоком разделе «Ещё» → в меню «Ещё»
@@ -28977,6 +28978,34 @@ function renderDictation(area) {
       const cb = document.getElementById('hadith-full-close'); if (cb) cb.textContent = kk ? 'Жабу' : 'Закрыть';
       ov.classList.add('open');
     }
+    // 7.146: «Книга фикха» — текст и показ в data-fiqh-book.js (общий файл с приложением «Фикх»), грузится при первом открытии
+    var _fbLoading = null;
+    function loadFiqhBook() {
+      if (window.FIQH_BOOK) return Promise.resolve(window.FIQH_BOOK);
+      if (_fbLoading) return _fbLoading;
+      _fbLoading = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'data-fiqh-book.js';
+        s.onload = function () { _fbLoading = null; if (window.FIQH_BOOK) res(window.FIQH_BOOK); else rej(new Error('empty')); };
+        s.onerror = function () { _fbLoading = null; rej(new Error('load')); };
+        document.head.appendChild(s);
+      });
+      return _fbLoading;
+    }
+    function renderFiqhBook() {
+      const el = document.getElementById('fiqhbook-body'); if (!el) return;
+      const kk = (typeof isKk === 'function') && isKk();
+      const t = document.querySelector('#view-fiqhbook .section-title'); if (t) t.textContent = kk ? 'Фиқһ кітабы' : 'Книга фикха';
+      if (!window.FIQH_BOOK) {
+        el.innerHTML = '<div style="color:var(--text-muted);padding:1rem 0">' + (kk ? 'Жүктелуде…' : 'Загрузка…') + '</div>';
+        loadFiqhBook().then(renderFiqhBook).catch(function () {
+          el.innerHTML = '<div style="color:var(--text-muted);padding:1rem 0">' + (kk ? 'Кітап жүктелмеді. Интернетті тексеріңіз.' : 'Книга не загрузилась. Проверьте интернет.') + '</div><button type="button" class="btn btn-primary">' + (kk ? 'Қайталау' : 'Ещё раз') + '</button>';
+          el.querySelector('button').addEventListener('click', renderFiqhBook);
+        });
+        return;
+      }
+      window.FIQH_BOOK.render(el, { kk: kk, onHadith: function (book, num) { openHadithFullOr(book, num, null, function () { openHadithMissingPopup(book, num, ''); }); } });
+    }
     // 7.140: «Что если…» — индекс и поиск — в data-fiqh.js (общий файл с приложением «Фикх»)
     function renderWhatIf() {
       const el = document.getElementById('whatif-body'); if (!el) return;
@@ -44496,7 +44525,7 @@ function playArabicAudio(text, fallbackRu, opts) {
     }
     var HF_GRADE = { 'Sahih': ['сахих (достоверный)', 'сахих (сенімді)'], 'Hasan': ['хасан (хороший)', 'хасан (жақсы)'], 'Hasan Sahih': ['хасан сахих', 'хасан сахих'],
       'Daif': ['даиф (слабый)', 'дағиф (әлсіз)'], 'Mawdu': ['мауду (выдуманный)', 'мәуду (ойдан шығарылған)'], 'Sahih Lighairihi': ['сахих благодаря подкрепляющим путям', 'басқа жолдармен сахих'],
-      'Isnaad Sahih': ['иснад сахих', 'иснады сахих'], 'Isnaad Hasan': ['иснад хасан', 'иснады хасан'], 'Hasan Lighairihi': ['хасан благодаря подкрепляющим путям', 'басқа жолдармен хасан'] };
+      'Sahih Muslim': ['сахих (есть у Муслима)', 'сахих (Муслимде бар)'], 'Isnaad Sahih': ['иснад сахих', 'иснады сахих'], 'Isnaad Hasan': ['иснад хасан', 'иснады хасан'], 'Hasan Lighairihi': ['хасан благодаря подкрепляющим путям', 'басқа жолдармен хасан'] };
     function hadithFullGrade(r, kk) {
       var L = kk ? 1 : 0;
       if (r.b === 'bukhari' || r.b === 'muslim') return { weak: false, html: kk ? 'Сахих — «Сахих» жинағынан, бағалау қажет емес.' : 'Сахих — хадис из «Сахиха», отдельная оценка не нужна.' };

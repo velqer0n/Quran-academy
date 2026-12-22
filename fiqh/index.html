@@ -23,11 +23,14 @@
   <main id="fq-main">
     <section id="fq-rules" class="fq-view"></section>
     <section id="fq-test" class="fq-view" hidden></section>
+    <section id="fq-book" class="fq-view" hidden></section>
   </main>
   <nav class="fq-nav">
     <button type="button" data-tab="rules" class="on"><span>📖</span><b id="fq-nav-rules">Правила</b></button>
     <button type="button" data-tab="test"><span>📝</span><b id="fq-nav-test">Тест</b></button>
+    <button type="button" data-tab="book"><span>📚</span><b id="fq-nav-book">Книга</b></button>
   </nav>
+  <div id="fq-pop" class="fq-pop" hidden role="dialog" aria-modal="true" aria-labelledby="fq-pop-t"><div class="fq-pop-box"><div class="fq-pop-top"><b id="fq-pop-t"></b><button type="button" id="fq-pop-x" class="fq-chip">✕</button></div><div id="fq-pop-b"></div></div></div>
   <div id="fq-toast" class="fq-toast" hidden></div>
   <noscript>Для работы приложения нужен JavaScript.</noscript>
   <script src="../data-islamic-knowledge.js"></script>

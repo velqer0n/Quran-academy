@@ -15,8 +15,20 @@ const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':
   const t=await p.evaluate(()=>document.getElementById('fq-test').innerText+' '+document.querySelector('.fq-nav').innerText);
   const ruOnly=(t.match(/\b(Вопрос|Верно|Неверно|Правильно|Выйти|Далее|Правила)\b/g)||[]);if(ruOnly.length)bad('после смены на kk остались русские слова: '+ruOnly.join(', '));
   await p.click('#fq-lang');await p.click('[data-tab="rules"]');await p.click('[data-part="namaz"]');await p.fill('#fq-q','забыл');await p.waitForTimeout(200);if(!(await p.evaluate(()=>document.querySelectorAll('#fq-results .fq-res').length)))bad('поиск «забыл» в «Намазе» пуст');
+  // 7.146: вкладка «Книга» — разделы, два языка, страницы, все хадисы есть в data-hadith-full.js и открываются
+  await p.click('[data-tab="book"]');await p.waitForSelector('#fq-book details');
+  const bk=await p.evaluate(async()=>{const o={bad:[],n:0,secs:0};await new Promise((r,j)=>{const s=document.createElement('script');s.src='../data-hadith-full.js';s.onload=r;s.onerror=j;document.head.appendChild(s);});
+   const K=/[ӘәҒғҚқҢңӨөҰұҮүҺһІі]/;const pair=(a,w)=>{if(!a||!a[0]||!a[1])o.bad.push(w+': нет одного из языков');else if(K.test(a[0]))o.bad.push(w+': казахские буквы в русском');};
+   FIQH_BOOK.chapters.forEach(c=>{const [p0,p1]=c.p.split('–').map(Number);pair(c.t,c.id);c.secs.forEach(s=>{o.secs++;pair(s.t,s.id);if(!s.ar)o.bad.push(s.id+': нет арабского заголовка');s.b.forEach((x,i)=>{const w=s.id+'#'+i;
+    if(x.sub)return pair(x.sub,w);if(!(x.p>=p0&&x.p<=p1))o.bad.push(w+': страница '+x.p);o.n++;if(x.t)pair(x.t,w);if(x.l)x.l.forEach(y=>pair(y,w));if(x.h){pair(x.h,w);x.refs.forEach(r=>{const h=HADITH_FULL[r[0]+':'+r[1]];if(!h||!h.ar||!h.ru||!h.kk)o.bad.push(w+': нет полного текста '+r.join(':'));});}});});});
+   o.dom=document.querySelectorAll('#fq-book details').length;return o;});
+  bk.bad.forEach(bad);if(bk.dom!==bk.secs||bk.secs<13)bad('разделов книги показано '+bk.dom+' из '+bk.secs);
+  await p.locator('#fq-book details summary').first().click();await p.locator('#fq-book [data-fb-h]').first().click();await p.waitForSelector('#fq-pop:not([hidden])');
+  if((await p.evaluate(()=>document.querySelector('#fq-pop .ar').textContent.length))<100)bad('окно хадиса: нет полного арабского текста');await p.click('#fq-pop-x');
+  await p.click('#fq-lang');const bt=await p.evaluate(()=>document.getElementById('fq-book').textContent+document.querySelector('.fq-nav').textContent);const br=bt.match(/(Прочитано|Источник|Отметить|Нельзя|Можно|Книга|Коран )/g);if(br)bad('книга на kk: остались русские слова '+br.slice(0,4).join(', '));await p.click('#fq-lang');
   if(errs.length)bad('ошибки на странице: '+errs.slice(0,3).join(' | '));}
  {const {p,errs}=await page();await p.goto('http://app.local/index.html');await p.waitForTimeout(2500);
   const r=await p.evaluate(()=>({n:qzBuildQuestions({topics:['salah','taharah'],types:['choice','tf'],diff:'mid',count:20,timer:0,salahSub:['mix']},7).length,wi:wiSearch('кровь','all').length}));
+  await p.evaluate(()=>showView('fiqhbook'));await p.waitForSelector('#view-fiqhbook details');await p.locator('#view-fiqhbook details summary').first().click();await p.locator('#view-fiqhbook [data-fb-h]').first().click();await p.waitForSelector('#hadith-full-overlay.open');
   if(r.n<20)bad('сайт: тест намаз/очищение — '+r.n+' вопросов');if(!r.wi)bad('сайт: «Что если…» не находит «кровь»');if(errs.length)bad('сайт: ошибки '+errs.slice(0,3).join(' | '));}
  console.log('приложение «Фикх» и общий код: '+(fails?'замечаний '+fails:'ок'));if(fails)process.exitCode=1;await b.close();})();

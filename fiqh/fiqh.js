@@ -1,4 +1,4 @@
-// fiqh.js — приложение «Фикх»: две вкладки — «Правила» (намаз / очищение) и «Тест».
+// fiqh.js — приложение «Фикх»: три вкладки — «Правила» (намаз / очищение), «Тест» и «Книга» (7.146).
 // Данные — общие с сайтом: ../data-islamic-knowledge.js (HANAFI_SALAH_BOOK, TAHARAH_BOOK),
 // вопросы и поиск — ../data-fiqh.js (qzGenSalah, qzGenTaharah, wiSearch, hsForgotData, QZS_SCEN).
 // Свой прогресс, ошибки и настройки — ключи fiqh_* (отдельно от сайта).
@@ -262,6 +262,49 @@
     el.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-rm'); saveMists(mists().filter(function (m) { return m.id !== id; })); renderMists(); }; });
   }
 
+  // ===== Книга ===== (../data-fiqh-book.js и ../data-hadith-full.js — общие с сайтом, грузятся при первом открытии)
+  var loading = {};
+  function load(file, name) {
+    if (window[name]) return Promise.resolve(window[name]);
+    if (loading[name]) return loading[name];
+    loading[name] = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = '../' + file;
+      s.onload = function () { delete loading[name]; if (window[name]) res(window[name]); else rej(new Error('empty')); };
+      s.onerror = function () { delete loading[name]; rej(new Error('load')); };
+      document.head.appendChild(s);
+    });
+    return loading[name];
+  }
+  function renderBook() {
+    var el = $('fq-book');
+    if (window.FIQH_BOOK) { window.FIQH_BOOK.render(el, { kk: kk(), onHadith: openHadith }); return; }
+    el.innerHTML = '<div class="fq-empty">' + T('Загрузка…', 'Жүктелуде…') + '</div>';
+    load('data-fiqh-book.js', 'FIQH_BOOK').then(renderBook).catch(function () {
+      el.innerHTML = '<div class="fq-empty">' + T('Книга не загрузилась. Проверьте интернет.', 'Кітап жүктелмеді. Интернетті тексеріңіз.') + '</div><button type="button" class="fq-btn">' + T('Ещё раз', 'Қайталау') + '</button>';
+      el.querySelector('button').onclick = renderBook;
+    });
+  }
+  var GRADE = { 'Sahih': ['сахих (достоверный)', 'сахих (сенімді)'], 'Hasan': ['хасан (хороший)', 'хасан (жақсы)'], 'Hasan Sahih': ['хасан сахих', 'хасан сахих'], 'Daif': ['даиф (слабый)', 'дағиф (әлсіз)'],
+    'Mawdu': ['мауду (выдуманный)', 'мәуду (ойдан шығарылған)'], 'Isnaad Sahih': ['иснад сахих', 'иснады сахих'], 'Isnaad Hasan': ['иснад хасан', 'иснады хасан'], 'Sahih Muslim': ['сахих (есть у Муслима)', 'сахих (Муслимде бар)'] };
+  var popKey = null, popFrom = null;
+  function openHadith(book, num) {
+    popKey = [book, num];
+    load('data-hadith-full.js', 'HADITH_FULL').then(function (H) {
+      var r = H[book + ':' + num], L = kk() ? 1 : 0; if (!r || !popKey) return;
+      var g = (book === 'bukhari' || book === 'muslim') ? T('Сахих — хадис из «Сахиха», отдельная оценка не нужна.', 'Сахих — «Сахих» жинағынан, бағалау қажет емес.')
+        : T('Оценки: ', 'Бағалар: ') + (r.gr || []).map(function (x) { var v = x[1].replace(/\s*\(.*$/, ''); return (window.HADITH_FULL_GRADERS[x[0]] || [x[0], x[0]])[L] + ' — ' + (GRADE[v] || [v, v])[L]; }).join('; ');
+      var note = L ? r.noteKk : r.note;
+      $('fq-pop-t').textContent = (window.HADITH_FULL_BOOKS[book] || [book, book])[L] + ', № ' + num;
+      $('fq-pop-b').innerHTML = '<div class="tr">' + esc(L ? r.kk : r.ru) + '</div>' + (note ? '<div class="fq-note">' + esc(note) + '</div>' : '') + '<div class="fq-hint">' + esc(g) + '</div>' +
+        '<div class="fq-sub">' + T('Арабский текст с цепочкой передатчиков', 'Жеткізушілер тізбегімен арабша мәтін') + '</div><div class="ar" lang="ar" dir="rtl">' + esc(r.ar) + '</div>' +
+        '<div class="fq-hint">' + (L ? 'Қазақша — сайттың арабшадан аудармасы.' : r.src === 'site' ? 'Перевод сайта с арабского (сверен с английским переводом sunnah.com).' : 'Общедоступный русский перевод, сверен с арабским оригиналом.') + '</div>' +
+        '<a class="fq-btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://sunnah.com/' + book + ':' + num + '">' + T('Открыть на sunnah.com', 'sunnah.com сайтында ашу') + '</a>';
+      var p = $('fq-pop'); if (p.hidden) popFrom = document.activeElement;
+      p.hidden = false; p.querySelector('.fq-pop-box').scrollTop = 0; $('fq-pop-x').setAttribute('aria-label', T('Закрыть', 'Жабу')); $('fq-pop-x').focus();
+    }).catch(function () { toast(T('Хадис не загрузился. Проверьте интернет.', 'Хадис жүктелмеді. Интернетті тексеріңіз.')); });
+  }
+  function closeHadith() { popKey = null; $('fq-pop').hidden = true; if (popFrom && popFrom.focus) popFrom.focus({ preventScroll: true }); popFrom = null; }
+
   // ===== Оболочка =====
   function applyLang() {
     document.documentElement.lang = S.lang;
@@ -270,13 +313,14 @@
     document.title = T('Фикх', 'Фиқһ');
     $('fq-nav-rules').textContent = T('Правила', 'Ережелер');
     $('fq-nav-test').textContent = T('Тест', 'Тест');
+    if ($('fq-nav-book')) $('fq-nav-book').textContent = T('Книга', 'Кітап');
     $('fq-theme').title = T('Тема', 'Тақырып');
   }
   function show(tab) {
     S.tab = tab;
     document.querySelectorAll('.fq-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
-    $('fq-rules').hidden = tab !== 'rules'; $('fq-test').hidden = tab !== 'test';
-    if (tab === 'rules') renderRules(); else renderTest();
+    $('fq-rules').hidden = tab !== 'rules'; $('fq-test').hidden = tab !== 'test'; if ($('fq-book')) $('fq-book').hidden = tab !== 'book';
+    if (tab === 'rules') renderRules(); else if (tab === 'book') renderBook(); else renderTest();
   }
   window.fqStart = function () {
     applyLang();
@@ -290,6 +334,11 @@
       document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('fiqh_theme', t); } catch (e) {}
       var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f4f7f5' : '#0E1513';
     });
+    if ($('fq-pop')) {
+      $('fq-pop-x').addEventListener('click', closeHadith);
+      $('fq-pop').addEventListener('click', function (e) { if (e.target === $('fq-pop')) closeHadith(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('fq-pop').hidden) closeHadith(); });
+    }
     show('rules');
     if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
   };
