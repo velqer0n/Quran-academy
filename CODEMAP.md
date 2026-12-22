@@ -73,19 +73,19 @@ OFFLINE_SURAHS@4+111 DEFAULT_SETTINGS@116+27 I18N@144+90 LABEL_KK@235+119 SURAH_
 ## data-changelog-archive.js (8041 строк)
 
 
-## data-changelog.js (1507 строк)
-CHANGELOG_ARCHIVE@8+1 CHANGELOG_LOG@10+1497
+## data-changelog.js (1514 строк)
+CHANGELOG_ARCHIVE@8+1 CHANGELOG_LOG@10+1504
 
 ## data-daily-practice.js (619 строк)
 DHIKR_LIST@4+59 DHIKR_SESSIONS@64+35 ASBAB@100+15 DAILY_DUAS@116+10 DAILY_HADITH@127+52 DAILY_WORDS@180+7 QURAN_LIFE@188+122 CALENDAR_EVENTS@311+12 QURAN_DUAS@324+30 HADITH_DATA_EXTRA@355+58 EVENT_INFO@414+72 DAILY_COMMAND_AYAHS@495+44 DAILY_GREETING_DUAS@543+7 HIJRI_EVENTS@551+67
 
-## data-fiqh-book.js (191 строк)
+## data-fiqh-book.js (463 строк)
 
 
 ## data-fiqh.js (463 строк)
 
 
-## data-hadith-full.js (92 строк)
+## data-hadith-full.js (95 строк)
 
 
 ## data-hajj-and-names.js (403 строк)
