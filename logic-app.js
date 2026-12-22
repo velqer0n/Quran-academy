@@ -28918,7 +28918,9 @@ function renderDictation(area) {
       for (let i = 0; i < e.refs.length; i++) { const q = e.refs[i].q; const t = (kk ? q.kk[0] || q.ru[0] : q.ru[0] || q.kk[0]); if (t) return t; }
       return '';
     }
-    function shHasFull(e) { return !!(e.h && e.h.ar && e.h.ar !== '…'); }
+    function shFull(e) { try { return (typeof hadithFullFind === 'function') ? hadithFullFind(e.book, e.num, e.h) : null; } catch (x) { return null; } }
+    function shHasFull(e) { return !!(shFull(e) || (e.h && e.h.ar && e.h.ar !== '…')); }
+    function shFullTr(e, kk) { const r = shFull(e); if (r) return kk ? r.kk : r.ru; return kk && e.h.kk ? e.h.kk : e.h.ru; }
     function shSecOf(id) { return SH_SECS.find(function (s) { return s.id === id; }) || SH_SECS[0]; }
     function shDayPick(list) {
       if (!list.length) return null;
@@ -28928,6 +28930,11 @@ function renderDictation(area) {
       return pool[(day * 7) % pool.length];
     }
     function shOpen(idx) {
+      // 7.145: сначала подгружаем полные тексты (файл небольшой, грузится один раз)
+      if (!window.HADITH_FULL && typeof loadHadithFull === 'function') { loadHadithFull().then(function () { shOpen(idx); }).catch(function () { shOpenRender(idx); }); return; }
+      shOpenRender(idx);
+    }
+    function shOpenRender(idx) {
       const list = shCollect(), e = list[idx]; if (!e) return;
       const kk = (typeof isKk === 'function') && isKk();
       const ov = document.getElementById('hadith-full-overlay'), body = document.getElementById('hadith-full-body'), title = document.getElementById('hadith-full-title');
@@ -28935,7 +28942,11 @@ function renderDictation(area) {
       _hadithPopupKey = null;
       if (title) title.textContent = hadithLabelLocal(e.label);
       let html = '';
-      if (shHasFull(e)) {
+      const full = shFull(e);
+      if (full) {
+        if (title) title.textContent = hadithFullTitle(full, kk);
+        html += hadithFullHtml(full, kk);
+      } else if (shHasFull(e)) {
         const h = e.h, from = kk && h.fromKk ? h.fromKk : (h.from || ''), tr = kk && h.kk ? h.kk : h.ru;
         html += (from ? '<div style="font-size:0.88rem;font-weight:600;margin-bottom:0.45rem">' + from + '</div>' : '') +
           '<div class="arabic" dir="rtl" style="font-size:calc(1.25rem * var(--ar-scale, 1));line-height:1.9;margin-bottom:0.65rem">' + h.ar + '</div>' +
@@ -28945,7 +28956,7 @@ function renderDictation(area) {
         e.refs.forEach(function (r) { (kk ? (r.q.kk.length ? r.q.kk : r.q.ru) : (r.q.ru.length ? r.q.ru : r.q.kk)).forEach(function (q) { if (seen.indexOf(q) < 0) seen.push(q); }); });
         html += seen.slice(0, 3).map(function (q) { return '<div class="ayah-translation" style="line-height:1.55;border-left:3px solid var(--accent);padding-left:0.6rem;margin-bottom:0.5rem">' + shEsc(q) + '</div>'; }).join('');
       }
-      const gr = (e.refs.find(function (r) { return r.grade; }) || {}).grade;
+      const gr = full ? '' : (e.refs.find(function (r) { return r.grade; }) || {}).grade;
       if (gr) {
         const weak = /слаб|әлсіз|выдуман/i.test(gr);
         html += '<div style="margin-top:0.5rem;font-size:0.85rem;color:' + (weak ? '#f87171' : 'var(--text-muted)') + '">' + (kk ? 'Дереккөздегі баға: ' : 'Оценка в источнике: ') + '<b>' + shEsc(shGrade(gr, kk)) + '</b></div>';
@@ -29017,10 +29028,12 @@ function renderDictation(area) {
       const cnt = function (id) { return list.filter(function (e) { return e.refs.some(function (r) { return r.sec === id; }); }).length; };
       const day = shDayPick(list);
       let html = '<div style="font-size:0.85rem;color:var(--text-muted);line-height:1.5;margin-bottom:0.7rem">' +
-        (kk ? 'Мұнда тек тексерілген бөлімдерде келтірілген хадистер. Әр нөмір толық жинақтармен салыстырылды. Басыңыз — толық мәтін немесе сайттағы үзінді ашылады.'
-            : 'Здесь только хадисы, на которые ссылаются уже сверенные разделы. Каждый номер сверен с полными сборниками. Нажмите — откроется полный текст или цитата с сайта.') + '</div>';
+        (kk ? 'Мұнда тек тексерілген бөлімдерде келтірілген хадистер. Әр нөмір толық жинақтармен салыстырылды. Басыңыз — толық мәтін ашылады: толық аударма, жеткізушілер тізбегімен арабша түпнұсқа және сенімділік бағасы.'
+            : 'Здесь только хадисы, на которые ссылаются уже сверенные разделы. Каждый номер сверен с полными сборниками. Нажмите — откроется полный текст: перевод целиком, арабский оригинал с цепочкой передатчиков и оценка достоверности.') + '</div>';
+      // 7.145: полные тексты подгружаются один раз; после загрузки список перерисуется (хадис дня — уже из полного текста)
+      if (!window.HADITH_FULL && typeof loadHadithFull === 'function') loadHadithFull().then(function () { const v = document.getElementById('view-shadith'); if (v && v.classList.contains('active')) renderSHadiths(); }).catch(function () {});
       if (day) {
-        const di = list.indexOf(day), q = shHasFull(day) ? (kk && day.h.kk ? day.h.kk : day.h.ru) : shQuote(day, kk);
+        const di = list.indexOf(day), q = shHasFull(day) ? shFullTr(day, kk) : shQuote(day, kk);
         html += '<div class="card" style="padding:0.8rem;margin-bottom:0.8rem;border:1px solid var(--accent)">' +
           '<div style="font-size:0.78rem;color:var(--accent);font-weight:700;margin-bottom:0.3rem">✨ ' + (kk ? 'Күннің хадисі' : 'Хадис дня') + '</div>' +
           '<div class="ayah-translation" style="line-height:1.5">' + shEsc(String(q).length > 300 ? String(q).slice(0, 300).replace(/\s+\S*$/, '') + '…' : q) + '</div>' +
@@ -44455,6 +44468,133 @@ function playArabicAudio(text, fallbackRu, opts) {
       return null;
     }
 
+    // ——— 7.145: полные тексты хадисов (data-hadith-full.js, грузится лениво) ———
+    var _hfLoading = null;
+    function loadHadithFull() {
+      if (window.HADITH_FULL) return Promise.resolve(window.HADITH_FULL);
+      if (_hfLoading) return _hfLoading;
+      _hfLoading = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'data-hadith-full.js';
+        s.onload = function () { if (window.HADITH_FULL) res(window.HADITH_FULL); else { _hfLoading = null; rej(new Error('empty')); } };
+        s.onerror = function () { _hfLoading = null; rej(new Error('load')); };
+        document.head.appendChild(s);
+      });
+      return _hfLoading;
+    }
+    function hadithFullKey(book, num) {
+      var b = _hadithBookKey(String(book || '').replace(/^(?:Хадис:\s*)/, '')) || String(book || '').toLowerCase().replace(/[^a-z]/g, '');
+      var n = String(num == null ? '' : num).replace(/^№\s*/, '').replace(/[^0-9].*$/, '');
+      return (b && n) ? b + ':' + n : '';
+    }
+    // ключи-кандидаты: сначала названный в тексте сборник и номер, потом запись базы цитат
+    function hadithFullFind(book, num, h) {
+      var F = window.HADITH_FULL; if (!F) return null;
+      var k = hadithFullKey(book, num); if (k && F[k]) return F[k];
+      if (!book && h && h.book && h.num != null) { var k2 = hadithFullKey(h.book, h.num); if (F[k2]) return F[k2]; }
+      return null;
+    }
+    var HF_GRADE = { 'Sahih': ['сахих (достоверный)', 'сахих (сенімді)'], 'Hasan': ['хасан (хороший)', 'хасан (жақсы)'], 'Hasan Sahih': ['хасан сахих', 'хасан сахих'],
+      'Daif': ['даиф (слабый)', 'дағиф (әлсіз)'], 'Mawdu': ['мауду (выдуманный)', 'мәуду (ойдан шығарылған)'], 'Sahih Lighairihi': ['сахих благодаря подкрепляющим путям', 'басқа жолдармен сахих'],
+      'Isnaad Sahih': ['иснад сахих', 'иснады сахих'], 'Isnaad Hasan': ['иснад хасан', 'иснады хасан'], 'Hasan Lighairihi': ['хасан благодаря подкрепляющим путям', 'басқа жолдармен хасан'] };
+    function hadithFullGrade(r, kk) {
+      var L = kk ? 1 : 0;
+      if (r.b === 'bukhari' || r.b === 'muslim') return { weak: false, html: kk ? 'Сахих — «Сахих» жинағынан, бағалау қажет емес.' : 'Сахих — хадис из «Сахиха», отдельная оценка не нужна.' };
+      var G = window.HADITH_FULL_GRADERS || {}, gr = r.gr || [], alb = null;
+      var parts = gr.map(function (g) {
+        var nm = (G[g[0]] || [g[0], g[0]])[L], gv = g[1].replace(/\s*\(.*$/, '').replace(/ Sahih Muslim.*$/, '');
+        if (g[0] === 'Al-Albani') alb = g[1];
+        return nm + ' — ' + ((HF_GRADE[gv] || [gv, gv])[L]);
+      });
+      var weak = !!alb && /Daif|Mawdu/.test(alb);
+      var html = (kk ? 'Бағалар: ' : 'Оценки: ') + parts.join('; ');
+      if (alb && /Mawdu/.test(alb)) html += '<br>' + (kk ? 'Әл-Әлбани бұл риуаятты ойдан шығарылған деп санайды — оны Пайғамбардың ﷺ сөзі ретінде айтпау керек.' : 'Аль-Альбани считает эту передачу выдуманной — не приписывайте её Пророку ﷺ.');
+      else if (weak) html += '<br>' + (kk ? 'Әл-Әлбани бұл хадистің иснадын әлсіз деп бағалаған (басқа бағалар — жоғарыда). Оны келтіргенде осыны ескеріңіз.' : 'Аль-Альбани оценил иснад этого хадиса как слабый (другие оценки — выше). Учитывайте это, когда приводите его.');
+      return { weak: weak, html: html };
+    }
+    function hadithFullHtml(r, kk) {
+      var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      var srcLine = r.src === 'site'
+        ? (kk ? 'Аударма: сайттың арабшадан аудармасы (sunnah.com ағылшын аудармасымен салыстырылған).' : 'Перевод: перевод сайта с арабского (сверен с английским переводом sunnah.com).')
+        : r.src === 'base-fixed'
+          ? (kk ? 'Аударма: сайттың арабшадан аудармасы. Орысша мәтін ашық аудармадан алынып, арабшамен салыстырылып түзетілген.' : 'Перевод: общедоступный русский перевод, сверен с арабским и уточнён сайтом.')
+          : (kk ? 'Аударма: сайттың арабшадан аудармасы. Орысша мәтін — ашық аударма, арабшамен салыстырылған.' : 'Перевод: общедоступный русский перевод, сверен с арабским оригиналом.');
+      var g = hadithFullGrade(r, kk), note = kk ? r.noteKk : r.note, longAr = r.ar.length > 650;
+      return '<div class="ayah-translation" style="line-height:1.6;white-space:pre-wrap">' + esc(kk ? r.kk : r.ru) + '</div>' +
+        (note ? '<div style="margin-top:0.55rem;font-size:0.84rem;line-height:1.5;border-left:3px solid var(--accent);padding-left:0.55rem;color:var(--text-muted)">' + esc(note) + '</div>' : '') +
+        '<div style="margin-top:0.6rem;font-size:0.85rem;line-height:1.5;color:' + (g.weak ? '#f87171' : 'var(--text-muted)') + '">' + g.html + '</div>' +
+        '<details class="hf-ar"' + (longAr ? '' : ' open') + ' style="margin-top:0.65rem"><summary style="cursor:pointer;font-size:0.85rem;color:var(--accent);font-weight:600">' +
+        (kk ? 'Арабша мәтін толық (жеткізушілер тізбегімен)' : 'Арабский текст полностью (с цепочкой передатчиков)') + '</summary>' +
+        '<div class="arabic" dir="rtl" style="font-size:calc(1.2rem * var(--ar-scale, 1));line-height:1.95;margin-top:0.45rem">' + esc(r.ar) + '</div></details>' +
+        '<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--text-muted);line-height:1.45">' + srcLine + '</div>';
+    }
+    function hadithFullTitle(r, kk) {
+      var B = (window.HADITH_FULL_BOOKS || {})[r.b] || [r.b, r.b];
+      return B[kk ? 1 : 0] + ', № ' + r.n;
+    }
+    // открыть окно с полным текстом; если записи нет — false (дальше работает старое окно)
+    function openHadithFullText(book, num, h, extraHtml) {
+      var r = hadithFullFind(book, num, h); if (!r) return false;
+      var kk = (typeof isKk === 'function') && isKk();
+      var ov = document.getElementById('hadith-full-overlay'), body = document.getElementById('hadith-full-body'), title = document.getElementById('hadith-full-title');
+      if (!ov || !body) return false;
+      _hadithPopupKey = h && h.key ? h.key : null;
+      if (title) title.textContent = hadithFullTitle(r, kk);
+      var url = hadithSunnahUrl(r.b, r.n);
+      body.innerHTML = hadithFullHtml(r, kk) + (extraHtml || '') +
+        (url ? '<a class="btn btn-sm btn-primary" href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:0.7rem;text-decoration:none">' + (kk ? 'sunnah.com сайтында ашу' : 'Открыть на sunnah.com') + '</a>' : '');
+      var gb = document.getElementById('hadith-full-goto');
+      if (gb) { if (_hadithPopupKey) { gb.textContent = kk ? '«Хадистер» бөліміне' : 'В раздел «Хадисы»'; gb.style.display = ''; } else gb.style.display = 'none'; }
+      var cb = document.getElementById('hadith-full-close'); if (cb) cb.textContent = kk ? 'Жабу' : 'Закрыть';
+      ov.classList.add('open');
+      return true;
+    }
+    // общий вход: подгрузить файл и открыть полный текст, иначе — запасной вариант
+    function openHadithFullOr(book, num, h, fallback) {
+      if (window.HADITH_FULL) { if (!openHadithFullText(book, num, h)) fallback(); return; }
+      loadHadithFull().then(function () { if (!openHadithFullText(book, num, h)) fallback(); }).catch(function () { fallback(); });
+    }
+    // 7.145: в проверенных разделах ссылки «Муслим 272», «(Абу Дауд 1419)» были простым текстом — делаем их нажимаемыми (окно с полным текстом).
+    // Работает поверх уже нарисованного раздела (обходит текстовые узлы), поэтому сами функции отрисовки не меняются.
+    var HF_REF_RE = /((?:аль-|ат-|әл-|әт-|ан-|ән-)?(?:Бухари|Бұхари|Муслим|Мүслім|Мұслім|Тирмизи|Абу Дауд|Абу Давуд|Әбу Дәуіт|Әбу Дәуід|Ибн Маджа|Ибн Мажа|Ибн Мәжа|Ибн Мәжә|Насаи|Нәсәи))(\s*,?\s*(?:№\s*)?)(\d{1,5})(?![\/\d])/g;
+    function hfLinkifyEl(root) {
+      if (!root || !document.createTreeWalker) return;
+      var w = document.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */, null), nodes = [], n;
+      while ((n = w.nextNode())) {
+        if (!/\d/.test(n.nodeValue)) continue;
+        HF_REF_RE.lastIndex = 0; if (!HF_REF_RE.test(n.nodeValue)) continue;
+        var p = n.parentNode; if (!p || p.closest('button,a,textarea,input,select,script,style,.arabic,.src-chip,[contenteditable]')) continue;
+        nodes.push(n);
+      }
+      nodes.forEach(function (t) {
+        var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+        HF_REF_RE.lastIndex = 0;
+        while ((m = HF_REF_RE.exec(s)) !== null) {
+          if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'src-chip hadith hf-inline';
+          b.setAttribute('data-hadith-book', m[1].replace(/^(?:аль-|ат-|әл-|әт-|ан-|ән-)/, '')); b.setAttribute('data-hadith-num', m[3]);
+          b.textContent = m[0];
+          frag.appendChild(b); last = m.index + m[0].length;
+        }
+        if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+        t.parentNode.replaceChild(frag, t);
+      });
+    }
+    function hfWatchViews() {
+      if (typeof MutationObserver === 'undefined') return;
+      // окно счётчика зикров (dz-ov) создаётся позже — ловим его появление
+      if (!document.body._hfObs) { document.body._hfObs = new MutationObserver(function () { if (document.getElementById('dz-ov') && !document.getElementById('dz-ov')._hfObs) hfWatchViews(); }); document.body._hfObs.observe(document.body, { childList: true }); }
+      ['view-taharah', 'view-howsalah', 'view-dhikr', 'view-prayertimes', 'dz-ov'].forEach(function (id) {
+        var v = document.getElementById(id); if (!v || v._hfObs) return;
+        var pend = false;
+        var run = function () { pend = false; try { hfLinkifyEl(v); } catch (e) {} };
+        v._hfObs = new MutationObserver(function () { if (!pend) { pend = true; (window.requestAnimationFrame || setTimeout)(run); } });
+        v._hfObs.observe(v, { childList: true, subtree: true });
+        run();
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hfWatchViews); else setTimeout(hfWatchViews, 0);
     var _hadithPopupKey = null;
     // Из какого раздела кликнули по ссылке на хадис (напр. 'order' для «Хадж и
     // умра → Порядок») — используется, чтобы кнопка «В раздел «Хадисы»» вела
@@ -44468,6 +44608,8 @@ function playArabicAudio(text, fallbackRu, opts) {
     }
     function openHadithFullPopup(h, quote) {
       if (!h) { try { toast('Полный текст этого хадиса пока не добавлен'); } catch(e) {} return; }
+      // 7.145: если для этой записи уже загружен полный текст — показываем его
+      if (window.HADITH_FULL && h.book && h.num != null && openHadithFullText(h.book, h.num, h)) return;
       _hadithPopupKey = h.key;
       var kk = false;
       try { kk = (typeof isKk === 'function') ? isKk() : (state.settings && state.settings.lang === 'kk'); } catch(e) {}
@@ -53477,8 +53619,12 @@ function startApp() {
         _hadithNavCtx = hc.getAttribute('data-hadith-ctx') || null;
         var found = null;
         if (typeof findCitedHadith === 'function') found = hk ? findCitedHadith(hk) : findCitedHadith(hb, hn);
-        if (found && typeof openHadithFullPopup === 'function') openHadithFullPopup(found, (typeof hadithQuoteBefore === 'function') ? hadithQuoteBefore(hc) : '');
-        else if (hb && hn && typeof openHadithRef === 'function') openHadithRef(hb, hn, (typeof hadithQuoteBefore === 'function') ? hadithQuoteBefore(hc) : '');
+        var _hq = (typeof hadithQuoteBefore === 'function') ? hadithQuoteBefore(hc) : '';
+        // 7.145: если есть полный текст — показываем его (сборник и номер берём из самой ссылки)
+        openHadithFullOr(hb || (found && found.book), hn || (found && found.num), found, function () {
+          if (found && typeof openHadithFullPopup === 'function') openHadithFullPopup(found, _hq);
+          else if (hb && hn && typeof openHadithRef === 'function') openHadithRef(hb, hn, _hq);
+        });
         return;
       }
       var sec = t.closest('.cross-section');
