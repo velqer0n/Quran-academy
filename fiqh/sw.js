@@ -2,7 +2,7 @@
 // сайта (../data-*.js, ../data-fiqh.js). Файлы открываются сразу из копии, а в фоне сверяются с сервером —
 // со следующего запуска уже новая версия. Кэш сайта («quran-app-shell-…») не трогаем.
 const CACHE = 'fiqh-shell-main';
-const CORE = ['./', './index.html', './fiqh.css', './fiqh.js', './manifest.json', './icon-192.png', '../data-fiqh.js', '../data-fiqh-book.js', '../data-hadith-full.js', '../data-islamic-knowledge.js', '../data-app-settings.js'];
+const CORE = ['./', './index.html', './fiqh.css', './fiqh.js', './amiri.woff2', './manifest.json', './icon-192.png', '../data-fiqh.js', '../data-fiqh-book.js', '../data-hadith-full.js', '../data-islamic-knowledge.js', '../data-app-settings.js'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})))));
