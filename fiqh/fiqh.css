@@ -137,10 +137,21 @@ main { max-width: 760px; margin: 0 auto; padding: 0.8rem 1rem calc(5.5rem + env(
 .fq-x { background: none; border: 0; color: var(--muted); font-size: 0.9rem; padding: 0.2rem 0.3rem; }
 .fq-toast { position: fixed; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 0.55rem 1rem; border-radius: 0.8rem; font-size: 0.9rem; z-index: 10; max-width: 90vw; text-align: center; }
 mark { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inherit; border-radius: 0.2rem; }
-.fq-pop { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,0.55); display: flex; align-items: flex-end; justify-content: center; }
+.fq-pop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: rgba(0,0,0,0.55); display: flex; align-items: flex-end; justify-content: center; }
 .fq-pop[hidden] { display: none; }
 .fq-pop-box { background: var(--bg); border: 1px solid var(--line); border-radius: 1.1rem 1.1rem 0 0; width: 100%; max-width: 760px; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); }
 .fq-pop-top { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.8rem 0 0.6rem; }
 .fq-pop .tr { line-height: 1.6; white-space: pre-wrap; }
 .fq-pop .ar { font-family: "Amiri", "Noto Naskh Arabic", serif; font-size: calc(1.25rem * var(--ar-scale, 1)); line-height: 1.95; }
+/* старый WebView (Chrome 83 на Android 11 без обновлений): нет color-mix, inset и отступов gap у flex */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .fq-list li { border-left-color: var(--c, var(--line)); }
+  .fq-opts button.ok, .fq-opts button.bad { background: var(--card2); }
+}
+@supports not (inset: 0) {
+  .fq-tools > * + *, .fq-brand > * + *, .fq-size > * + *, .fq-grp > summary > * + *, .fq-card > summary > * + *, .fq-sub > * { margin-left: 0.5rem; }
+  .fq-sub > i { margin: 0 0.4rem 0 0; }
+  .fq-chips > button { margin: 0 0.4rem 0.4rem 0; }
+  .fq-opts > button { margin-bottom: 0.5rem; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
