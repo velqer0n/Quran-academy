@@ -340,7 +340,7 @@
       $('fq-pop-t').textContent = (window.HADITH_FULL_BOOKS[book] || [book, book])[L] + ', № ' + num;
       $('fq-pop-b').innerHTML = '<div class="tr">' + esc(L ? r.kk : r.ru) + '</div>' + (note ? '<div class="fq-note">' + esc(note) + '</div>' : '') + '<div class="fq-hint">' + esc(g) + '</div>' +
         '<div class="fq-sub">' + T('Арабский текст с цепочкой передатчиков', 'Жеткізушілер тізбегімен арабша мәтін') + '</div><div class="ar" lang="ar" dir="rtl">' + esc(r.ar) + '</div>' +
-        '<div class="fq-hint">' + (L ? 'Қазақша — сайттың арабшадан аудармасы.' : r.src === 'site' ? 'Перевод сайта с арабского (сверен с английским переводом sunnah.com).' : 'Общедоступный русский перевод, сверен с арабским оригиналом.') + '</div>' +
+        '<div class="fq-hint">' + (L ? 'Қазақша — сайттың арабшадан аудармасы.' : r.src === 'site' ? 'Перевод сайта с арабского (сверен с английским переводом sunnah.com).' : r.src === 'site-ru' ? 'Перевод сайта с арабского (сверен с общедоступным русским переводом).' : 'Общедоступный русский перевод, сверен с арабским оригиналом.') + '</div>' +
         '<a class="fq-btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://sunnah.com/' + book + ':' + num + '">' + T('Открыть на sunnah.com', 'sunnah.com сайтында ашу') + '</a>';
       var p = $('fq-pop'); if (p.hidden) popFrom = document.activeElement;
       p.hidden = false; p.querySelector('.fq-pop-box').scrollTop = 0; $('fq-pop-x').setAttribute('aria-label', T('Закрыть', 'Жабу')); $('fq-pop-x').focus();
