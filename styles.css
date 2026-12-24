@@ -6693,3 +6693,12 @@ body.theme-light .hf-badge.hf-mid,body.theme-paper .hf-badge.hf-mid,body.theme-s
 body.theme-light .hf-badge.hf-bad,body.theme-paper .hf-badge.hf-bad,body.theme-sepia .hf-badge.hf-bad{color:#b91c1c}
 mark.hf-key{background:color-mix(in srgb,var(--accent) 20%,transparent);color:inherit;font-weight:700;border-radius:.25rem;padding:0 .12rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .src-chip.hadith.hf-inline:hover,.src-chip.hadith.hf-inline:focus-visible{background:var(--src-hadith-bg)}
+/* 7.164: источники дуа */
+.hs-src{margin-top:0.45rem;font-size:0.76rem;color:var(--text-muted);line-height:1.5}
+.hs-rs{display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem 0.6rem}
+.hs-r{display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap}
+.hs-g{font-style:normal;font-size:0.72rem}
+.hs-d,.hs-m{color:var(--src-opinion,#92400e);font-weight:600}
+.hs-n{margin-top:0.3rem}
+.az-card .hs-src{display:none}
+.az-card.open .hs-src{display:block}
