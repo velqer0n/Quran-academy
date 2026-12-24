@@ -6468,7 +6468,7 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .pt-cat { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.15rem 0.45rem; border-radius: 0.75rem; border: 1px solid var(--border); background: var(--card-bg, var(--bg)); color: var(--text); cursor: pointer; font: inherit; min-width: 0; }
 .pt-cat-i { font-size: 1.35rem; line-height: 1.1; }
 .pt-cat-t { font-size: 0.66rem; line-height: 1.15; text-align: center; overflow-wrap: normal; word-break: normal; max-width: 100%; }
-.pt-cat.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pt-cat.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 .pt-seg { display: flex; padding: 3px; border-radius: 0.6rem; background: color-mix(in srgb, var(--text) 8%, transparent); margin-bottom: 0.6rem; }
 .pt-seg-b { flex: 1; border: none; background: none; color: var(--text-muted); font: inherit; font-size: 0.82rem; padding: 0.35rem 0.2rem; border-radius: 0.45rem; cursor: pointer; }
 .pt-seg-b.on { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
@@ -6664,6 +6664,9 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .hs-filter{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
 .hs-filter .btn{border-color:var(--hf);color:var(--text)}
 .hs-filter .btn.on{background:var(--hf);color:#111;font-weight:700}
+.hs-filter .btn.on[style*="--accent"]{color:var(--on-accent,#fff)} /* 7.168: чёрное на тёмно-зелёном не читалось */
+body.theme-light,body.theme-parch,body.theme-sky{--ink-mix:58%}
+.dz-cat.on small{opacity:.95}
 /* 7.136: плеер «Как читать намаз» — мини-окошко и режим без анимации */
 #salah-anim .hs-vbtn{position:absolute;top:0.3rem;width:2rem;height:2rem;border-radius:0.45rem;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:0.95rem;line-height:1;padding:0;cursor:pointer;z-index:3}
 #hs-mini-bar{display:none}
