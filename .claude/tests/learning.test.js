@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..', '..');
 const src = fs.readFileSync(path.join(root, 'logic-app.js'), 'utf8');
 const ctx = { window: {}, console, kk: false, isKk: () => ctx.kk }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'data-quran-learning.js'), 'utf8') +
-  '\n;this.D={ARABIC_LETTERS,TAJWEED_RULES,ARABIC_RULES,LESSON_QUIZZES,LESSONS,MORPH_DATA,PRACTICE_WORDS,PRACTICE_PHRASES,HARAKAT,SYLLABLE_DRILLS}', ctx);
+  '\n;this.D={ARABIC_LETTERS,TAJWEED_RULES,ARABIC_RULES,MORPH_DATA,PRACTICE_WORDS,PRACTICE_PHRASES,HARAKAT,SYLLABLE_DRILLS}', ctx);
 const cut = (a, b) => { const i = src.indexOf(a); return src.slice(i, src.indexOf(b, i)); };
 vm.runInContext(cut('    const SIF_PAIRS', '    function sifOf') + ';this.X={SIF_PAIRS,SIF_SINGLE,SIF_MAKHRAJ}', ctx);
 const s = src.indexOf('    const BASE_CONSONANT_SOUND = {');
@@ -33,9 +33,6 @@ ok('списки солнечных и лунных в тексте', sun.every(
 const pts = t => (t.match(/^\d+\)/gm) || []).length;
 D.TAJWEED_RULES.concat(D.ARABIC_RULES).forEach(r => { ok('правило ' + r.title + ': kk', r.shortKk && r.detailKk && r.titleKk); ok('пункты ' + r.title + ' ' + pts(r.detail) + '/' + pts(r.detailKk), pts(r.detail) === pts(r.detailKk)); });
 ok('мадд лязим везде 6', !/ля?зим\) = 4/.test(fs.readFileSync(path.join(root, 'data-quran-learning.js'), 'utf8')));
-// вопросы: ответ существует, вариантов-двойников нет
-Object.entries(D.LESSON_QUIZZES).forEach(([id, qs]) => qs.forEach(q => ok('вопрос ' + id + ' ' + q.q, q.opts[q.a] !== undefined && new Set(q.opts).size === q.opts.length)));
-D.LESSONS.forEach(l => ok('урок ' + l.id, l.body.length === l.bodyKk.length));
 // разбор слов
 let w = 0; Object.entries(D.MORPH_DATA).forEach(([k, ws]) => ws.forEach(x => { w++; if (/[а-яё]/i.test((x.root || '') + (x.lemma || '') + x.ar)) ok(k + ' кириллица в арабском ' + x.root, false); }));
 ok('разбор слов есть', w > 2700);

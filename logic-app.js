@@ -1104,8 +1104,6 @@ function applySettings() {
       if (langSel) langSel.value = state.settings.lang || 'ru';
       const hideTrSel = document.getElementById('setting-hide-tr');
       if (hideTrSel) hideTrSel.value = state.settings.hideTr ? '1' : '0';
-      const acadSeq = document.getElementById('setting-acad-seq');
-      if (acadSeq) acadSeq.value = state.settings.academySequential === false ? '0' : '1';
       const teacherGoalSel = document.getElementById('setting-teacher-daily-goal');
       if (teacherGoalSel) teacherGoalSel.value = state.settings.teacherDailyGoal === false ? '0' : '1';
       const appLockSel = document.getElementById('setting-app-lock');
@@ -1602,6 +1600,31 @@ const SURAH_CACHE_KEY = 'quran-surah-cache-v2'; // v2: старый кэш не 
     }
 
 
+    // 7.169: на alquran.cloud издания kk.altai нет — сервер молча отдаёт арабский текст. Казахский перевод везде берём оттуда же,
+    // откуда читалка (quran.com, №222, Халифа Алтай), и только если пришёл действительно казахский текст.
+    const _kkSurahP = {};
+    function trSurahJson(n, ed) {
+      if (String(ed || '').indexOf('kk') !== 0) return fetch(API + '/surah/' + n + '/' + ed).then(function(r) { return r.json(); });
+      if (!_kkSurahP[n]) {
+        _kkSurahP[n] = fetchTranslationAyahs(n, 'kk.altai').then(function(a) {
+          if (!a || !a.length || !_trMatchesEdition(a.map(function(x) { return { translation: x.text }; }), 'kk')) throw new Error('no kk');
+          return { data: { ayahs: a } };
+        });
+        _kkSurahP[n].catch(function() { delete _kkSurahP[n]; });
+      }
+      return _kkSurahP[n];
+    }
+    function trAyahJson(s, a, ed) {
+      if (String(ed || '').indexOf('kk') !== 0) return fetch(API + '/ayah/' + s + ':' + a + '/' + encodeURIComponent(ed)).then(function(r) { return r.json(); });
+      return trSurahJson(s, ed).then(function(j) { return { data: { text: (j.data.ayahs[a - 1] || {}).text || '' } }; });
+    }
+    // встроенная сура на языке перевода: у каждого аята есть и русский (translation), и казахский (kk)
+    function offSurah(n) {
+      const o = (typeof OFFLINE_SURAHS !== 'undefined') ? OFFLINE_SURAHS[n] : null;
+      if (!o || String((state.settings && state.settings.translation) || '').indexOf('kk') !== 0) return o || null;
+      return { meta: o.meta, ayahs: o.ayahs.map(function(a) { return Object.assign({}, a, { translation: a.kk || a.translation }); }) };
+    }
+
     async function fetchTranslationAyahs(num, edition) {
       const wantKk = edition === 'kk.altai' || edition === 'kk' ||
         ((state.settings.lang === 'kk') && String(edition || '').startsWith('kk'));
@@ -1687,7 +1710,7 @@ const SURAH_CACHE_KEY = 'quran-surah-cache-v2'; // v2: старый кэш не 
 
       // Built-in offline pack
       if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[num]) {
-        const data = OFFLINE_SURAHS[num];
+        const data = offSurah(num);
         try { attachFallbackAudio(data, num); } catch (e) {}
         if (_trMatchesEdition(data.ayahs, wantEd)) {
           state.cache[num] = data;
@@ -1778,20 +1801,11 @@ const SURAH_CACHE_KEY = 'quran-surah-cache-v2'; // v2: старый кэш не 
       try {
         // build 6.44: текст и перевод грузятся одновременно (раньше — друг за другом)
         const _arP = tryFetch('https://api.alquran.cloud/v1/surah/' + num + '/quran-uthmani');
-        const _trP = tryFetch('https://api.alquran.cloud/v1/surah/' + num + '/' + edition)
+        const _trP = (String(edition).indexOf('kk') === 0 ? trSurahJson(num, edition) : tryFetch('https://api.alquran.cloud/v1/surah/' + num + '/' + edition))
           .catch(function() { return tryFetch('https://api.alquran.cloud/v1/surah/' + num + '/ru.kuliev'); })
           .catch(function() { return null; });
         const ar = await _arP;
-        let tr = await _trP;
-        // Kazakh via helper if needed
-        if (edition && String(edition).startsWith('kk')) {
-          try {
-            const kk = await fetchTranslationAyahs(num, edition);
-            if (kk && kk.length && ar && ar.data && ar.data.ayahs) {
-              tr = { data: { ayahs: kk } };
-            }
-          } catch (e) {}
-        }
+        const tr = await _trP;
         const data = normalizeChapter(ar, tr);
         if (data && data.ayahs.length) {
           try {
@@ -2183,6 +2197,9 @@ async function fetchTafsir(surah, ayah) {
 
 
     function applyViewAlias(name) {
+      // 7.169: старый курс и «Библиотека» убраны; старые ссылки ведут в новый курс и в «Папки» (записи перенесены туда)
+      if (name === 'academy' || name === 'lessons') return 'teacher';
+      if (name === 'library') return 'bookmarks';
       if (name === 'ihouse') return 'hadiths'; // build 6.78: раздел IslamHouse убран
       // build 4.47: «Учёба» — общая нижняя вкладка вместо прежних раздельных
       // «Теория» и «Практика». Технически внутри всё осталось как было
@@ -3100,7 +3117,6 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         if (tab === 'courses') tab = 'alphabet';
         if (typeof switchAcademyTab === 'function') switchAcademyTab(tab);
         else {
-          try { renderAcademy(); } catch(e) {}
           try { if (typeof renderAlphabet === 'function') renderAlphabet(); } catch(e) {}
         }
       }
@@ -3135,7 +3151,6 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (name === 'cache') try { renderCacheManager(); } catch(e) {}
       if (name === 'sins') try { renderSins(); injectSectionQuizButton(document.getElementById('sins-body'), 'sins'); } catch(e) {}
       if (name === 'aqidah') try { renderAqidah(); injectSectionQuizButton(document.getElementById('aqidah-body'), 'aqidah'); } catch(e) {}
-      if (name === 'academy') try { renderAcademy(); } catch(e) {}
       if (name === 'hajj') try { renderHajj(); injectSectionQuizButton(document.getElementById('hajj-body'), 'hajj'); } catch(e) {}
       if (name === 'ramadan') try { renderRamadan(); injectSectionQuizButton(document.getElementById('ramadan-body'), 'ramadan'); } catch(e) {}
       if (name === 'adab') try { renderAdab(); injectSectionQuizButton(document.getElementById('adab-body'), 'adab'); } catch(e) {}
@@ -3158,7 +3173,6 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
       if (name === 'khatm') try { renderKhatm(); } catch(e) {}
       if (name === 'dhikr') try { renderDhikr(); } catch(e) {}
       if (name === 'calendar') try { renderCalendar(); } catch(e) {}
-      if (name === 'library') try { renderLibrary(); } catch(e) {}
       if (name === 'qdict') try { renderQdict(); } catch(e) {}
 
       if (name === 'bookmarks') renderBookmarks();
@@ -3179,7 +3193,6 @@ function hbLabel(id) { return ((typeof isKk === 'function' && isKk()) && HEADER_
         } catch(e) {}
       }
       if (name === 'stats') renderStats();
-      if (name === 'lessons') renderLessons();
       if (name === 'home') { try { renderHomeDashboard(); } catch(e) {} }
     }
 
@@ -9661,7 +9674,6 @@ function speakLetter(ch, name, ttsOnly) {
         if (el) el.style.display = (t === tab) ? '' : 'none';
       });
       try { acadCrumbRender(tab); } catch (e) {}
-      if (tab === 'path') try { renderAcademy(); } catch(e) {}
       if (tab === 'alphabet') try { renderAlphabet(); refDecorate('alphabet'); } catch(e) {}
       if (tab === 'harakat') try { renderHarakat(); } catch(e) {}
       if (tab === 'syllables') try { renderSyllables(); } catch(e) {}
@@ -9694,77 +9706,6 @@ function speakLetter(ch, name, ttsOnly) {
       if (tab === 'mistakes') try { renderMistakes(); } catch(e) {}
     }
 
-    function markLessonDone(lessonId) {
-      if (!state.academyProgress) state.academyProgress = {};
-      state.academyProgress[lessonId] = { done: true, ts: Date.now() };
-      saveState();
-      toast('Урок отмечен ✓');
-      try { renderAcademy(); } catch(e) {}
-    }
-    function isLessonDone(id) {
-      return !!(state.academyProgress && state.academyProgress[id] && state.academyProgress[id].done);
-    }
-    function academyStats() {
-      let total = 0, done = 0;
-      (ACADEMY_PATH || []).forEach(m => (m.lessons || []).forEach(l => { total++; if (isLessonDone(l.id)) done++; }));
-      return { total, done, pct: total ? Math.round(done * 100 / total) : 0, streak: 0 };
-    }
-    function isModuleUnlocked(mi) {
-      if (state.settings && state.settings.academySequential === false) return true;
-      if (mi <= 0) return true;
-      const prev = ACADEMY_PATH[mi - 1];
-      if (!prev || !prev.lessons) return true;
-      return prev.lessons.every(l => isLessonDone(l.id));
-    }
-    function isLessonUnlocked(mi, li) {
-      if (state.settings && state.settings.academySequential === false) return true;
-      if (!isModuleUnlocked(mi)) return false;
-      if (li <= 0) return true;
-      const prev = ACADEMY_PATH[mi].lessons[li - 1];
-      return isLessonDone(prev.id);
-    }
-    function runLessonQuiz(lessonId, onPass) {
-      const qs = (typeof LESSON_QUIZZES !== 'undefined' && LESSON_QUIZZES[lessonId]) || [];
-      if (!qs.length) { onPass(); return; }
-      let qi = 0, score = 0;
-      const area = document.createElement('div');
-      area.className = 'card';
-      area.style.marginTop = '0.75rem';
-      const paint = () => {
-        if (qi >= qs.length) {
-          const ok = score >= Math.ceil(qs.length * 0.67);
-          area.innerHTML = '<div class="quiz-score">'+score+' / '+qs.length+'</div>' +
-            '<p style="text-align:center;color:var(--text-muted)">'+(ok ? 'Отлично! Можно отметить урок.' : 'Нужно ≥ ⅔ правильных. Попробуйте ещё.')+'</p>' +
-            (ok ? '<button type="button" class="btn btn-primary" style="width:100%" id="quiz-pass">Отметить выученным</button>' :
-              '<button type="button" class="btn" style="width:100%" id="quiz-retry">Ещё раз</button>');
-          area.querySelector('#quiz-pass')?.addEventListener('click', () => onPass());
-          area.querySelector('#quiz-retry')?.addEventListener('click', () => { qi = 0; score = 0; paint(); });
-          return;
-        }
-        const q = qs[qi];
-        area.innerHTML = '<div class="quiz-q">Вопрос '+(qi+1)+'/'+qs.length+'<br>'+q.q+'</div><div class="quiz-opts"></div>';
-        const opts = area.querySelector('.quiz-opts');
-        q.opts.forEach((opt, oi) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'acad-quiz-opt';
-          b.textContent = opt;
-          b.style.cssText = 'text-align:left;padding:0.75rem 1rem;background:var(--bg);border:1px solid var(--border);border-radius:0.6rem;color:var(--text);font-size:0.95rem;cursor:pointer;width:100%;margin-bottom:0.4rem';
-          b.addEventListener('click', () => {
-            opts.querySelectorAll('button').forEach(x => x.disabled = true);
-            if (oi === q.a) { b.classList.add('correct'); score++; }
-            else {
-              b.classList.add('wrong');
-              if (opts.children[q.a]) opts.children[q.a].classList.add('correct');
-            }
-            setTimeout(() => { qi++; paint(); }, 650);
-          });
-          opts.appendChild(b);
-        });
-      };
-      paint();
-      return area;
-    }
 
 
     // ===== build 6.04: огласовки «падают» на букву =====
@@ -10393,7 +10334,7 @@ function speakLetter(ch, name, ttsOnly) {
           continue;
         }
         if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[n]) {
-          const o = OFFLINE_SURAHS[n];
+          const o = offSurah(n);
           cache[n] = { number: n, name: (o.meta && (o.meta.englishNameTranslation || o.meta.englishName)) || String(n),
             ayahs: o.ayahs.map(x => ({ number: x.number, text: x.text, translation: x.translation || '',
               audio: (typeof ayahAudioUrl === 'function' ? ayahAudioUrl(n, x.number) : null) })) };
@@ -10403,7 +10344,7 @@ function speakLetter(ch, name, ttsOnly) {
         try {
           const [ar, ru] = await Promise.all([
             fetch('https://api.alquran.cloud/v1/surah/' + n + '/quran-uthmani').then(r => r.json()),
-            fetch('https://api.alquran.cloud/v1/surah/' + n + '/' + tr).then(r => r.json())
+            trSurahJson(n, tr)
           ]);
           cache[n] = {
             number: n,
@@ -10500,7 +10441,7 @@ function speakLetter(ch, name, ttsOnly) {
       // build 6.18: пакеты «встроенный» и «Амма» хранят перевод одного языка — берём их, только если он подходит к выбранному;
       // иначе общий загрузчик fetchSurah (он учитывает язык и сам откатывается на запасной вариант без сети).
       const ed = (state.settings && state.settings.translation) || 'ru.kuliev';
-      const o = (typeof OFFLINE_SURAHS !== 'undefined') ? OFFLINE_SURAHS[n] : null;
+      const o = offSurah(n);
       const amma = getOfflineAmma();
       const a = amma[n] && amma[n].ayahs ? amma[n] : null;
       const fromO = () => ({ number: n, name: o.meta && o.meta.englishName, ayahs: o.ayahs.map(x => ({ number: x.number, text: x.text, translation: x.translation })) });
@@ -10517,7 +10458,7 @@ function speakLetter(ch, name, ttsOnly) {
       const tr = (state.settings && state.settings.translation) || 'ru.kuliev';
       Promise.all([
         fetch('https://api.alquran.cloud/v1/surah/' + n + '/quran-uthmani').then(r => r.json()),
-        fetch('https://api.alquran.cloud/v1/surah/' + n + '/' + tr).then(r => r.json())
+        trSurahJson(n, tr)
       ]).then(([ar, ru]) => {
         const arA = ar.data.ayahs;
         const ruA = ru.data.ayahs;
@@ -11507,14 +11448,6 @@ function speakLetter(ch, name, ttsOnly) {
       return s.theory;
     }
     let _teacherLessonCtx = null; // {skillId,isReview,step} — какой урок сейчас открыт в «Учителе» (чтобы смена языка не выкидывала на главную)
-    const PERSONAL_TEACHER_GROUP_LABELS = {
-      orientation: { ru: 'Ориентация', kk: 'Бағдар' },
-      letters: { ru: 'Буквы', kk: 'Әріптер' },
-      basics: { ru: 'Основы', kk: 'Негіздер' },
-      special: { ru: 'Особые случаи письма', kk: 'Жазудың ерекше жағдайлары' },
-      tajweed: { ru: 'Таджвид', kk: 'Тәжуид' },
-      reading: { ru: 'Чтение', kk: 'Оқу' }
-    };
     function getTeacherMastery() {
       if (!state.academyProgress) state.academyProgress = {};
       if (!state.academyProgress._teacherMastery) state.academyProgress._teacherMastery = {};
@@ -11651,40 +11584,6 @@ function speakLetter(ch, name, ttsOnly) {
       if (ap._cumulativeDone[kind].indexOf(masteredCount) >= 0) return;
       ap._cumulativePending[kind] = Object.assign({ n: masteredCount, kind: kind }, checkpoint);
       saveState();
-    }
-    function pickPendingCumulativeReview() {
-      const ap = _cumulativeReviewState();
-      return ap._cumulativePending.letters || ap._cumulativePending.rules || null;
-    }
-    function getLettersInReviewScope(checkpoint) {
-      const skills = PERSONAL_TEACHER_SKILLS.filter(function(s){ return s.kind === 'letters' && getSkillStatus(s.id) === 'mastered'; });
-      const chosen = checkpoint.scope === 'cumulative' ? skills.slice(0, checkpoint.scopeCount) : skills.slice(-checkpoint.scopeCount);
-      const letters = [];
-      chosen.forEach(function(s) { (s.letters || []).forEach(function(ch) { if (letters.indexOf(ch) < 0) letters.push(ch); }); });
-      return letters;
-    }
-    function getRuleTitlesInReviewScope(checkpoint) {
-      const skills = PERSONAL_TEACHER_SKILLS.filter(function(s){ return s.kind === 'rules' && getSkillStatus(s.id) === 'mastered'; });
-      const chosen = checkpoint.scope === 'cumulative' ? skills.slice(0, checkpoint.scopeCount) : skills.slice(-checkpoint.scopeCount);
-      const titles = [];
-      chosen.forEach(function(s) { (s.ruleTitles || []).forEach(function(t) { if (titles.indexOf(t) < 0) titles.push(t); }); });
-      return titles;
-    }
-    // Взвешенный выбор: то, что чаще путают (по уже собранной статистике
-    // recordMistake/getWeakItems), и то, что освоено совсем недавно — чуть
-    // выше шанс попасться, чем то, что знает уверенно и давно.
-    function _weightedPick(pool) {
-      const total = pool.reduce(function(s, p) { return s + p.weight; }, 0);
-      let r = Math.random() * total;
-      for (let i = 0; i < pool.length; i++) { r -= pool[i].weight; if (r <= 0) return pool[i].item; }
-      return pool[pool.length - 1].item;
-    }
-    function _buildWeightedPool(items, weakRateFn) {
-      return items.map(function(it, idx) {
-        const recencyBonus = (items.length > 1) ? (idx / (items.length - 1)) * 0.3 : 0;
-        const weak = weakRateFn(it) || 0;
-        return { item: it, weight: 1 + weak * 3 + recencyBonus };
-      });
     }
     // Есть ли освоенный навык, которому пора на повторение?
     function pickDueReview() {
@@ -14989,179 +14888,9 @@ function speakLetter(ch, name, ttsOnly) {
       }
     });
 
-    // 7.56: «Курс» — новый (см. выше). Старая главная Учителя оставлена как renderPersonalTeacherOld (не вызывается).
     function renderPersonalTeacher(opts) {
       if (C2.lesson) { c2Render(); return; }
       c2Home();
-    }
-    function renderPersonalTeacherOld(opts) {
-      const rootEl = document.getElementById('teacher-body');
-      if (!rootEl) return;
-      // build 6.11: смена языка (showView(..., true)) раньше всегда
-      // перерисовывала ГЛАВНУЮ Учителя, даже если человек был внутри урока —
-      // выкидывало из урока. Теперь если урок открыт — перерисовываем именно
-      // его, уже на новом языке.
-      if (opts && opts.resume && _teacherLessonCtx) {
-        const _sk = PERSONAL_TEACHER_SKILLS.find(function(x) { return x.id === _teacherLessonCtx.skillId; });
-        if (_sk) {
-          const _ctx = _teacherLessonCtx;
-          _activeTeacherSkill = _sk.id; _activeTeacherReview = !!_ctx.isReview; _activeTeacherFree = !!_ctx.isFree;
-          if (_ctx.step === 'info') _launchTeacherSkillActivity(_sk); else startTeacherSkillPractice(_sk, _ctx.isReview, _ctx.isFree);
-          return;
-        }
-      }
-      const kk = isKk();
-      const next = pickNextSkill();
-      const mastery = getTeacherMastery();
-      const masteredCount = PERSONAL_TEACHER_SKILLS.filter(function(s){ return getSkillStatus(s.id) === 'mastered'; }).length;
-      const pct = Math.round(masteredCount / PERSONAL_TEACHER_SKILLS.length * 100);
-      let html = tipCard(kk
-        ? 'Бұл — «Курс»: өзіңіз таңдамайсыз, ол өзі қай әріп/ережені үйрену керектігін шешеді, сіздің қазіргі нәтижеңізге қарап. Әр дағды алдыңғысы меңгерілгеннен кейін ашылады (3 сынақ қатарынан жақсы нәтиже — «меңгерілді»).<br>• Дағды картасындағы «▶ Үйрену» — сол дағдыға арналған нақты жаттығуды іске қосады (бар тесттер мен тренажёрлерден).<br>• Мықты болсаңыз — «🎯 Орналастыру тесті» бірнеше бастапқы дағдыны бірден өткізіп жіберуі мүмкін.'
-        : 'Это «Курс»: вы не выбираете сами — он решает, какую букву/правило учить следующей, исходя из ваших текущих результатов. Каждый навык открывается после того, как освоен предыдущий (3 хороших результата подряд — «освоено»).<br>• «▶ Учить» на карточке навыка запускает именно ту практику, что нужна для него (из уже существующих тестов и тренажёров).<br>• Если вы уже неплохо читаете — «🎯 Тест на уровень» может сразу засчитать несколько начальных навыков.'
-      );
-      // build 6.71: «Курс» — сначала то, что делать сейчас (первый вход / следующий урок), потом прогресс и список
-      let startAsked = false; try { startAsked = !!localStorage.getItem('qa_course_start'); } catch (e) { startAsked = true; }
-      // 6.101: вопрос «С чего начнём?» — только при первом входе (раньше висел при каждом заходе, пока не нажата кнопка); уровень можно проверить и позже кнопкой теста
-      if (!startAsked && !window._courseAskSession) { try { if (localStorage.getItem('qa_course_ask_seen')) startAsked = true; else { localStorage.setItem('qa_course_ask_seen', '1'); window._courseAskSession = true; } } catch (e) {} }
-      if (!masteredCount && !startAsked) {
-        html += '<div class="card" style="border-color:var(--accent);margin-bottom:0.75rem;text-align:center">' +
-          '<div style="font-weight:800;font-size:1.05rem">' + (kk ? 'Неден бастаймыз?' : 'С чего начнём?') + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.3rem">' + (kk ? 'Курс әріптерден Құранды еркін оқуға дейін апарады. Оқи алсаңыз — деңгей тесті керекті сабақтан бастайды.' : 'Курс ведёт от первых букв до свободного чтения Корана. Если уже читаете — тест на уровень начнёт с нужного урока.') + '</div>' +
-          '<div style="display:flex;gap:0.4rem;margin-top:0.6rem;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-primary" data-course-start="zero" style="flex:1 1 45%">🌱 ' + (kk ? 'Нөлден' : 'С нуля') + '</button>' +
-          '<button type="button" class="btn" data-course-start="reader" style="flex:1 1 45%">📖 ' + (kk ? 'Аздап оқимын' : 'Уже немного читаю') + '</button></div></div>';
-      }
-      html += '<!--NEXT-->';
-      html += '<div class="card" style="border-color:var(--accent);margin-bottom:0.75rem">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center">' +
-        '<b>' + (kk ? 'Жалпы прогресс' : 'Общий прогресс') + '</b>' +
-        '<span style="color:var(--accent);font-weight:700">' + pct + '%</span>' +
-        '</div>' +
-        '<div style="background:var(--border);border-radius:999px;height:0.5rem;margin-top:0.5rem;overflow:hidden">' +
-        '<div style="background:var(--accent);height:100%;width:' + pct + '%"></div></div>' +
-        '<div class="ayah-translation" style="margin-top:0.4rem">' + masteredCount + ' / ' + PERSONAL_TEACHER_SKILLS.length + ' ' + (kk ? 'дағды меңгерілді' : 'навыков освоено') + '</div>' +
-        '<div style="display:flex;gap:0.4rem;margin-top:0.6rem"><button type="button" class="btn btn-sm" id="teacher-placement-btn" style="flex:1">🎯 ' + (kk ? 'Орналастыру тесті' : 'Тест на уровень') + '</button>' +
-        '<button type="button" class="btn btn-sm" id="teacher-progress-btn" style="flex:1">📈 ' + (kk ? 'Менің прогресім' : 'Мой прогресс') + '</button></div>' +
-        '</div>';
-      // build 5.88: ежедневная цель именно по «Учителю» — отдельно от общего
-      // стрика сайта. Цель простая: хотя бы 1 урок/повторение в день.
-      const td = getTeacherDaily();
-      const doneToday = td.date === _todayKey();
-      html += '<div class="card" style="margin-bottom:0.75rem">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center">' +
-        '<span>🎯 ' + (kk ? 'Күн мақсаты: кемінде 1 сабақ' : 'Цель на день: хотя бы 1 урок') + '</span>' +
-        '<span style="color:' + (doneToday ? 'var(--success, #4ade80)' : 'var(--text-muted)') + ';font-weight:600">' + (doneToday ? '✓ ' + (kk ? 'бүгін орындалды' : 'сегодня выполнено') : (kk ? 'бүгін әлі жоқ' : 'сегодня ещё нет')) + '</span>' +
-        '</div></div>';
-      // build 6.03: накопительная проверка — каждые 2/5/10 пройденных букв
-      // (последние N), плюс отдельно «половина» и «финал» — эти двое берут
-      // ВСЁ пройденное с начала, а не только последнее. Для правил —
-      // каждые 4, плюс половина и финал. Появляется один раз, сразу после
-      // того, как порог пройден, и остаётся, пока не пройдена.
-      const pendingCum = pickPendingCumulativeReview();
-      if (pendingCum) {
-        const labelMap = { every2: kk?'Соңғы 2 сабақ':'Последние 2 урока', every5: kk?'Соңғы 5 сабақ':'Последние 5 уроков', every10: kk?'Соңғы 10 сабақ':'Последние 10 уроков', quarter: kk?'Соңғы 4 ереже':'Последние 4 правила', half: kk?'Жартысы толығымен':'Половина целиком', final: kk?'Барлығы толығымен':'Всё целиком' };
-        html += '<div class="card" style="border-color:#ef4444;margin-bottom:0.75rem">' +
-          '<div style="color:#ef4444;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em">📚 ' + (kk ? 'Жинақтаушы тексеру' : 'Накопительная проверка') + '</div>' +
-          '<div style="font-weight:700;margin-top:0.3rem">' + (labelMap[pendingCum.label] || pendingCum.label) + ' · ' + pendingCum.size + ' ' + (kk ? 'сұрақ' : 'вопросов') + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.25rem">' + (kk
-            ? 'Табалдырық — 80%. Төмен болса — әлсіз тұстарды қайталау ұсынылады.'
-            : 'Порог прохождения — 80%. Если ниже — предложим повторить слабые места.') + '</div>' +
-          '<button type="button" class="btn btn-primary" id="teacher-start-cum" style="width:100%;margin-top:0.6rem">▶ ' + (kk ? 'Бастау' : 'Начать') + '</button>' +
-          '</div>';
-      }
-      // build 5.99: смешанная проверка — появляется, когда вся группа
-      // навыков (например «Буквы» или «Таджвид») полностью освоена. Буквы и
-      // правила вперемешку в одной сессии — честнее показывает, что реально
-      // держится в памяти, а не каждый навык по отдельности.
-      const mixReadyGroups = ['letters','basics','special','tajweed'].filter(isGroupFullyMastered);
-      if (mixReadyGroups.length) {
-        const gLabels = mixReadyGroups.map(function(g){ return kk ? PERSONAL_TEACHER_GROUP_LABELS[g].kk : PERSONAL_TEACHER_GROUP_LABELS[g].ru; });
-        html += '<div class="card" style="border-color:#a855f7;margin-bottom:0.75rem">' +
-          '<div style="color:#a855f7;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em">🎯 ' + (kk ? 'Аралас тексеру' : 'Смешанная проверка') + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.3rem">' + (kk
-            ? 'Толық меңгерілген топ(тар): ' + gLabels.join(', ') + '. Әріптер мен ережелер аралас — бұрынғы дағдылар нақты есте қалғанын тексеріңіз.'
-            : 'Полностью освоенные группы: ' + gLabels.join(', ') + '. Буквы и правила вперемешку — проверьте, что прошлые навыки реально держатся в памяти.') + '</div>' +
-          mixReadyGroups.map(function(g, i) {
-            return '<button type="button" class="btn btn-sm" data-mix-group="' + g + '" style="width:100%;margin-top:0.5rem">▶ ' + gLabels[i] + '</button>';
-          }).join('') +
-          '</div>';
-      }
-      // Повторение освоенного навыка — приоритетнее нового урока, если пора.
-      const dueReview = pickDueReview();
-      if (dueReview) {
-        html += '<div class="card" style="border-color:#f59e0b;margin-bottom:0.75rem">' +
-          '<div style="color:#f59e0b;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em">🔁 ' + (kk ? 'Қайталау уақыты' : 'Пора повторить') + '</div>' +
-          '<div style="font-weight:700;font-size:1.05rem;margin-top:0.3rem">' + skillTitle(dueReview) + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.25rem">' + (kk ? 'Бұрын меңгерілген, бірақ есте сақтау үшін уақыт бойы қайталау керек.' : 'Уже было освоено раньше, но для памяти нужна проверка со временем.') + '</div>' +
-          '<button type="button" class="btn" id="teacher-start-review" style="width:100%;margin-top:0.6rem">▶ ' + (kk ? 'Қайталау' : 'Повторить') + '</button>' +
-          '</div>';
-      }
-      if (next) {
-        html = html.replace('<!--NEXT-->', '<div class="card" style="border-color:var(--accent);background:linear-gradient(135deg,var(--accent) 0%,color-mix(in srgb, var(--accent) 78%, #000) 100%);border:none;margin-bottom:0.75rem">' +
-          '<div style="color:rgba(255,255,255,0.85);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em">' + (kk ? 'Келесі сабақ' : 'Следующий урок') + '</div>' +
-          '<div style="color:#fff;font-weight:700;font-size:1.15rem;margin-top:0.3rem">' + skillTitle(next) + '</div>' +
-          '<button type="button" class="btn" id="teacher-start-next" style="width:100%;margin-top:0.7rem;background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3)">▶ ' + (kk ? 'Үйрену' : 'Учить') + '</button>' +
-          '</div>');
-      } else {
-        // build 5.87: конкретные, осязаемые цифры вместо абстрактного «100%
-        // освоено» — сколько именно букв/правил пройдено и что за 2 суры
-        // прочитаны целиком, а не просто «молодец».
-        const lettersMastered = PERSONAL_TEACHER_SKILLS.filter(function(s){ return s.kind === 'letters' && getSkillStatus(s.id) === 'mastered'; }).length * 2;
-        const rulesMastered = PERSONAL_TEACHER_SKILLS.filter(function(s){ return s.kind === 'rules' && getSkillStatus(s.id) === 'mastered'; }).length;
-        html += '<div class="card" style="text-align:center"><b>🎉 ' + (kk ? 'Барлық дағдылар меңгерілді!' : 'Все навыки освоены!') + '</b>' +
-          '<div class="ayah-translation" style="margin-top:0.4rem">' + (kk
-            ? lettersMastered + ' әріп, ' + rulesMastered + ' таджуид ережесі меңгерілді, екі сүре толығымен оқылды (Әл-Ихлас, Әл-Аляк). Енді еркін оқу мен ұзақ сүрелерге көшуге болады.'
-            : lettersMastered + ' букв, ' + rulesMastered + ' правил таджвида освоено, две суры прочитаны целиком (Аль-Ихлас, Аль-Аляк). Теперь можно переходить к свободному чтению и длинным сурам.') + '</div></div>';
-      }
-      try { html += lmapDetailsHtml(); } catch(e) {}
-      const groups = ['orientation', 'letters', 'basics', 'special', 'tajweed', 'reading'];
-      groups.forEach(function(g) {
-        const glabel = PERSONAL_TEACHER_GROUP_LABELS[g];
-        const items = PERSONAL_TEACHER_SKILLS.filter(function(s){ return s.group === g; });
-        const doneN = items.filter(function (s) { return getSkillStatus(s.id) === 'mastered'; }).length;
-        const openG = next ? items.some(function (s) { return s.id === next.id; }) : g === 'reading';
-        html += '<details class="teacher-group"' + (openG ? ' open' : '') + ' style="margin-bottom:0.5rem"><summary class="section-title" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:0.5rem"><span>' + (kk ? glabel.kk : glabel.ru) + '</span><span style="font-size:0.8rem;font-weight:600;color:var(--text-muted)">' + doneN + ' / ' + items.length + '</span></summary>';
-        html += items.map(function(s) {
-          const status = getSkillStatus(s.id);
-          const unlocked = isSkillUnlocked(s);
-          const icon = status === 'mastered' ? '✅' : (!unlocked ? '🔒' : (status === 'practiced' ? '🟡' : '⚪'));
-          const isCurrent = next && next.id === s.id;
-          return '<div class="card" style="margin-bottom:0.4rem;' + (isCurrent ? 'border-color:var(--accent)' : '') + (!unlocked ? ';opacity:0.55' : '') + '">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<span>' + icon + ' ' + skillTitle(s) + '</span>' +
-            (unlocked && status !== 'mastered' ? '<button type="button" class="btn btn-sm" data-teacher-skill="' + s.id + '">▶</button>' : '') +
-            (unlocked && status === 'mastered' ? '<button type="button" class="btn btn-sm" data-teacher-repeat="' + s.id + '" title="' + (kk ? 'Қайта өту (қалаған кезде)' : 'Пройти снова (когда захотите)') + '">🔁 ' + (kk ? 'Қайталау' : 'Повторить') + '</button>' : '') +
-            '</div></div>';
-        }).join('') + '</details>';
-      });
-      rootEl.innerHTML = html.replace('<!--NEXT-->', '');
-      rootEl.querySelectorAll('[data-course-start]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          try { localStorage.setItem('qa_course_start', b.getAttribute('data-course-start')); } catch (e) {}
-          if (b.getAttribute('data-course-start') === 'reader') startTeacherPlacementTest(); else renderPersonalTeacher();
-        });
-      });
-      document.getElementById('teacher-placement-btn')?.addEventListener('click', startTeacherPlacementTest);
-      document.getElementById('teacher-progress-btn')?.addEventListener('click', function () { showView('progress'); });
-      document.getElementById('teacher-start-next')?.addEventListener('click', function() { startTeacherSkillPractice(next); });
-      document.getElementById('teacher-start-review')?.addEventListener('click', function() { startTeacherSkillPractice(dueReview, true); });
-      document.getElementById('teacher-start-cum')?.addEventListener('click', function() { if (pendingCum) startCumulativeReview(pendingCum, pendingCum.kind); });
-      rootEl.querySelectorAll('[data-mix-group]').forEach(function(btn) {
-        btn.addEventListener('click', function() { startMixedGroupReview(btn.getAttribute('data-mix-group')); });
-      });
-      // build 6.18: освоенные уроки можно проходить снова в любой момент — с теорией; результат не снимает «освоено»
-      rootEl.querySelectorAll('[data-teacher-repeat]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          const skill = PERSONAL_TEACHER_SKILLS.find(function(s){ return s.id === btn.getAttribute('data-teacher-repeat'); });
-          if (skill) startTeacherSkillPractice(skill, true, true);
-        });
-      });
-      rootEl.querySelectorAll('[data-teacher-skill]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          const skill = PERSONAL_TEACHER_SKILLS.find(function(s){ return s.id === btn.dataset.teacherSkill; });
-          if (skill) startTeacherSkillPractice(skill);
-        });
-      });
     }
 
     // build 5.95: «Найдите правило в настоящем аяте» — вместо абстрактного
@@ -21966,326 +21695,7 @@ function renderMistakes() {
       next();
     }
 
-    // build 5.99: смешанная проверка после целой группы навыков — буквы и
-    // правила вперемешку в одной сессии, а не по отдельности. Именно такая
-    // смесь честно показывает, что реально держится в памяти, а не только
-    // казалось выученным сразу после прохождения навыка.
-    function getGroupQuizSkills(group) {
-      return PERSONAL_TEACHER_SKILLS.filter(function(s) { return s.group === group && (s.kind === 'letters' || s.kind === 'rules'); });
-    }
-    function isGroupFullyMastered(group) {
-      const skills = getGroupQuizSkills(group);
-      return skills.length > 0 && skills.every(function(s) { return getSkillStatus(s.id) === 'mastered'; });
-    }
-    function startMixedGroupReview(group) {
-      const skills = getGroupQuizSkills(group);
-      const kkM = isKk();
-      const pool = ARABIC_RULES.concat(TAJWEED_RULES);
-      const otherN = Math.max(1, quizOptionCount() - 1);
-      const mixed = [];
-      skills.forEach(function(s) {
-        if (s.kind === 'letters') {
-          (s.letters || []).forEach(function(ch) {
-            const l = ARABIC_LETTERS.find(function(x){ return x.ch === ch; });
-            if (l) mixed.push({ type: 'letter', data: l });
-          });
-        } else if (s.kind === 'rules') {
-          (s.ruleTitles || []).forEach(function(t) {
-            const r = pool.find(function(x){ return x.title === t; });
-            if (r) mixed.push({ type: 'rule', data: r });
-          });
-        }
-      });
-      if (!mixed.length) { toast(kkM ? 'Деректер жоқ' : 'Нет данных'); return; }
-      showView('games');
-      gamesSyncStageSoon();
-      document.querySelectorAll('#games-tabs button').forEach(function(b){ b.classList.remove('active'); b.style.display = 'none'; });
-      currentGame = 'mixed-review';
-      _activeTeacherSkill = null; // смешанная проверка не привязана к мастерству одного навыка — только разбор ошибок внизу
-      _teacherSessionWrongs = [];
-      gameScore = 0; gameTotal = 0;
-      gameQueue = shuffle(mixed).slice(0, Math.min(12, mixed.length));
-      nextMixedQuestion();
-    }
-    // ========== НАКОПИТЕЛЬНОЕ ПОВТОРЕНИЕ — сам запуск и движок (build 6.03) ==========
-    let _cumQueue = [], _cumBlocks = [], _cumBlockIdx = 0, _cumCheckpoint = null, _cumKind = null;
-    let _cumFirstTotal = 0, _cumFirstCorrect = 0, _cumWrongSet = {};
-    function startCumulativeReview(checkpoint, kind) {
-      _cumCheckpoint = checkpoint; _cumKind = kind;
-      _cumFirstTotal = 0; _cumFirstCorrect = 0; _cumWrongSet = {};
-      let queue = [];
-      if (kind === 'letters') {
-        const letters = getLettersInReviewScope(checkpoint);
-        if (!letters.length) return;
-        const weakRates = {};
-        getWeakItems('letters', 1).concat(getWeakItems('names', 1)).forEach(function(w) { weakRates[w.key] = Math.max(weakRates[w.key] || 0, w.rate); });
-        const wpool = _buildWeightedPool(letters, function(ch) { return weakRates[ch]; });
-        // build 6.03: от лёгкого к сложному — сначала узнавание буквы (60%
-        // заданий), потом чтение слогом с огласовкой (40%, сложнее).
-        const easyCount = Math.ceil(checkpoint.size * 0.6);
-        for (let i = 0; i < checkpoint.size; i++) {
-          queue.push({ type: i < easyCount ? 'cumletter' : 'cumblend', ch: _weightedPick(wpool), retry: false });
-        }
-      } else {
-        const titles = getRuleTitlesInReviewScope(checkpoint);
-        if (!titles.length) return;
-        const weakRates = {};
-        getWeakItems('rules', 1).forEach(function(w) { weakRates[w.key] = w.rate; });
-        const wpool = _buildWeightedPool(titles, function(t) { return weakRates[t]; });
-        for (let i = 0; i < checkpoint.size; i++) queue.push({ type: 'cumrule', title: _weightedPick(wpool), retry: false });
-      }
-      _cumBlocks = [];
-      for (let i = 0; i < queue.length; i += checkpoint.blockSize) _cumBlocks.push(queue.slice(i, i + checkpoint.blockSize));
-      _cumBlockIdx = 0;
-      gameScore = 0; gameTotal = 0;
-      showView('games');
-      document.querySelectorAll('#games-tabs button').forEach(function(b) { b.classList.remove('active'); b.style.display = 'none'; });
-      gamesSyncStageSoon();
-      currentGame = 'cumulative-review';
-      try { _updateDifficultyPanelVisibility(); } catch(e) {}
-      _startCumulativeBlock();
-    }
-    function _startCumulativeBlock() {
-      _cumQueue = _cumBlocks[_cumBlockIdx].slice();
-      nextCumulativeQuestion();
-    }
-    function nextCumulativeQuestion() {
-      if (!_cumQueue.length) return _finishCumulativeBlock();
-      const item = _cumQueue.shift();
-      const kkQ = isKk();
-      const otherN = Math.max(1, quizOptionCount() - 1);
-      const area = document.getElementById('game-area');
-      const progressLine = '<div style="text-align:center;margin-top:1rem;color:var(--text-muted);font-size:0.85rem">' +
-        (kkQ ? 'Блок ' : 'Блок ') + (_cumBlockIdx + 1) + '/' + _cumBlocks.length + ' · ' + gameScore + '/' + gameTotal + '</div>';
-      const onAnswered = function(isRight, qSummary, correctAns, yourAns) {
-        gameTotal++;
-        if (!item.retry) {
-          _cumFirstTotal++;
-          if (isRight) _cumFirstCorrect++;
-        }
-        if (isRight) { gameScore++; toast(kkQ ? 'Дұрыс!' : 'Верно!'); }
-        else {
-          toast((kkQ ? 'Дұрысы: ' : 'Правильно: ') + correctAns);
-          const key = item.ch || item.title;
-          _cumWrongSet[key] = (_cumWrongSet[key] || 0) + 1;
-          try { _teacherSessionWrongs.push({ q: qSummary, your: yourAns, correct: correctAns }); } catch(e) {}
-          // build 6.03: неверный ответ — обратно в конец очереди ЭТОГО
-          // блока, встречается ещё раз в этой же практике, а не просто
-          // пропадает после одной ошибки.
-          const retryItem = Object.assign({}, item, { retry: true });
-          _cumQueue.push(retryItem);
-        }
-        setTimeout(nextCumulativeQuestion, isRight ? 900 : 1500);
-      };
-      if (item.type === 'cumletter') {
-        const letter = ARABIC_LETTERS.find(function(l) { return l.ch === item.ch; });
-        if (!letter) return nextCumulativeQuestion();
-        const opts = shuffle([letter.ch].concat(shuffle(ARABIC_LETTERS.filter(function(l){ return l.ch !== letter.ch; })).slice(0, otherN).map(function(l){ return l.ch; })));
-        area.innerHTML = '<div class="quiz-card"><div class="quiz-q">' + (kkQ ? 'Қай әріп сәйкес келеді:<br><b>'+(letter.nameKk||letter.name)+'</b> ('+letterTr(letter)+')?' : 'Какая буква соответствует:<br><b>'+letter.name+'</b> ('+letterTr(letter)+')?') +
-          '</div><div class="quiz-opts" id="quiz-opts"></div>' + progressLine + '</div>';
-        const optsEl = document.getElementById('quiz-opts');
-        opts.forEach(function(o) {
-          const b = document.createElement('button');
-          b.textContent = o; b.style.fontFamily = 'Amiri, serif'; b.style.fontSize = 'calc(1.5rem * var(--ar-scale, 1))';
-          b.addEventListener('click', function() {
-            optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-            const isRight = (o === letter.ch);
-            try { recordMistake('letters', letter.ch, isRight); } catch(e) {}
-            if (isRight) b.classList.add('correct'); else { b.classList.add('wrong'); optsEl.querySelectorAll('button').forEach(function(x){ if (x.textContent === letter.ch) x.classList.add('correct'); }); }
-            onAnswered(isRight, letter.name, letter.ch, o);
-          });
-          optsEl.appendChild(b);
-        });
-      } else if (item.type === 'cumblend') {
-        const marks = [{h:'\u064E',v:'а',k:'a'},{h:'\u0650',v:'и',k:'i'},{h:'\u064F',v:'у',k:'u'}];
-        const mk = marks[Math.floor(Math.random() * marks.length)];
-        const ar = item.ch + mk.h, tr = sylTr(item.ch, mk);
-        const allLetters = Object.keys(BASE_CONSONANT_SOUND);
-        const distractors = [];
-        while (distractors.length < otherN) {
-          const ch2 = allLetters[Math.floor(Math.random()*allLetters.length)];
-          const mk2 = marks[Math.floor(Math.random()*marks.length)];
-          const tr2 = sylTr(ch2, mk2);
-          if (tr2 !== tr && distractors.indexOf(tr2) < 0) distractors.push(tr2);
-        }
-        const opts = shuffle([tr].concat(distractors));
-        area.innerHTML = '<div class="quiz-card" style="text-align:center"><div class="quiz-q"><span class="arabic-q">'+ar+'</span>' + (kkQ ? 'Бұл қалай оқылады?' : 'Как это читается?') +
-          '</div><div class="quiz-opts" id="quiz-opts"></div>' + progressLine + '</div>';
-        const optsEl = document.getElementById('quiz-opts');
-        opts.forEach(function(o) {
-          const b = document.createElement('button');
-          b.textContent = o;
-          b.addEventListener('click', function() {
-            optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-            const isRight = (o === tr);
-            try { recordMistake('blend', ar, isRight); } catch(e) {}
-            if (isRight) b.classList.add('correct'); else { b.classList.add('wrong'); optsEl.querySelectorAll('button').forEach(function(x){ if (x.textContent === tr) x.classList.add('correct'); }); }
-            try { if (typeof speakArText === 'function') speakArText(ar, 0.7); } catch(e) {}
-            onAnswered(isRight, ar, tr, o);
-          });
-          optsEl.appendChild(b);
-        });
-      } else if (item.type === 'cumrule') {
-        const pool = ARABIC_RULES.concat(TAJWEED_RULES);
-        const r = pool.find(function(x) { return x.title === item.title; });
-        if (!r) return nextCumulativeQuestion();
-        const others = shuffle(pool.filter(function(x){ return x.title !== r.title; })).slice(0, otherN);
-        const txt = (kkQ && r.shortKk) ? r.shortKk : (r.short || r.ru || r.body || r.ar || r.title || '');
-        const ans = (kkQ && r.titleKk) ? r.titleKk : r.title;
-        const otherAns = others.map(function(o){ return (kkQ && o.titleKk) ? o.titleKk : o.title; });
-        const opts = shuffle([ans].concat(otherAns));
-        area.innerHTML = '<div class="quiz-card"><div class="quiz-q" style="font-size:0.95rem;font-weight:500">' + String(txt).replace(/<[^>]+>/g,'').slice(0,140) + '</div>' +
-          '<div class="quiz-opts" id="quiz-opts"></div>' + progressLine + '</div>';
-        const optsEl = document.getElementById('quiz-opts');
-        opts.forEach(function(o) {
-          const b = document.createElement('button');
-          b.textContent = o;
-          b.addEventListener('click', function() {
-            optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-            const isRight = (o === ans);
-            try { recordMistake('rules', r.title, isRight); } catch(e) {}
-            if (isRight) b.classList.add('correct'); else { b.classList.add('wrong'); optsEl.querySelectorAll('button').forEach(function(x){ if (x.textContent === ans) x.classList.add('correct'); }); }
-            onAnswered(isRight, String(txt).slice(0,60), ans, o);
-          });
-          optsEl.appendChild(b);
-        });
-      } else {
-        nextCumulativeQuestion();
-      }
-    }
-    function _finishCumulativeBlock() {
-      const kkQ = isKk();
-      const isLastBlock = (_cumBlockIdx >= _cumBlocks.length - 1);
-      const area = document.getElementById('game-area');
-      if (!isLastBlock) {
-        area.innerHTML = '<div class="quiz-card" style="text-align:center">' +
-          '<div style="font-size:1.1rem;font-weight:700">✓ ' + (kkQ ? 'Блок ' : 'Блок ') + (_cumBlockIdx + 1) + '/' + _cumBlocks.length + ' ' + (kkQ ? 'аяқталды' : 'завершён') + '</div>' +
-          '<div class="ayah-translation" style="margin-top:0.4rem">' + (kkQ ? 'Қазіргі нәтиже: ' : 'Текущий результат: ') + gameScore + '/' + gameTotal + '</div>' +
-          '<button type="button" class="btn btn-primary" id="cum-continue" style="width:100%;margin-top:0.75rem">▶ ' + (kkQ ? 'Келесі блок' : 'Следующий блок') + '</button>' +
-          '<button type="button" class="btn btn-sm" id="cum-later" style="width:100%;margin-top:0.4rem">' + (kkQ ? 'Кейінірек жалғастыру' : 'Продолжить позже') + '</button>' +
-          '</div>';
-        document.getElementById('cum-continue')?.addEventListener('click', function() { _cumBlockIdx++; _startCumulativeBlock(); });
-        document.getElementById('cum-later')?.addEventListener('click', function() {
-          // build 6.03: прогресс по блокам внутри сессии не сохраняется
-          // между заходами — честно отмечаем это самому пользователю, а не
-          // делаем вид, что прогресс сохранится незаметно.
-          toast(kkQ ? 'Үзілдіңіз — кейін осы тексеруді қайта бастауға болады' : 'Прервано — эту проверку можно будет начать заново позже');
-          showView('teacher');
-        });
-        return;
-      }
-      _finishCumulativeReview();
-    }
-    function _finishCumulativeReview() {
-      const kkQ = isKk();
-      const ratio = _cumFirstTotal ? (_cumFirstCorrect / _cumFirstTotal) : 0;
-      const pct = Math.round(ratio * 100);
-      const passed = ratio >= 0.8;
-      const ap = _cumulativeReviewState();
-      ap._cumulativeDone[_cumKind].push(_cumCheckpoint ? ap._cumulativePending[_cumKind].n : 0);
-      delete ap._cumulativePending[_cumKind];
-      saveState();
-      const area = document.getElementById('game-area');
-      const weakKeys = Object.keys(_cumWrongSet).sort(function(a,b){ return _cumWrongSet[b]-_cumWrongSet[a]; }).slice(0, 8);
-      let weakHtml = '';
-      if (weakKeys.length) {
-        if (_cumKind === 'letters') {
-          weakHtml = '<div class="card" style="margin-top:0.6rem;text-align:left"><b>' + (kkQ ? 'Жиі қателескен әріптер' : 'Чаще всего путали') + '</b><div style="margin-top:0.4rem">' +
-            weakKeys.map(function(ch) { const l = ARABIC_LETTERS.find(function(x){return x.ch===ch;}); return '<span class="page-badge" style="font-family:Amiri,serif;margin:0.15rem">'+ch+(l?' '+l.name:'')+'</span>'; }).join('') + '</div></div>';
-        } else {
-          const pool = ARABIC_RULES.concat(TAJWEED_RULES);
-          weakHtml = '<div class="card" style="margin-top:0.6rem;text-align:left"><b>' + (kkQ ? 'Жиі қателескен ережелер' : 'Чаще всего путали') + '</b><div style="margin-top:0.4rem">' +
-            weakKeys.map(function(t) { const r = pool.find(function(x){return x.title===t;}); return '<span class="page-badge" style="margin:0.15rem">'+(r?((kkQ&&r.titleKk)?r.titleKk:r.title):t)+'</span>'; }).join('') + '</div></div>';
-        }
-      }
-      area.innerHTML = '<div class="quiz-card" style="text-align:center">' +
-        '<div style="font-size:1.5rem">' + (passed ? '🎉' : '💪') + '</div>' +
-        '<div style="font-size:1.2rem;font-weight:700;margin-top:0.3rem">' + (kkQ ? 'Накопительная тексеру аяқталды' : 'Накопительная проверка завершена') + '</div>' +
-        '<div style="font-size:1.4rem;font-weight:700;color:' + (passed ? 'var(--accent)' : '#f59e0b') + ';margin-top:0.4rem">' + pct + '%</div>' +
-        '<div class="ayah-translation" style="margin-top:0.3rem">' + (passed
-          ? (kkQ ? 'Жарайсыз! 80% табалдырығынан өттіңіз.' : 'Отлично! Порог 80% пройден.')
-          : (kkQ ? '80% табалдырығынан төмен — осы тұстарды қайталап көрейік.' : 'Ниже порога 80% — стоит повторить слабые места.')) + '</div>' +
-        weakHtml +
-        (!passed && weakKeys.length && _cumKind === 'letters' ? '<button type="button" class="btn btn-primary" id="cum-minireview" style="width:100%;margin-top:0.6rem">🔁 ' + (kkQ ? 'Осыларды қайталау' : 'Повторить эти буквы') + '</button>' : '') +
-        '<button type="button" class="btn btn-sm" id="cum-back" style="width:100%;margin-top:0.5rem">👨‍🏫 ' + (kkQ ? 'Мұғалімге оралу' : 'Вернуться к Учителю') + '</button>' +
-        '</div>';
-      document.getElementById('cum-minireview')?.addEventListener('click', function() {
-        currentGame = 'letters';
-        gameScore = 0; gameTotal = 0;
-        const chosen = weakKeys.map(function(ch){ return ARABIC_LETTERS.find(function(l){ return l.ch === ch; }); }).filter(Boolean);
-        gameQueue = shuffle(chosen.concat(chosen)).slice(0, Math.max(6, chosen.length));
-        nextLetterQuestion();
-      });
-      document.getElementById('cum-back')?.addEventListener('click', function() { showView('teacher'); });
-    }
 
-    function nextMixedQuestion() {
-      if (!gameQueue.length) return endGame();
-      gameTotal++;
-      const item = gameQueue.shift();
-      const kkQ = isKk();
-      const otherN = Math.max(1, quizOptionCount() - 1);
-      const area = document.getElementById('game-area');
-      if (item.type === 'letter') {
-        const letter = item.data;
-        const opts = shuffle([letter.ch].concat(shuffle(ARABIC_LETTERS.filter(function(l){ return l.ch !== letter.ch; })).slice(0, otherN).map(function(l){ return l.ch; })));
-        area.innerHTML = '<div class="quiz-card"><div class="quiz-q">' + (kkQ ? 'Қай әріп сәйкес келеді:<br><b>'+(letter.nameKk||letter.name)+'</b> ('+letterTr(letter)+')?' : 'Какая буква соответствует:<br><b>'+letter.name+'</b> ('+letterTr(letter)+')?') +
-          '</div><div class="quiz-opts" id="quiz-opts"></div>' +
-          '<div style="text-align:center;margin-top:1rem;color:var(--text-muted);font-size:0.85rem">' + (kkQ ? 'Есеп: ' : 'Счёт: ') + gameScore + ' / ' + gameTotal + '</div></div>';
-        const optsEl = document.getElementById('quiz-opts');
-        opts.forEach(function(o) {
-          const b = document.createElement('button');
-          b.textContent = o;
-          b.style.fontFamily = 'Amiri, serif';
-          b.style.fontSize = 'calc(1.5rem * var(--ar-scale, 1))';
-          b.addEventListener('click', function() {
-            optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-            const isRight = (o === letter.ch);
-            if (isRight) { b.classList.add('correct'); gameScore++; toast(kkQ ? 'Дұрыс!' : 'Верно!'); }
-            else {
-              b.classList.add('wrong');
-              optsEl.querySelectorAll('button').forEach(function(x){ if (x.textContent === letter.ch) x.classList.add('correct'); });
-              toast((kkQ ? 'Дұрысы: ' : 'Правильно: ') + letter.ch);
-              try { _teacherSessionWrongs.push({ q: (letter.nameKk||letter.name), your: o, correct: letter.ch }); } catch(e) {}
-            }
-            setTimeout(nextMixedQuestion, isRight ? 900 : 1500);
-          });
-          optsEl.appendChild(b);
-        });
-      } else {
-        const r = item.data;
-        const others = shuffle(pool_safe(r)).slice(0, otherN);
-        const txt = (kkQ && r.shortKk) ? r.shortKk : (r.short || r.ru || r.body || r.ar || r.title || '');
-        const ans = (kkQ && r.titleKk) ? r.titleKk : r.title;
-        const otherAns = others.map(function(o){ return (kkQ && o.titleKk) ? o.titleKk : o.title; });
-        const opts = shuffle([ans].concat(otherAns));
-        area.innerHTML = '<div class="quiz-card"><div class="quiz-q" style="font-size:0.95rem;font-weight:500">' + String(txt).replace(/<[^>]+>/g,'').slice(0,140) + '</div>' +
-          '<div class="quiz-opts" id="quiz-opts"></div>' +
-          '<div style="text-align:center;margin-top:1rem;color:var(--text-muted);font-size:0.85rem">' + (kkQ ? 'Есеп: ' : 'Счёт: ') + gameScore + ' / ' + gameTotal + '</div></div>';
-        const optsEl = document.getElementById('quiz-opts');
-        opts.forEach(function(o) {
-          const b = document.createElement('button');
-          b.textContent = o;
-          b.addEventListener('click', function() {
-            optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-            const isRight = (o === ans);
-            if (isRight) { b.classList.add('correct'); gameScore++; toast(kkQ ? 'Дұрыс!' : 'Верно!'); }
-            else {
-              b.classList.add('wrong');
-              optsEl.querySelectorAll('button').forEach(function(x){ if (x.textContent === ans) x.classList.add('correct'); });
-              toast((kkQ ? 'Дұрысы: ' : 'Правильно: ') + ans);
-              try { _teacherSessionWrongs.push({ q: String(txt).slice(0,60), your: o, correct: ans }); } catch(e) {}
-            }
-            setTimeout(nextMixedQuestion, isRight ? 900 : 1500);
-          });
-          optsEl.appendChild(b);
-        });
-      }
-      function pool_safe(r) {
-        const pool = ARABIC_RULES.concat(TAJWEED_RULES);
-        return pool.filter(function(x){ return x.title !== r.title; });
-      }
-    }
 
     function nextRulesQuestion() {
       if (!gameQueue.length) return endGame();
@@ -27411,12 +26821,13 @@ function renderDictation(area) {
       const key = (kk ? 'kk' : 'ru') + n;
       if (_hsSurahCache[key]) return _hsSurahCache[key];
       const ed = kk ? 'kk.altai' : 'ru.kuliev';
-      const lsKey = 'quran_hs_surah_' + key;
+      const lsKey = 'quran_hs_surah_' + (kk ? 'kk2_' + n : key); // kk2: в старом кэше вместо перевода лежал арабский текст
+      if (kk) try { localStorage.removeItem('quran_hs_surah_' + key); } catch (e) {}
       try { const c = JSON.parse(localStorage.getItem(lsKey) || 'null'); if (c && c.length) { _hsSurahCache[key] = Promise.resolve(c); return _hsSurahCache[key]; } } catch (e) {}
       const strip = function(t, i) { t = String(t || ''); if (n !== 1 && i === 0) t = t.replace(/^\s*بِسْمِ\s+[ٱا]للَّهِ\s+[ٱا]لرَّحْمَٰنِ\s+[ٱا]لرَّحِيمِ\s*/, ''); return t.trim(); };
       _hsSurahCache[key] = Promise.all([
         fetch('https://api.alquran.cloud/v1/surah/' + n + '/quran-uthmani').then(function(r) { return r.json(); }),
-        fetch('https://api.alquran.cloud/v1/surah/' + n + '/' + ed).then(function(r) { return r.json(); })
+        trSurahJson(n, ed)
       ]).then(function(res) {
         const a = res[0].data.ayahs, t = res[1].data.ayahs;
         const out = a.map(function(x, i) { return { ar: strip(x.text, i), tr: t[i] ? t[i].text : '' }; });
@@ -27425,8 +26836,8 @@ function renderDictation(area) {
       }).catch(function() {
         _hsSurahCache[key] = null;
         // без сети: встроенные данные приложения
-        if (n === 1 && typeof FATIHA_LESSON !== 'undefined') return FATIHA_LESSON.map(function(x) { return { ar: x.full, tr: kk ? '' : (x.fullTr || '') }; });
-        if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[n]) return OFFLINE_SURAHS[n].ayahs.map(function(x, i) { return { ar: strip(x.text, i), tr: kk ? '' : (x.translation || '') }; });
+        if (n === 1 && typeof FATIHA_LESSON !== 'undefined') return FATIHA_LESSON.map(function(x, i) { return { ar: x.full, tr: kk ? (((OFFLINE_SURAHS[1].ayahs[i] || {}).kk) || '') : (x.fullTr || '') }; });
+        if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[n]) return OFFLINE_SURAHS[n].ayahs.map(function(x, i) { return { ar: strip(x.text, i), tr: (kk ? x.kk : x.translation) || '' }; });
         return null;
       });
       return _hsSurahCache[key];
@@ -29663,13 +29074,6 @@ function renderDictation(area) {
           if (matchText(blob)) add('Адаб', s.q || s.title || 'Ситуация', '', () => showView('adab'));
         });
       }
-      // Academy path
-      if (typeof ACADEMY_PATH !== 'undefined') {
-        ACADEMY_PATH.forEach(m => {
-          const blob = ((m.title||'') + ' ' + (m.desc||'')).toLowerCase();
-          if (matchText(blob)) add('Теория', m.title, m.desc || '', () => showView('learn'));
-        });
-      }
       // «Дуа и зикры» (Хисн аль-муслим): данные грузятся при первом поиске
       if (typeof HISN_ITEMS === 'undefined') { try { loadHisnData().catch(function(){}); } catch(e) {} }
       else {
@@ -31595,7 +30999,7 @@ bKk:
         [ 'Коран', 'Құран', [
           ['Арабский текст (Усмани)', 'Араб мәтіні (Усмани)', 'Al Quran Cloud API, издание quran-uthmani', 'Al Quran Cloud API, quran-uthmani басылымы', U, UK, 'https://alquran.cloud/api'],
           ['Перевод на русский', 'Орыс тіліндегі аударма', 'Э. Кулиев — издание ru.kuliev (Al Quran Cloud)', 'Э. Кулиев — ru.kuliev басылымы (Al Quran Cloud)', U, UK, 'https://alquran.cloud/api'],
-          ['Перевод на казахский', 'Қазақ тіліндегі аударма', 'Издание kk.altai (Al Quran Cloud)', 'kk.altai басылымы (Al Quran Cloud)', U, UK, 'https://alquran.cloud/api'],
+          ['Перевод на казахский', 'Қазақ тіліндегі аударма', 'Халифа Алтай, Quran.com API (№ 222)', 'Халифа Алтай, Quran.com API (№ 222)', U, UK, 'https://quran.com'],
           ['Чтецы (озвучка сур и аятов)', 'Қариларды дыбыстау (сүре, аят)', 'Аудио через Al Quran Cloud, запасной источник — EveryAyah.com. Чтецы: ' + rec, 'Аудио Al Quran Cloud арқылы, қосалқы көзі — EveryAyah.com. Қарилар: ' + rec, U, UK, 'https://everyayah.com'],
           ['Пословная озвучка', 'Сөзбе-сөз дыбыстау', 'audio.qurancdn.com (Quran.com / Quran Foundation)', 'audio.qurancdn.com (Quran.com / Quran Foundation)', U, UK, 'https://quran.com'],
           ['Города мира', 'Әлем қалалары', 'Координаты, пояса и названия городов — GeoNames (geonames.org, CC BY 4.0); казахские названия областей — по официальным написаниям', 'Қалалардың координаттары, белдеулері мен атаулары — GeoNames (geonames.org, CC BY 4.0); облыстардың қазақша атаулары — ресми жазылуы бойынша', U, UK, 'https://www.geonames.org/'],
@@ -31681,6 +31085,8 @@ bKk:
       // build 6.43: старые серии подгружаются только когда выбрана старая серия, «Все» или идёт поиск
       const needArch = archPending && (major === 'all' || _arch.majors.indexOf(major) >= 0);
       if (archPending && (needArch || String(window._clQuery || '').trim())) _clLoadArchive();
+      // 7.169: в стартовый файл входят только последние записи текущей серии, остальные — в архиве
+      const clMoreHere = archPending && !needArch && _arch.rest === major;
       const dataMajors = actualMajors.slice(); /* build 6.63: пустая «следующая серия» больше не создаётся сама */
       const majorsSorted = dataMajors.sort(function(a,b){ return Number(b) - Number(a); });
       const _clKk = (typeof isKk === 'function') ? isKk() : (state.settings && state.settings.lang === 'kk');
@@ -31817,6 +31223,7 @@ bKk:
             '<div class="exp-detail" style="display:none;margin-top:0.5rem">'+blocks.join('')+'</div>' +
             '<div class="exp-hint" style="font-size:calc(0.75rem * var(--ru-scale, 1));color:var(--accent);margin-top:0.3rem">▾ '+(_clKk?'толығырақ':'подробнее')+'</div></div>';
         }).join('') : '<div class="card ayah-translation">'+(needArch ? (window._clArchiveFailed ? (_clKk?'Ескі жазбалар интернетсіз қолжетімді емес.':'Старые записи недоступны без интернета.') : (_clKk?'Ескі жазбалар жүктелуде…':'Загрузка старых записей…')) : (_clKk?'Жазба жоқ.':'Нет записей.'))+'</div>') +
+        (clMoreHere && clPage >= clTotalPages ? '<button type="button" class="btn btn-sm" id="cl-load-rest" style="display:block;margin:0.75rem auto 0">' + (_clKk ? 'Ертерек жазбаларды жүктеу ▾' : 'Загрузить более ранние записи ▾') + '</button>' : '') +
         (clTotalPages > 1 ? (
           '<div class="tabs-row" style="margin-top:0.75rem;justify-content:center;align-items:center;flex-wrap:wrap;gap:0.35rem">' +
           '<button type="button" class="btn btn-sm" id="cl-page-first" '+(clPage<=1?'disabled':'')+'>« '+(_clKk?'Басы':'Начало')+'</button>' +
@@ -31852,6 +31259,8 @@ bKk:
       el.querySelectorAll('[data-cl-kind]').forEach(function(b){
         b.addEventListener('click', function(){ window._clKind = b.getAttribute('data-cl-kind'); window._clPage = 1; renderChangelog(); });
       });
+      const clRest = document.getElementById('cl-load-rest');
+      if (clRest) clRest.addEventListener('click', function(){ clRest.disabled = true; clRest.textContent = _clKk ? 'Жүктелуде…' : 'Загружаю…'; _clLoadArchive().then(function(ok) { if (!ok) toast(_clKk ? 'Интернет керек' : 'Нужен интернет'); }); });
       const clPageFirst = document.getElementById('cl-page-first');
       if (clPageFirst) clPageFirst.addEventListener('click', function(){ window._clPage = 1; renderChangelog(); });
       const clPagePrev = document.getElementById('cl-page-prev');
@@ -35604,7 +35013,7 @@ function renderDict() {
         nightAuto: [kk ? 'Түнгі тақырып автоматты' : 'Ночная тема сама', yn], reduceMotion: [kk ? 'Анимациясыз' : 'Без анимаций', yn],
         prayerNotif: [kk ? 'Намаз хабарламасы' : 'Уведомления о намазе', yn], prayerNotifLead: [kk ? 'Намаздан бұрын ескерту, мин' : 'Напомнить до намаза, мин', function(v) { return String(v); }],
         adhanReciter: [kk ? 'Азан оқушы' : 'Голос азана', function(v) { return _msName(typeof ADHAN_RECITERS !== 'undefined' ? ADHAN_RECITERS : [], v) || String(v); }],
-        academySequential: [kk ? 'Курс ретімен' : 'Курс строго по порядку', yn], cardAutoClose: [kk ? 'Алдыңғы карточканы жабу' : 'Закрывать прошлую карточку', yn],
+        cardAutoClose: [kk ? 'Алдыңғы карточканы жабу' : 'Закрывать прошлую карточку', yn],
         cardMaxOpen: [kk ? 'Ашық карточкалар саны' : 'Открытых карточек максимум', function(v) { return String(v); }],
         cardCloseMode: [kk ? 'Карточкаларды жабу' : 'Закрытие карточек', function(v) { return v === 'section' ? (kk ? 'бөлімнен шыққанда' : 'при выходе из раздела') : (kk ? 'қолмен' : 'вручную'); }],
         listPageSize: [kk ? 'Тізімде бір бетте' : 'Строк на странице списка', function(v) { return String(v); }], hintsCollapsed: [kk ? 'Кеңестер жиналған' : 'Подсказки свёрнуты', yn],
@@ -36095,12 +35504,6 @@ function renderDict() {
       // размер и переполняют ячейку. Размер идёт только через CSS-переменную
       // --ru-scale (applySettings()), как и у соседней настройки --ar-scale.
       saveState(); applySettings();
-    });
-    document.getElementById('setting-acad-seq')?.addEventListener('change', e => {
-      state.settings.academySequential = e.target.value === '1';
-      saveState();
-      toast(state.settings.academySequential ? 'Блокировка уроков включена' : 'Блокировка уроков выключена');
-      try { if (typeof renderAcademy === 'function') renderAcademy(); } catch(err) {}
     });
     // build 6.05: новые настройки «Учителя», которых раньше не было вообще
     document.getElementById('setting-teacher-daily-goal')?.addEventListener('change', e => {
@@ -37304,7 +36707,7 @@ function renderDict() {
           var sn = +prev.dataset.prevS, an = +prev.dataset.prevA;
           try {
             if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[sn] && OFFLINE_SURAHS[sn].ayahs) {
-              var ay = OFFLINE_SURAHS[sn].ayahs.find(function(x){ return +x.number === an || +x.numberInSurah === an; });
+              var ay = offSurah(sn).ayahs.find(function(x){ return +x.number === an || +x.numberInSurah === an; });
               if (ay && ay.translation) {
                 prev.textContent = ay.translation.length > 140 ? ay.translation.slice(0,140)+'…' : ay.translation;
               } else if (ay && ay.text) {
@@ -39427,7 +38830,7 @@ function renderDict() {
       var key = s + ':' + a + ':' + ed;
       if (!FS._trc) FS._trc = {};
       if (FS._trc[key]) return Promise.resolve(FS._trc[key]);
-      return fetch('https://api.alquran.cloud/v1/ayah/' + s + ':' + a + '/' + encodeURIComponent(ed)).then(function(r) { return r.json(); }).then(function(j) {
+      return trAyahJson(s, a, ed).then(function(j) {
         var t = j && j.data && j.data.text; if (!t) throw new Error('empty');
         FS._trc[key] = t; return t;
       });
@@ -39760,7 +39163,15 @@ function renderDict() {
     }
 
     // ---------- перенос из старых разделов (словарь, библиотека) — копирование ----------
-    function fsImportOld() {
+    // 7.169: раздел «Библиотека» убран. Записи из него один раз сами переносятся в «Папки» (исходные остаются в state.library и в копии данных).
+    function fsAutoImportLibrary() {
+      var n = (state.library || []).length, done = 0;
+      try { done = +localStorage.getItem('quran_lib_moved') || 0; } catch (e) {}
+      if (n && n > done) fsImportOld('lib');
+    }
+    window.addEventListener('load', function () { setTimeout(fsAutoImportLibrary, 3000); });
+    function fsImportOld(mode) {
+      var libOnly = mode === 'lib';
       fsWhenReady(function() {
         var made = { words: 0, notes: 0 }, now = Date.now();
         var mkFolder = function(key, name, parent) {
@@ -39770,7 +39181,7 @@ function renderDict() {
         };
         FS._noRebuild = true;
         try {
-          var dict = (state.dictionary || []);
+          var dict = libOnly ? [] : (state.dictionary || []);
           if (dict.length) {
             var droot = mkFolder('dict-root', fsT('Словарь', 'Сөздік'), null);
             var dmap = {};
@@ -39796,9 +39207,11 @@ function renderDict() {
               if (it) made.notes++;
             });
           }
+          if (libOnly) { try { localStorage.setItem('quran_lib_moved', String(lib.length)); } catch (e) {} }
         } catch (e) { console.warn('fsImportOld', e); }
         FS._noRebuild = false; fsSavedRebuild();
-        fsRenderBody();
+        try { fsRenderBody(); } catch (e) {}
+        if (libOnly) { if (made.notes) toast(fsT('Записи из «Библиотеки» перенесены в «Папки»: ' + made.notes, '«Кітапханадағы» жазбалар «Қалталарға» көшірілді: ' + made.notes)); return; }
         toast(made.words || made.notes ? fsT('Перенесено: слов ' + made.words + ', записей ' + made.notes + ' (старые разделы остались)', 'Көшірілді: сөз ' + made.words + ', жазба ' + made.notes + ' (ескі бөлімдер қалды)') : fsT('Переносить нечего или уже перенесено', 'Көшіретін ештеңе жоқ немесе көшірілген'));
       });
     }
@@ -46180,42 +45593,7 @@ async function renderStats() {
     // build 6.03: казахский перевод (titleKk / bodyKk в LESSONS)
     function _lessonT(l) { return (isKk() && l.titleKk) ? l.titleKk : l.title; }
     function _lessonTime(l) { return l.time || ''; }
-    function renderLessons() {
-      const list = document.getElementById('lessons-list');
-      const content = document.getElementById('lesson-content');
-      if (!list) return;
-      if (content) content.style.display = 'none';
-      list.style.display = 'block';
-      const kk = isKk();
-      const hint = document.querySelector('#view-lessons .section-title + p, #view-lessons p');
-      if (hint) hint.textContent = kk ? '3–5 минуттан. Тақырыпты таңдаңыз.' : 'По 3–5 минут. Выберите тему.';
-      list.innerHTML = LESSONS.map(l =>
-        '<div class="card" style="cursor:pointer" data-lesson="'+l.id+'">' +
-        '<strong>'+_lessonT(l)+'</strong>' +
-        '<div class="surah-meta">'+_lessonTime(l)+'</div></div>'
-      ).join('');
-      list.querySelectorAll('[data-lesson]').forEach(el => {
-        el.addEventListener('click', () => openLesson(el.dataset.lesson));
-      });
-    }
 
-    function openLesson(id) {
-      const l = LESSONS.find(x => x.id === id);
-      if (!l) return;
-      const list = document.getElementById('lessons-list');
-      const content = document.getElementById('lesson-content');
-      if (list) list.style.display = 'none';
-      if (!content) return;
-      const kk = isKk();
-      const body = (kk && l.bodyKk) ? l.bodyKk : l.body;
-      content.style.display = 'block';
-      content.innerHTML =
-        '<button class="btn btn-sm" id="btn-lessons-back">← '+(kk ? 'Барлық сабақтар' : 'Все уроки')+'</button>' +
-        '<h3 style="margin:1rem 0 0.25rem;font-size:1.15rem">'+_lessonT(l)+'</h3>' +
-        '<div class="surah-meta" style="margin-bottom:1rem">'+_lessonTime(l)+'</div>' +
-        body.map(p => '<div class="card" style="margin-bottom:0.5rem;line-height:1.55">'+p+'</div>').join('') + (l.id === 'madd' ? maddBarHtml() : '');
-      document.getElementById('btn-lessons-back')?.addEventListener('click', renderLessons);
-    }
 // @@MODULE app-11-content-embedded — Контентные модули и встроенные данные
 
 
@@ -47440,17 +46818,18 @@ let dailyOffsets = { dua: 0, hadith: 0, sunnah: 0, word: 0, name: 0, story: 0 };
 
     function fetchQuranDuaAyah(s, a) {
       const key = s + ':' + a;
-      if (window._quranDuaCache[key]) return Promise.resolve(window._quranDuaCache[key]);
       const tr = (state.settings && state.settings.translation) || 'ru.kuliev';
+      const ck = key + '/' + tr; // 7.169: с языком — иначе после смены языка оставался старый перевод
+      if (window._quranDuaCache[ck]) return Promise.resolve(window._quranDuaCache[ck]);
       return Promise.all([
         fetch('https://api.alquran.cloud/v1/ayah/' + key + '/quran-uthmani').then(r => r.json()),
-        fetch('https://api.alquran.cloud/v1/ayah/' + key + '/' + tr).then(r => r.json())
+        trAyahJson(s, a, tr)
       ]).then(([arRes, trRes]) => {
         const item = {
           ar: (arRes && arRes.data && arRes.data.text) || '',
           ru: (trRes && trRes.data && trRes.data.text) || ''
         };
-        window._quranDuaCache[key] = item;
+        window._quranDuaCache[ck] = item;
         return item;
       });
     }
@@ -52123,134 +51502,6 @@ function getMyVocab() {
       } catch(e) {}
     }
 
-    function renderAcademy() {
-      const el = document.getElementById('academy-body');
-      if (!el) return;
-      if (!state.academyProgress) state.academyProgress = {};
-      const st = academyStats();
-      var kkAc = (typeof isKk === 'function') ? isKk() : (state.settings && state.settings.lang === 'kk');
-      let htmlOut = tipCard(kkAc ?
-        'Бұл — «Оқу» бөлімі, ол екі қойындыдан тұрады (жоғарыдағы 📖/🎯 ауыстырғыш):<br>' +
-        '• <b>📖 Теория</b> — үйрену: «Жол» (сатылап сабақтар, әр модуль соңында тест), «Әріптер» (28 әріп: жазылу түрлері, дыбысталуы), «Дауыстылар» (харакаттар), «Ережелер» (жазу ережелері), «Тәжуид» (ихфа, идгам, иклаб, изхар және т.б.), «Махаридж» (дыбыстардың шығу орны), «Сүрелер»/«Аяттар» (жаттау карточкалары), «Қателер» (өз қателеріңіз журналы).<br>' +
-        '• <b>🎯 Практика</b> — жаттығу: жоғарыда 3 топ («📝 Тесттер», «🎤 Ауызша», «🎯 Жаттықтырғыштар») — әрқайсысында өз батырмалары, төменде толығырақ жазылған.<br>' +
-        '• Прогресс (пайыз, жолақ) — модульдер бойынша есептеледі; модульдер сатылап ашылады (Баптаулар → Академия құлпы арқылы өшіруге болады).'
-      :
-        'Это раздел «Учёба», в нём две вкладки (переключатель 📖/🎯 сверху):<br>' +
-        '• <b>📖 Теория</b> — изучение: «Путь» (уроки по шагам, тест в конце каждого модуля), «Буквы» (28 букв: формы написания, произношение), «Огласовки» (харакаты), «Правила» (правила письма), «Таджвид» (ихфа, идгам, иклаб, изхар и др.), «Махаридж» (места образования звуков), «Суры»/«Аяты» (карточки для заучивания), «Ошибки» (журнал ваших ошибок).<br>' +
-        '• <b>🎯 Практика</b> — тренировка: сверху 3 группы («📝 Тесты», «🎤 Устно», «🎯 Тренажёры»), у каждой свои кнопки, подробнее написано ниже в самой «Практике».<br>' +
-        '• Прогресс (процент, полоса) считается по модулям; модули открываются по порядку (можно отключить в Настройки → Блокировка уроков академии).'
-      ) +
-        '<div class="card" style="border-color:var(--accent);margin-bottom:1rem">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">' +
-        '<div><b>'+(kkAc ? 'Жол: нөлден → Құран оқу' : '\n\nПуть: с нуля → чтение Корана')+'</b>' +
-        '<div class="ayah-translation" style="margin-top:0.25rem">'+(kkAc ? 'Сабақтар ретімен. Әрқайсысында қысқаша және «Толығырақ» бар. Модуль соңында қысқа тест.' : 'Уроки по порядку. У каждого есть кратко и «Подробнее». В конце модуля — короткий тест.')+'</div></div>' +
-        '<div style="text-align:center"><div class="stat-value" style="font-size:1.5rem">'+st.pct+'%</div>' +
-        '<div class="stat-label">'+st.done+' / '+st.total+'</div></div></div>' +
-        '<div style="margin-top:0.75rem;height:0.45rem;background:var(--border);border-radius:1rem;overflow:hidden">' +
-        '<div style="height:100%;width:'+st.pct+'%;background:var(--accent);border-radius:1rem;transition:width 0.3s"></div></div>' +
-        '' +
-        '</div>';
-
-      ACADEMY_PATH.forEach((mod, mi) => {
-        const unlocked = isModuleUnlocked(mi);
-        const lessonsDone = (mod.lessons || []).filter(l => isLessonDone(l.id)).length;
-        const allDone = lessonsDone === (mod.lessons || []).length && mod.lessons.length > 0;
-        var modTitle = kkAc ? (mod.titleKk || mod.title) : mod.title;
-        var modGoal = kkAc ? (mod.goalKk || mod.goal) : mod.goal;
-        htmlOut +=
-          '<div class="card" style="'+(allDone ? 'border-color:var(--success);' : '')+(!unlocked?'opacity:0.7;':'')+'">' +
-          '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">' +
-          '<span style="font-size:1.3rem">'+(unlocked ? mod.icon : '🔒')+'</span>' +
-          '<div style="flex:1"><b>'+(kkAc ? 'Модуль ' : 'Модуль ')+mi+'. '+modTitle+'</b>' +
-          '<div class="ayah-translation">'+modGoal+'</div>' +
-          (!unlocked ? '<div style="color:var(--warning);font-size:0.85rem;margin-top:0.25rem">'+(kkAc ? 'Алдымен алдыңғы модульді аяқтаңыз' : 'Сначала завершите предыдущий модуль')+'</div>' : '') +
-          '</div>' +
-          '<span style="font-size:0.8rem;color:'+(allDone?'var(--success)':'var(--text-muted)')+'">'+lessonsDone+'/'+mod.lessons.length+'</span></div>';
-        if (unlocked) {
-          mod.lessons.forEach((les, li) => {
-            const done = isLessonDone(les.id);
-            const open = isLessonUnlocked(mi, li);
-            var lesTitle = kkAc ? (les.titleKk || les.title) : les.title;
-            htmlOut +=
-              '<div style="margin-top:0.5rem">' +
-              '<button type="button" class="btn btn-sm" style="width:100%;text-align:left;'+(done?'border-color:var(--success);':'')+(!open?'opacity:0.5;':'')+'" data-les="'+mi+'-'+li+'" '+(open?'':'disabled')+'>' +
-              (done ? '✓ ' : (open ? '' : '🔒 ')) + lesTitle + (open ? ' ▾' : '') + '</button>' +
-              '<div class="inline-detail" id="les-d-'+mi+'-'+li+'" style="display:none;margin-top:0.45rem"></div></div>';
-          });
-        }
-        htmlOut += '</div>';
-      });
-
-      htmlOut +=
-        '<div class="card" style="margin-top:0.5rem">' +
-        '<b>'+(kkAc ? 'Жылдам сілтемелер' : 'Быстрые ссылки')+'</b>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem">' +
-        '<button type="button" class="btn btn-sm" data-go-tab="alphabet">'+(kkAc ? 'Әріптер' : 'Буквы')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="harakat">'+(kkAc ? 'Харакаттар' : 'Огласовки')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="syllables">'+(kkAc ? 'Буындар' : 'Слоги')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="practice">'+(kkAc ? 'Тәжірибе' : 'Практика')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="surahs">'+(kkAc ? 'Сүрелер' : 'Суры')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="ayahs">'+(kkAc ? 'Аяттар' : 'Аяты')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="srs">'+(kkAc ? 'Карточкалар' : 'Карточки')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="mistakes">'+(kkAc ? 'Қателер' : 'Ошибки')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="tajweed">'+(kkAc ? 'Тәжуид' : 'Таджвид')+'</button>' +
-        '<button type="button" class="btn btn-sm" data-go-tab="rules">'+(kkAc ? 'Ережелер' : 'Правила')+'</button>' +
-        '</div>' +
-        '<button type="button" class="btn btn-sm" id="btn-reset-acad" style="margin-top:0.75rem;color:var(--danger)">'+(kkAc ? 'Академия прогресін тастау' : 'Сбросить прогресс академии')+'</button></div>';
-
-      el.innerHTML = htmlOut;
-
-      el.querySelectorAll('[data-les]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (btn.disabled) return;
-          const [mi, li] = btn.dataset.les.split('-').map(Number);
-          const les = ACADEMY_PATH[mi].lessons[li];
-          const box = document.getElementById('les-d-'+mi+'-'+li);
-          if (!box) return;
-          const isOpen = box.style.display !== 'none';
-          el.querySelectorAll('[id^=les-d-]').forEach(d => { d.style.display='none'; d.innerHTML=''; });
-          if (!isOpen) {
-            box.style.display = 'block';
-            const done = isLessonDone(les.id);
-            var kkLes = (typeof isKk === 'function') ? isKk() : (state.settings && state.settings.lang === 'kk');
-            box.innerHTML =
-              (function(){
-                var bodyT = kkLes ? (les.bodyKk || les.body) : les.body;
-                var shortT = les.short || (bodyT ? String(bodyT).split('\n').slice(0,3).join(' ').slice(0,220)+'…' : '');
-                var fullT = bodyT || '';
-                return '<div class="ayah-translation les-short" style="white-space:pre-wrap;line-height:1.55;margin:0.35rem 0">'+shortT+'</div>' +
-                  '<button type="button" class="btn btn-sm les-more-btn" data-mi="'+mi+'" data-li="'+li+'" style="margin:0.25rem 0 0.5rem">'+(kkLes ? '📖 Толығырақ' : '📖 Подробнее')+'</button>' +
-                  '<div class="ayah-translation les-full" style="display:none;white-space:pre-wrap;line-height:1.65;margin:0.35rem 0;padding:0.65rem;background:var(--bg);border-radius:0.65rem;border:1px solid var(--border)">'+fullT+'</div>';
-              })() +
-              '<div id="les-quiz-'+mi+'-'+li+'"></div>' +
-              (done
-                ? '<button type="button" class="btn btn-sm" style="margin-top:0.75rem;width:100%">'+(kkLes ? '✓ Сабақ бұрын белгіленген' : '✓ Урок уже отмечен')+'</button>'
-                : '<button type="button" class="btn btn-primary btn-sm" style="margin-top:0.75rem;width:100%" data-start-quiz="'+les.id+'">'+(kkLes ? 'Тестті өтіп, белгілеу' : 'Пройти тест и отметить')+'</button>');
-            box.querySelector('[data-start-quiz]')?.addEventListener('click', (e) => {
-              e.stopPropagation();
-              const hold = document.getElementById('les-quiz-'+mi+'-'+li);
-              if (!hold) return;
-              hold.innerHTML = '';
-              const quizEl = runLessonQuiz(les.id, () => markLessonDone(les.id));
-              if (quizEl) hold.appendChild(quizEl);
-              else markLessonDone(les.id);
-            });
-            scrollCardIntoView(box);
-          }
-        });
-      });
-      el.querySelectorAll('[data-go-tab]').forEach(b => {
-        b.addEventListener('click', () => switchAcademyTab(b.dataset.goTab));
-      });
-      document.getElementById('btn-reset-acad')?.addEventListener('click', () => {
-        if (confirm('Сбросить весь прогресс академии?')) {
-          state.academyProgress = {};
-          saveState();
-          renderAcademy();
-          toast('Прогресс академии сброшен');
-        }
-      });
-    }
 
 
     function renderRamadan() {
@@ -53174,54 +52425,6 @@ function getMyVocab() {
       document.getElementById('cal-next')?.addEventListener('click', () => { calendarYear++; renderCalendar(); });
     }
 
-function renderLibrary() {
-      const el = document.getElementById('library-body');
-      if (!el) return;
-      if (!state.libraryFolders) state.libraryFolders = [{ id: 'default', name: 'Общие' }];
-      if (!state.library) state.library = [];
-      el.innerHTML =
-        '<div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap">' +
-        '<input id="lib-folder-name" class="search-input" style="flex:1;min-width:120px" placeholder="Новая папка">' +
-        '<button type="button" class="btn btn-sm" id="lib-add-folder">'+tLabel('+ Папка')+'</button></div>' +
-        '<div style="margin-bottom:0.75rem">' + state.libraryFolders.map(f =>
-          '<button type="button" class="btn btn-sm lib-folder" data-fid="'+f.id+'" style="margin:0.2rem">'+f.name+'</button>'
-        ).join('') + '</div>' +
-        '<textarea id="lib-note" rows="3" class="search-input" style="width:100%;margin-bottom:0.5rem" placeholder="Заметка / аят / мысль…"></textarea>' +
-        '<button type="button" class="btn btn-sm" id="lib-add-note">Сохранить</button>' +
-        '<div id="lib-list" style="margin-top:1rem"></div>';
-      let currentFolder = state.libraryFolders[0].id;
-      const paint = () => {
-        const list = document.getElementById('lib-list');
-        const items = state.library.filter(x => x.folder === currentFolder);
-        list.innerHTML = items.length ? items.map((x,i) =>
-          '<div class="card"><div style="font-size:0.8rem;color:var(--text-muted)">'+x.ts+'</div><div>'+x.content+'</div>' +
-          '<button type="button" class="btn btn-sm" data-del-lib="'+x.id+'" style="margin-top:0.4rem">Удалить</button></div>'
-        ).join('') : '<div class="empty-state">Пусто</div>';
-        list.querySelectorAll('[data-del-lib]').forEach(b => {
-          b.addEventListener('click', () => {
-            state.library = state.library.filter(x => x.id !== b.dataset.delLib);
-            saveState(); paint();
-          });
-        });
-      };
-      paint();
-      document.getElementById('lib-add-folder')?.addEventListener('click', () => {
-        const name = (document.getElementById('lib-folder-name').value || '').trim();
-        if (!name) return;
-        const id = 'f_' + Date.now();
-        state.libraryFolders.push({ id, name });
-        saveState(); renderLibrary();
-      });
-      document.getElementById('lib-add-note')?.addEventListener('click', () => {
-        const content = (document.getElementById('lib-note').value || '').trim();
-        if (!content) return;
-        state.library.push({ id: 'n_'+Date.now(), type: 'note', content, folder: currentFolder, ts: formatDateTimeRu(new Date()) });
-        saveState(); document.getElementById('lib-note').value = ''; paint();
-      });
-      el.querySelectorAll('.lib-folder').forEach(b => {
-        b.addEventListener('click', () => { currentFolder = b.dataset.fid; paint(); });
-      });
-    }
 
     function renderQdict() {
       const el = document.querySelector('#view-dict #qdict-body') || document.querySelector('#dict-list #qdict-body') || document.getElementById('qdict-body');
@@ -53352,7 +52555,6 @@ function renderLibrary() {
       switchAcademyTab(btn.dataset.acadTab);
     });
     document.addEventListener('click', e => {
-      if (e.target && e.target.id === 'btn-goto-learn-acad' && typeof showView === 'function') showView('learn');
     });
 
 
@@ -54300,7 +53502,7 @@ function startApp() {
       const out = {}, amma = (typeof getOfflineAmma === 'function') ? getOfflineAmma() : {};
       for (let n = 1; n <= 114; n++) {
         let a = null;
-        if (typeof OFFLINE_SURAHS !== 'undefined' && OFFLINE_SURAHS[n]) a = OFFLINE_SURAHS[n].ayahs;
+        if (offSurah(n)) a = offSurah(n).ayahs;
         else if (amma[n] && amma[n].ayahs && amma[n].ayahs.length) a = amma[n].ayahs;
         else if (state.cache && state.cache[n] && state.cache[n].ayahs && state.cache[n].ayahs.length) a = state.cache[n].ayahs;
         if (a && a.length) out[n] = a.map(function(x) { return { n: +x.number, ar: x.text, tr: x.translation || '' }; });
