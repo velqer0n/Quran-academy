@@ -11,6 +11,15 @@ const kz=/[әіңғүұқөһ]/i;
 const SD=c.OTHER_SIN_DETAIL||{},ST={modern:['Музыка','Бесконечный','Просмотр сериалов','Смешанное','Потребительские','Ставки','Татуировки','Намима','Показуха','Нормализация','Откладывание','Неблагодарность','Кибербуллинг','Мошенничество'],tongue:['Гыба','Намима','Ложь','Сквернословие','Насмешки','Ямин гамус','Излишние','Разглашение'],heart:['Кибр','Хасад','Дурное подозрение','Чрезмерная любовь','Нифак','Сум‘а','Чёрствость','Гнев'],money:['Риба','Обман','Хияна','Исраф','Рашва','Гарар','Ихтикар','Гасб'],family:['Ослушание','Зульм','Лишение','Разрыв','Несправедливость (тафдыль','Небрежение','Несправедливость между жёнами','Причинение']};
 let sn=0;for(const k in ST)ST[k].forEach((w,i)=>{sn++;if(!SD[k]||!(SD[k][i]||'').startsWith(w))bad('грехи «'+k+'», карточка '+(i+1)+': описание не «'+w+'…»');});for(const k in SD)for(let i=0;i<SD[k].length;i++)if(!SD[k][i])bad('грехи «'+k+'»: дыра на '+i);
 if(sn!==46)bad('в проверке не 46 описаний');const KD=c.KABAIR_DETAIL||[];if(Object.keys(KD).length!==(c.KABAIR_55||[]).length)bad('55 тяжких: число описаний другое');
+// 7.166: у каждого описания греха есть казахский текст с теми же числами (аяты, номера хадисов) и абзацами
+{const KK=c.KABAIR_DETAIL_KK||{},OK=c.OTHER_SIN_DETAIL_KK||{},nm=t=>(t.match(/\d+(?::\d+)?/g)||[]).sort().join(' '),ps=t=>t.split('\n').length;let kn=0;
+const cmp=(w,a,b)=>{if(!b)return bad(w+': нет казахского описания');kn++;if(!kz.test(b))bad(w+': описание не казахское');if(nm(a)!==nm(b))bad(w+': числа ru/kk разные');if(ps(a)!==ps(b))bad(w+': абзацы ru/kk разные');};
+Object.keys(KD).forEach(n=>cmp('тяжкий '+n,KD[n],KK[n]));for(const k in SD)SD[k].forEach((t,i)=>cmp(k+' '+(i+1),t,(OK[k]||[])[i]));if(kn!==101)bad('казахских описаний '+kn+' вместо 101');
+const L=rd('logic-app.js');if(!/kabairDetail\(g\.n, kkLang2\)/.test(L)||!/otherSinDetail\(state\.sinsTab, i, kkLang3\)/.test(L))bad('казахское описание греха не выводится');
+// короткие тексты: 55 тяжких + 83 карточки вкладок (logic-app.js) — те же номера аятов и хадисов на обоих языках
+(c.KABAIR_55||[]).forEach(g=>{if(nm(g.text)!==nm(g.textKk))bad('тяжкий '+g.n+', коротко: числа ru/kk разные: '+nm(g.text)+' | '+nm(g.textKk));});
+let sc=0;for(const v of ['modern','tongueSins','heartSins','moneySins','familySinsList','manSins','womanSins']){const m=L.match(new RegExp('\\n      const '+v+' = (\\[\\n[\\s\\S]*?\\n      \\]);'));if(!m){bad('нет списка '+v);continue;}vm.runInNewContext(m[1]).forEach((g,i)=>{sc++;if(!g.textKk||!kz.test(g.textKk)||nm(g.text)!==nm(g.textKk)||ps(g.text)!==ps(g.textKk))bad(v+' '+(i+1)+': короткий текст ru/kk расходится');});}
+if(sc!==83)bad('коротких карточек '+sc+' вместо 83');}
 // 2
 const N=c.ALLAH_NAMES||[];if(N.length!==100&&N.length!==99)bad('имён '+N.length);N.forEach((x,i)=>{if(x.hadith&&(!x.hadithKk||!kz.test(x.hadithKk+(i===39?'ә':''))))bad('имя '+(i+1)+': хадис без казахского');(x.hadithKk&&x.hadithKk.match(/\d{2,4}/g)||[]).forEach(n=>{if(!x.hadith.includes(n))bad('имя '+(i+1)+': номера '+n+' нет в русском');});});
 if(!/isKk\(\) && n\.hadithKk/.test(rd('logic-app.js')))bad('казахский хадис имени не выводится');
