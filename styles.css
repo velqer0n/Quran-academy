@@ -6681,4 +6681,15 @@ body.theme-hic :focus-visible { outline: 3px solid #FFD400 !important; outline-o
 .view-back-bar .btn.btn-quiet{background:var(--bg-card);border-color:var(--border)}
 /* 7.145: ссылка на хадис внутри текста раздела — как ссылка, не как плашка */
 .src-chip.hadith.hf-inline{display:inline;padding:0 0.1rem;border:0;background:none;font:inherit;font-weight:600;color:var(--src-hadith);text-decoration:underline dotted;text-underline-offset:0.18em;cursor:pointer;letter-spacing:0;line-height:inherit;border-radius:0.2rem}
+.hf-badge{display:inline-block;margin:0 0 .5rem;padding:.18rem .6rem;border-radius:999px;border:1px solid currentColor;font-size:.8rem;font-weight:700;line-height:1.4}
+.hf-badge span{font-weight:500}
+.hf-badge.hf-ok{color:#34d399;background:rgba(52,211,153,.12)}
+.hf-badge.hf-good{color:#60a5fa;background:rgba(96,165,250,.12)}
+.hf-badge.hf-mid{color:#fbbf24;background:rgba(251,191,36,.12)}
+.hf-badge.hf-bad{color:#f87171;background:rgba(248,113,113,.12)}
+body.theme-light .hf-badge.hf-ok,body.theme-paper .hf-badge.hf-ok,body.theme-sepia .hf-badge.hf-ok{color:#047857}
+body.theme-light .hf-badge.hf-good,body.theme-paper .hf-badge.hf-good,body.theme-sepia .hf-badge.hf-good{color:#1d4ed8}
+body.theme-light .hf-badge.hf-mid,body.theme-paper .hf-badge.hf-mid,body.theme-sepia .hf-badge.hf-mid{color:#92400e}
+body.theme-light .hf-badge.hf-bad,body.theme-paper .hf-badge.hf-bad,body.theme-sepia .hf-badge.hf-bad{color:#b91c1c}
+mark.hf-key{background:color-mix(in srgb,var(--accent) 20%,transparent);color:inherit;font-weight:700;border-radius:.25rem;padding:0 .12rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .src-chip.hadith.hf-inline:hover,.src-chip.hadith.hf-inline:focus-visible{background:var(--src-hadith-bg)}

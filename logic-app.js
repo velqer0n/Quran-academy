@@ -43429,8 +43429,8 @@ function playArabicAudio(text, fallbackRu, opts) {
       { key:'abudawud_570', book:'abudawud', num:570, also:[], srcLabel:'Абу Дауд 570',
         from:'От Ибн Мас‘уда (р.а.)', fromKk:'Ибн Мас‘удтан (р.а.)',
         ar:'صَلَاةُ الْمَرْأَةِ فِي بَيْتِهَا أَفْضَلُ مِنْ صَلَاتِهَا فِي حُجْرَتِهَا',
-        ru:'Намаз женщины в глубине дома лучше, чем во дворе, а во дворе — лучше, чем в мечети (с оговорками об иснаде).',
-        kk:'Әйелдің намазы үйдің тереңінде ауладағыдан, ауладағы мешіттегіден қайырлы (иснад ескертпесімен).',
+        ru:'Намаз женщины в её комнате лучше, чем во дворе дома, а в дальней комнатке — лучше, чем в комнате.',
+        kk:'Әйелдің бөлмесіндегі намазы үй ауласындағыдан абзал, ал түпкі бөлмешесіндегісі бөлмесіндегіден абзал.',
         topic:'Рамадан · Фикх' },
       { key:'muslim_335', book:'muslim', num:335, also:[], srcLabel:'Муслим 335',
         from:'От Аиши (р.а.)', fromKk:'Айшадан (р.а.)',
@@ -44524,7 +44524,7 @@ function playArabicAudio(text, fallbackRu, opts) {
       return null;
     }
     var HF_GRADE = { 'Sahih': ['сахих (достоверный)', 'сахих (сенімді)'], 'Hasan': ['хасан (хороший)', 'хасан (жақсы)'], 'Hasan Sahih': ['хасан сахих', 'хасан сахих'],
-      'Daif': ['даиф (слабый)', 'дағиф (әлсіз)'], 'Mawdu': ['мауду (выдуманный)', 'мәуду (ойдан шығарылған)'], 'Sahih Lighairihi': ['сахих благодаря подкрепляющим путям', 'басқа жолдармен сахих'],
+      'Daif': ['даиф (слабый)', 'дағиф (әлсіз)'], 'Very Daif': ['очень слабый', 'өте әлсіз'], 'Munkar': ['мункар (отвергаемый)', 'мүнкәр (қабылданбайтын)'], 'Mawdu': ['мауду (выдуманный)', 'мәуду (ойдан шығарылған)'], 'Sahih Lighairihi': ['сахих благодаря подкрепляющим путям', 'басқа жолдармен сахих'],
       'Sahih Muslim': ['сахих (есть у Муслима)', 'сахих (Муслимде бар)'], 'Isnaad Sahih': ['иснад сахих', 'иснады сахих'], 'Isnaad Hasan': ['иснад хасан', 'иснады хасан'], 'Hasan Lighairihi': ['хасан благодаря подкрепляющим путям', 'басқа жолдармен хасан'] };
     function hadithFullGrade(r, kk) {
       var L = kk ? 1 : 0;
@@ -44541,6 +44541,25 @@ function playArabicAudio(text, fallbackRu, opts) {
       else if (weak) html += '<br>' + (kk ? 'Әл-Әлбани бұл хадистің иснадын әлсіз деп бағалаған (басқа бағалар — жоғарыда). Оны келтіргенде осыны ескеріңіз.' : 'Аль-Альбани оценил иснад этого хадиса как слабый (другие оценки — выше). Учитывайте это, когда приводите его.');
       return { weak: weak, html: html };
     }
+    // 7.159: цветная метка сверху окна — сразу видно, можно ли на хадис опираться
+    function hadithGradeBadge(r, kk) {
+      var L = kk ? 1 : 0, cls, tx, by = '';
+      if (r.b === 'bukhari' || r.b === 'muslim') { cls = 'ok'; tx = ['Сахих — достоверный', 'Сахих — сенімді'][L]; }
+      else {
+        var gr = r.gr || []; if (!gr.length) return '';
+        var a = gr.filter(function (g) { return g[0] === 'Al-Albani'; })[0] || gr[0], bad = /Daif|Mawdu|Munkar|Shadh/i;
+        var other = gr.some(function (g) { return bad.test(g[1]) !== bad.test(a[1]); });
+        var G = (window.HADITH_FULL_GRADERS || {})[a[0]];
+        by = ' · ' + (G ? G[L] : a[0]);
+        if (/Mawdu/i.test(a[1])) { cls = 'bad'; tx = ['Выдуманный', 'Ойдан шығарылған'][L]; }
+        else if (other) { cls = 'mid'; tx = ['Оценки учёных расходятся', 'Ғалымдардың бағасы әртүрлі'][L]; by = ''; }
+        else if (bad.test(a[1])) { cls = 'bad'; tx = ['Даиф — слабый', 'Дағиф — әлсіз'][L]; }
+        else if (/Sahih/i.test(a[1])) { cls = 'ok'; tx = ['Сахих — достоверный', 'Сахих — сенімді'][L]; }
+        else if (/Hasan/i.test(a[1])) { cls = 'good'; tx = ['Хасан — хороший', 'Хасан — жақсы'][L]; }
+        else return '';
+      }
+      return '<div class="hf-badge hf-' + cls + '">' + tx + '<span>' + by + '</span></div>';
+    }
     function hadithFullHtml(r, kk) {
       var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
       var srcLine = r.src === 'site'
@@ -44551,7 +44570,10 @@ function playArabicAudio(text, fallbackRu, opts) {
           ? (kk ? 'Аударма: сайттың арабшадан аудармасы. Орысша мәтін ашық аудармадан алынып, арабшамен салыстырылып түзетілген.' : 'Перевод: общедоступный русский перевод, сверен с арабским и уточнён сайтом.')
           : (kk ? 'Аударма: сайттың арабшадан аудармасы. Орысша мәтін — ашық аударма, арабшамен салыстырылған.' : 'Перевод: общедоступный русский перевод, сверен с арабским оригиналом.');
       var g = hadithFullGrade(r, kk), note = kk ? r.noteKk : r.note, longAr = r.ar.length > 650;
-      return '<div class="ayah-translation" style="line-height:1.6;white-space:pre-wrap">' + esc(kk ? r.kk : r.ru) + '</div>' +
+      var txt = esc(kk ? r.kk : r.ru);
+      // главная фраза длинного хадиса — выделена
+      ((r.hi && r.hi[kk ? 1 : 0]) || []).forEach(function (p) { var e = esc(p); txt = txt.split(e).join('<mark class="hf-key">' + e + '</mark>'); });
+      return hadithGradeBadge(r, kk) + '<div class="ayah-translation" style="line-height:1.6;white-space:pre-wrap">' + txt + '</div>' +
         (note ? '<div style="margin-top:0.55rem;font-size:0.84rem;line-height:1.5;border-left:3px solid var(--accent);padding-left:0.55rem;color:var(--text-muted)">' + esc(note) + '</div>' : '') +
         '<div style="margin-top:0.6rem;font-size:0.85rem;line-height:1.5;color:' + (g.weak ? '#f87171' : 'var(--text-muted)') + '">' + g.html + '</div>' +
         '<details class="hf-ar"' + (longAr ? '' : ' open') + ' style="margin-top:0.65rem"><summary style="cursor:pointer;font-size:0.85rem;color:var(--accent);font-weight:600">' +
