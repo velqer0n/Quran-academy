@@ -8,7 +8,9 @@ const F=['data-hadith-full.js','data-islamic-knowledge.js','data-hajj-and-names.
 F.forEach(f=>{try{vm.runInContext(rd(f).replace(/^(\s*)(const|let|var) ([A-Z_0-9]+) *=/gm,'$1globalThis.$3 ='),c,{filename:f});}catch(e){bad(f+': '+e.message);}});
 const kz=/[әіңғүұқөһ]/i;
 // 1
-[['OTHER_SINS','OTHER_SIN_DETAIL'],['KABAIR_55','KABAIR_DETAIL']].forEach(([a,b])=>{const A=c[a],B=c[b];if(!B)return bad('нет '+b);const n=Object.keys(B).length;if(Array.isArray(B))for(let i=0;i<B.length;i++)if(!(i in B)||!B[i])bad(b+': дыра на '+i);if(A&&A.length!==n)bad(b+': '+n+' описаний на '+A.length+' карточек');});
+const SD=c.OTHER_SIN_DETAIL||{},ST={modern:['Музыка','Бесконечный','Просмотр сериалов','Смешанное','Потребительские','Ставки','Татуировки','Намима','Показуха','Нормализация','Откладывание','Неблагодарность','Кибербуллинг','Мошенничество'],tongue:['Гыба','Намима','Ложь','Сквернословие','Насмешки','Ямин гамус','Излишние','Разглашение'],heart:['Кибр','Хасад','Дурное подозрение','Чрезмерная любовь','Нифак','Сум‘а','Чёрствость','Гнев'],money:['Риба','Обман','Хияна','Исраф','Рашва','Гарар','Ихтикар','Гасб'],family:['Ослушание','Зульм','Лишение','Разрыв','Несправедливость (тафдыль','Небрежение','Несправедливость между жёнами','Причинение']};
+let sn=0;for(const k in ST)ST[k].forEach((w,i)=>{sn++;if(!SD[k]||!(SD[k][i]||'').startsWith(w))bad('грехи «'+k+'», карточка '+(i+1)+': описание не «'+w+'…»');});for(const k in SD)for(let i=0;i<SD[k].length;i++)if(!SD[k][i])bad('грехи «'+k+'»: дыра на '+i);
+if(sn!==46)bad('в проверке не 46 описаний');const KD=c.KABAIR_DETAIL||[];if(Object.keys(KD).length!==(c.KABAIR_55||[]).length)bad('55 тяжких: число описаний другое');
 // 2
 const N=c.ALLAH_NAMES||[];if(N.length!==100&&N.length!==99)bad('имён '+N.length);N.forEach((x,i)=>{if(x.hadith&&(!x.hadithKk||!kz.test(x.hadithKk+(i===39?'ә':''))))bad('имя '+(i+1)+': хадис без казахского');(x.hadithKk&&x.hadithKk.match(/\d{2,4}/g)||[]).forEach(n=>{if(!x.hadith.includes(n))bad('имя '+(i+1)+': номера '+n+' нет в русском');});});
 if(!/isKk\(\) && n\.hadithKk/.test(rd('logic-app.js')))bad('казахский хадис имени не выводится');
@@ -25,4 +27,4 @@ Object.keys(c).filter(k=>/^[A-Z_0-9]+$/.test(k)&&k!=='HADITH_FULL'&&k!=='ALLAH_N
 // 6
 const all=['logic-app.js'].concat(F.slice(1)).map(rd).join('\n');
 ['половина щита','қалқанның жарты','жұлын сүйек','аль-мурикку','кэтм аль-гайз','Намеренная еда или питьё требуют только казы','во всех формах каффары порядок','4903, хасан','Последний хадис сборника','в один ракаат, намаз'].forEach(w=>{if(all.includes(w))bad('вернулась ошибка: «'+w+'»');});
-console.log('факты: имён '+N.length+', ан-Навави '+W.length+', пар ru/kk '+pairs+' — '+(fails?'замечаний '+fails:'ок'));if(fails)process.exitCode=1;
+console.log('факты: описаний грехов '+(sn+Object.keys(KD).length)+', имён '+N.length+', ан-Навави '+W.length+', пар ru/kk '+pairs+' — '+(fails?'замечаний '+fails:'ок'));if(fails)process.exitCode=1;
