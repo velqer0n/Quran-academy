@@ -7,10 +7,14 @@ const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':
  const page=async()=>{const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.route(/^https?:\/\//,r=>{const u=new URL(r.request().url());if(u.hostname!=='app.local')return r.abort();const f=path.join(APP,decodeURIComponent(u.pathname));if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});r.fulfill({status:200,body:fs.readFileSync(f),contentType:MT[path.extname(f)]||'application/octet-stream'});});return {p,errs};};
  {const {p,errs}=await page();await p.goto('http://app.local/fiqh/index.html');await p.waitForTimeout(1200);
-  const r=await p.evaluate(()=>{const o={};o.namaz=document.querySelectorAll('#fq-rules details').length;
+  const r=await p.evaluate(()=>{const o={};o.namaz=document.querySelectorAll('#fq-rules .fq-card').length;
+   o.grp=['wajib','sunan','mustahabb','mufsidat','makruh'].filter(k=>{const g=_fq.groupsOf(k),a=[].concat(...g.map(x=>x.items.map(i=>i.d)));return g.some(x=>/rest$/.test(x.id))||new Set(a).size!==_fq.namazItems(k).length||a.length!==_fq.namazItems(k).length;});o.nopg=['shurut','arkan','wajib','sunan','mustahabb','mufsidat','notNull','makruh','notMakruh'].filter(k=>_fq.namazItems(k).some(x=>!x.p));
    o.q={};[['all','easy'],['salah','hard'],['taharah','mid']].forEach(([t,d])=>{const qs=_fq.build({topic:t,subs:['mix'],diff:d,count:20},99);o.q[t+'/'+d]=qs.length;o.both=(o.both||0)+qs.filter(q=>q.ru&&q.kk&&q.ru.q!==q.kk.q).length;});return o;});
+  if(r.grp.length)bad('пункты потеряны или повторяются в группах: '+r.grp);if(r.nopg.length)bad('пункты без страницы: '+r.nopg);
+  await p.click('#fq-theme');await p.locator('[data-sz=fiqh_fs][data-d="1"]').click();await p.locator('[data-th=navy]').click();{const v=await p.evaluate(()=>[document.documentElement.style.fontSize,getComputedStyle(document.body).backgroundColor,document.querySelector('meta[name=theme-color]').content]);if(v[0]!=='112%'||v[1]!=='rgb(17, 26, 46)'||v[2]!=='#111A2E')bad('тема/размер: '+v);}
+  await p.reload();await p.waitForTimeout(500);if(await p.evaluate(()=>document.documentElement.style.fontSize+document.documentElement.dataset.theme)!=='112%navy')bad('тема/размер не сохранились');
   if(r.namaz!==10)bad('блоков «Намаз» '+r.namaz+' вместо 10');Object.keys(r.q).forEach(k=>{if(r.q[k]<20)bad('тест '+k+': вопросов '+r.q[k]+' из 20');});if(r.both<60)bad('вопросов на двух языках '+r.both+' из 60');
-  await p.click('[data-part="taharah"]');if(await p.evaluate(()=>document.querySelectorAll('#fq-rules details').length)!==6)bad('блоков «Очищение» не 6');
+  await p.click('[data-part="taharah"]');if(await p.evaluate(()=>document.querySelectorAll('#fq-rules .fq-card').length)!==6)bad('блоков «Очищение» не 6');
   await p.click('[data-tab="test"]');await p.click('#fq-start');await p.locator('.fq-opts button').first().click();await p.click('#fq-lang');await p.waitForTimeout(200);
   const t=await p.evaluate(()=>document.getElementById('fq-test').innerText+' '+document.querySelector('.fq-nav').innerText);
   const ruOnly=(t.match(/\b(Вопрос|Верно|Неверно|Правильно|Выйти|Далее|Правила)\b/g)||[]);if(ruOnly.length)bad('после смены на kk остались русские слова: '+ruOnly.join(', '));

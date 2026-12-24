@@ -261,7 +261,7 @@
         const ru = it.t || _hsStripWomen(it.ru || ''), kk = it.t ? (it.tKk || it.t) : _hsStripWomen(it.kk || it.ru || '');
         const dRu = it.t ? it.d : '', dKk = it.t ? (it.dKk || it.d) : '';
         const tx = String(qzL(ru, kk)).trim().replace(/\.$/, ''); if (!tx || (maxLen && tx.length > maxLen)) return null;
-        return { sec: sec, i: i, id: it.id || i, tx: tx, d: qzL(dRu, dKk) };
+        return { sec: sec, i: i, id: it.id || i, tx: tx, d: qzL(dRu, dKk), p: it.p || '' };
       }).filter(Boolean);
     }
     function qzGenSalah(type, cfg, r, ctx) {
@@ -270,7 +270,7 @@
       const A = function (k) { return qzL(QZS_ANS[k][0], QZS_ANS[k][1]); }, C = function (s) { return qzL(QZS_CLS[s][0], QZS_CLS[s][1]); };
       const src = qzL(QZS_SRC[0], QZS_SRC[1]), base = { topic: 'salah', type: type, mem: null };
       const T = qzL('Верно', 'Дұрыс'), F = qzL('Неверно', 'Қате');
-      const explOf = function (it, label) { return src + ' · ' + label + ': «' + it.tx + '»' + (it.d ? ' — ' + it.d : ''); };
+      const explOf = function (it, label) { return src + (it.p ? qzL(', с. ' + it.p, ', ' + it.p + '-б.') : '') + ' · ' + label + ': «' + it.tx + '»' + (it.d ? ' — ' + it.d : ''); };
       // 7.136: разнообразие — сначала пункты, которых ещё не было в этой игре; если все были — хотя бы не из последних вопросов
       const used = ctx.usedKeys || new Set(), recent = ctx.recentKeys || [];
       const fresh = function (all, keyOf) { const a = all.filter(function (x) { return !used.has(keyOf(x)); }); if (a.length) return a; const b = all.filter(function (x) { return recent.indexOf(keyOf(x)) < 0; }); return b.length ? b : all; };

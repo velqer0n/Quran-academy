@@ -40,14 +40,49 @@
     var B = HANAFI_SALAH_BOOK, L = kk() ? 1 : 0;
     if (id === 'sahw') return null;
     return (B[id] || []).map(function (it) {
-      if (it.t) return { b: L ? (it.tKk || it.t) : it.t, d: L ? (it.dKk || it.d) : it.d, p: it.p };
+      if (it.t) return { b: L ? (it.tKk || it.t) : it.t, d: L ? (it.dKk || it.d) : it.d, f: it.f ? (L ? (it.fKk || it.f) : it.f) : '', p: it.p };
       return { d: L ? (it.kk || it.ru) : it.ru, f: it.f ? (L ? (it.fKk || it.f) : it.f) : '', p: it.p };
     });
   }
+  // 7.157: списки по ходу намаза. Сунны/ваджибы/мустахабы — порядок и блоки из HANAFI_SALAH_BOOK (order/blocks),
+  // «нарушает» и «макрух» — по смыслу, порядок внутри группы — по страницам книги
+  var STEP = { start: ['🙌', 'Начало: такбир', 'Басы: тәкбір'], qiyam: ['🧍', 'Кыям и чтение', 'Қиям және оқу'], ruku: ['🙇', 'Руку‘ и выпрямление', 'Рүкүғ және түзелу'],
+    sujud: ['⬇️', 'Суджуд', 'Сәжде'], qada: ['🧎', 'Сидения (ташаххуд)', 'Отырыстар (тәшәһһуд)'], salam: ['👋', 'Салам', 'Сәлем'], any: ['🔁', 'В любой момент намаза', 'Намаздың кез келген сәтінде'], special: ['👥', 'Имам, за имамом, витр, Иды', 'Имам, имамға ұйыған, уітір, айттар'] };
+  var GROUPS = {
+    mufsidat: [['💬', 'Речь и звуки', 'Сөз және дыбыс', 'speech duaPeople salamWord cough cry laugh'], ['🏃', 'Движения и еда', 'Қимыл және тамақ', 'muchAction chest eat'],
+      ['💧', 'Омовение и аурат', 'Дәрет және әурет', 'awrah water wudu leave janaba'], ['📖', 'Такбир и чтение', 'Тәкбір және оқу', 'hamza mushaf'],
+      ['⏳', 'Условия, время, сознание', 'Шарттар, уақыт, ес-түс', 'shart mind time sleep tartib'], ['👥', 'Имам и стоящие за ним', 'Имам және оған ұйығандар', 'ahead deputy']],
+    makruh: [['👕', 'Одежда', 'Киім', 'workClothes images izar bareHead headband sadl ankles'], ['📍', 'Место и готовность', 'Орын және дайындық', 'places facing urge smallNajasa row'],
+      ['🔁', 'Общее, движения, взгляд', 'Жалпы, қимыл, көзқарас', 'sunnaLeft fiddle lean neck knuckles hips counting yawn salamGesture lice eyes sky'], ['🧍', 'Чтение Корана', 'Құран оқу', 'order repeat oneSurah longSecond skip'],
+      ['🙇', 'Руку‘', 'Рүкүғ', 'rukuEarly handsKnees liftClothes'], ['⬇️', 'Суджуд', 'Сәжде', 'forearms forehead fingersQibla turban wipeDust'], ['🧎', 'Сидение', 'Отырыс', 'iqa handsThighs'], ['👥', 'Для имама', 'Имамға', 'mihrab raised']]
+  };
+  // [{ id, ic, t, items }] — если какой-то пункт не попал ни в одну группу, он покажется в конце (автотест это ловит)
+  function groupsOf(id) {
+    var B = HANAFI_SALAH_BOOK, items = namazItems(id), L = kk() ? 1 : 0, out = [], used = {};
+    if (GROUPS[id]) GROUPS[id].forEach(function (g, n) {
+      out.push({ id: id + '/' + n, ic: g[0], t: g[L + 1], items: g[3].split(' ').map(function (k) { var i = B[id].findIndex(function (x) { return x.id === k; }); used[i] = 1; return items[i]; }).filter(Boolean) });
+    });
+    else if (id === 'wajib' || id === 'sunan' || id === 'mustahabb') Object.keys(STEP).forEach(function (st) {
+      var a = (B.order[st] || []).filter(function (k) { return k.split(':')[0] === id; }).map(function (k) { var i = +k.split(':')[1]; used[i] = 1; return items[i]; }).filter(Boolean);
+      if (a.length) out.push({ id: id + '/' + st, ic: STEP[st][0], t: STEP[st][L + 1], items: a });
+    });
+    else return null;
+    var rest = items.filter(function (x, i) { return !used[i]; });
+    if (rest.length) out.push({ id: id + '/rest', ic: '•', t: T('Остальное', 'Қалғаны'), items: rest });
+    return out;
+  }
+  function groupsHtml(id, col) {
+    var G = groupsOf(id); if (!G) return listHtml(namazItems(id), col);
+    var n = G.reduce(function (a, g) { return a + g.items.length; }, 0);
+    if (n <= 20) return G.map(function (g) { return '<div class="fq-sub">' + g.ic + ' ' + esc(g.t) + '</div>' + listHtml(g.items, col); }).join('');
+    return '<button type="button" class="fq-all" data-all="' + id + '">' + T('Развернуть всё', 'Барлығын ашу') + '</button>' + G.map(function (g) {
+      return '<details class="fq-grp" data-id="' + g.id + '"><summary><span>' + g.ic + '</span><b>' + esc(g.t) + '</b><small>' + g.items.length + '</small><span class="ch">›</span></summary>' + listHtml(g.items, col) + '</details>';
+    }).join('');
+  }
   function pgTxt(p) { return p ? ' <span class="fq-pg">(' + (kk() ? esc(p) + '-б.' : 'с. ' + esc(p)) + ')</span>' : ''; }
-  function listHtml(items) {
-    return '<ul class="fq-list">' + items.map(function (x) {
-      return '<li>' + (x.b ? '<b>' + esc(x.b) + '</b>' : '') + (x.d ? '<span class="d">' + esc(x.d) + '</span>' : '') + pgTxt(x.p) + (x.f ? '<span class="f">' + esc(x.f) + '</span>' : '') + '</li>';
+  function listHtml(items, col) {
+    return '<ul class="fq-list"' + (col ? ' style="--c:' + col + '"' : '') + '>' + items.map(function (x) {
+      return '<li>' + (x.b ? '<b>' + esc(x.b) + '</b>' : '') + (x.d ? '<span class="d">' + esc(x.d) + '</span>' : '') + pgTxt(x.p) + (x.f ? '<span class="f">👩 ' + esc(x.f) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function sahwHtml() {
@@ -65,9 +100,9 @@
   function blocksOf(part) {
     if (part === 'namaz') return NAMAZ.map(function (s) {
       var L = kk() ? 1 : 0, items = namazItems(s.id), n = items ? items.length : null;
-      var body = s.id === 'sahw' ? sahwHtml() : listHtml(items);
+      var body = s.id === 'sahw' ? sahwHtml() : groupsHtml(s.id, s.c);
       if (s.id === 'wajib' && HANAFI_SALAH_BOOK.note) body += '<div class="fq-note">💡 ' + esc(L ? HANAFI_SALAH_BOOK.noteKk : HANAFI_SALAH_BOOK.note) + '</div>';
-      return { id: s.id, ic: s.ic, t: s.t[L], d: s.d[L] + (n ? ' · ' + n : ''), body: body };
+      return { id: s.id, ic: s.ic, t: s.t[L], d: s.d[L] + (n ? '\u200E · ' + n : ''), body: body };
     });
     var KC = { arkan: '#f87171', shurut: '#f87171', sunan: '#4ade80', mustahabb: '#93c5fd', makruh: '#fb923c', mufsidat: '#f87171', notNull: '#4ade80', grave: '#f87171', light: '#fbbf24', invalid: '#f87171', when: '#a5b4fc', note: '#c084fc', how: '#38bdf8' };
     return TAHARAH_BOOK.parts.map(function (P) {
@@ -75,7 +110,7 @@
       if (P.i) body += '<p class="fq-intro">' + esc(P.i[L]) + '</p>';
       P.s.forEach(function (S2) {
         body += '<div class="fq-sub"><i style="background:' + (KC[S2[0]] || '#a5b4fc') + '"></i>' + esc(S2[L + 1]) + '</div>';
-        body += listHtml(S2[3].map(function (it) { return { d: it[L], p: it[2] }; }));
+        body += listHtml(S2[3].map(function (it) { return { d: it[L], p: it[2] }; }), KC[S2[0]]);
       });
       return { id: P.id, ic: P.ic, t: L ? P.tk : P.t, d: P.p ? (L ? P.p + '-б.' : 'с. ' + P.p) : '', body: body };
     });
@@ -98,12 +133,20 @@
         '<div class="fq-body">' + b.body + '<button type="button" class="fq-done-btn' + (dn ? ' on' : '') + '" data-done="' + b.id + '">' + (dn ? T('✓ Изучено', '✓ Үйренілді') : T('Отметить изученным', 'Үйренілді деп белгілеу')) + '</button></div></details>';
     }).join('');
     var src = part === 'namaz' ? (L ? HANAFI_SALAH_BOOK.sourceKk : HANAFI_SALAH_BOOK.source) : TAHARAH_BOOK.src[L];
-    h += '<div class="fq-src">📚 ' + T('Источник: ', 'Дереккөз: ') + esc(src) + '. ' + T('Ханафитский мазхаб. Если сомневаетесь — уточните у знающего человека.', 'Ханафи мәзһабы. Күмән болса — білетін адамнан сұраңыз.') + '</div></div>';
+    h += '<div class="fq-src">📚 ' + T('Источник: ', 'Дереккөз: ') + esc(src) + '. ' + T('Если сомневаетесь — уточните у знающего человека.', 'Күмән болса — білетін адамнан сұраңыз.') + '</div></div>';
     el.innerHTML = h;
     el.querySelectorAll('[data-part]').forEach(function (b) { b.addEventListener('click', function () { S.part = b.getAttribute('data-part'); LS.set('fiqh_part', S.part); renderRules(); window.scrollTo(0, 0); }); });
+    // раскрытые группы не должны закрываться при перерисовке (смена языка, «Изучено»)
+    el.querySelectorAll('.fq-grp').forEach(function (d) { if (open[d.getAttribute('data-id')]) d.open = true; });
+    el.querySelectorAll('[data-all]').forEach(function (b) {
+      var gs = b.parentNode.querySelectorAll('.fq-grp'), all = function () { return Array.prototype.every.call(gs, function (d) { return d.open; }); };
+      var lbl = function () { b.textContent = all() ? T('Свернуть всё', 'Барлығын жабу') : T('Развернуть всё', 'Барлығын ашу'); };
+      gs.forEach(function (d) { d.addEventListener('toggle', lbl); }); lbl();
+      b.addEventListener('click', function () { var o = !all(); gs.forEach(function (d) { d.open = o; }); lbl(); });
+    });
     el.querySelectorAll('[data-done]').forEach(function (b) { b.addEventListener('click', function () {
       var id = b.getAttribute('data-done'); S.done[part] = S.done[part] || {};
-      if (S.done[part][id]) delete S.done[part][id]; else { S.done[part][id] = Date.now(); var d = b.closest('details'); if (d) d.open = false; }
+      if (S.done[part][id]) delete S.done[part][id]; else { S.done[part][id] = Date.now(); var d = b.closest('.fq-card'); if (d) d.open = false; }
       LS.set('fiqh_done', S.done); renderRules();
     }); });
     var qi = $('fq-q');
@@ -177,7 +220,7 @@
     }
     h += '<div class="fq-lbl">' + T('Сложность', 'Күрделілік') + '</div><div class="fq-chips">' +
       chip('diff', 'easy', T('Лёгкая', 'Жеңіл'), c.diff === 'easy') + chip('diff', 'mid', T('Средняя', 'Орташа'), c.diff === 'mid') + chip('diff', 'hard', T('Сложная', 'Күрделі'), c.diff === 'hard') + '</div>';
-    h += '<div class="fq-hint">' + ({ easy: T('3 варианта, без ловушек', '3 нұсқа, тұзақсыз'), mid: T('5 вариантов, есть похожие ответы', '5 нұсқа, ұқсас жауаптар бар'), hard: T('до 8 вариантов, ситуации и ловушки', '8 нұсқаға дейін, жағдайлар мен тұзақтар') })[c.diff] + '</div>';
+    h += '<div class="fq-hint">' + ({ easy: T('до 3 вариантов, без ловушек', '3 нұсқаға дейін, тұзақсыз'), mid: T('до 5 вариантов, есть похожие ответы', '5 нұсқаға дейін, ұқсас жауаптар бар'), hard: T('до 8 вариантов, ситуации и ловушки', '8 нұсқаға дейін, жағдайлар мен тұзақтар') })[c.diff] + '</div>';
     h += '<div class="fq-lbl">' + T('Сколько вопросов', 'Неше сұрақ') + '</div><div class="fq-chips">' + [10, 20, 30].map(function (n) { return chip('count', n, n, c.count === n); }).join('') + '</div>';
     h += '<div style="height:0.8rem"></div><button type="button" class="fq-btn" id="fq-start">▶ ' + T('Начать тест', 'Тестті бастау') + '</button>';
     var due = mistDue().length, all = mistOpen().length;
@@ -305,6 +348,35 @@
   }
   function closeHadith() { popKey = null; $('fq-pop').hidden = true; if (popFrom && popFrom.focus) popFrom.focus({ preventScroll: true }); popFrom = null; }
 
+  // ===== Вид: тема и размер текста ===== (7.157; темы — те же, что на сайте; окно общее с хадисами: «назад» в приложении закрывает и его)
+  var THEMES = [['light', 'Светлая', 'Жарық'], ['parch', 'Пергамент', 'Пергамент'], ['sky', 'Небо', 'Аспан'], ['dusk', 'Сумерки', 'Іңір'], ['dark', 'Тёмная', 'Қараңғы'], ['navy', 'Индиго', 'Индиго'], ['coffee', 'Кофе', 'Кофе'], ['black', 'Чёрная', 'Қара'], ['hic', 'Контраст', 'Контраст']];
+  var LIGHT = { light: 1, parch: 1, sky: 1 }, SIZES = [90, 100, 112, 125, 140];
+  function sizeOf(k) { var v = +LS.get(k, 100); return SIZES.indexOf(v) >= 0 ? v : 100; }
+  function applyLook() {
+    var h = document.documentElement, t = h.getAttribute('data-theme');
+    h.style.fontSize = sizeOf('fiqh_fs') + '%'; h.style.setProperty('--ar-scale', String(sizeOf('fiqh_ar') / 100));
+    var c = getComputedStyle(h).getPropertyValue('--bg').trim(), m = document.querySelector('meta[name="theme-color"]'); if (m && c) m.content = c;
+    // приложение на Android: цвет полос экрана. Первая версия знала только light/dark — ей называем ближайшую
+    var A = window.FiqhApp; if (!A) return;
+    try { if (A.color) A.color(c, !!LIGHT[t]); else setTimeout(function () { A.theme(LIGHT[t] ? 'light' : 'dark'); }, 60); } catch (e) {}
+  }
+  function openLook() {
+    popKey = null;
+    var L = kk() ? 1 : 0, cur = document.documentElement.getAttribute('data-theme');
+    var row = function (k, ru, k2, smp) {
+      var v = sizeOf(k), i = SIZES.indexOf(v);
+      return '<div class="fq-lbl">' + T(ru, k2) + '</div><div class="fq-size"><button type="button" data-sz="' + k + '" data-d="-1"' + (i ? '' : ' disabled') + ' aria-label="' + T('Меньше', 'Кішірейту') + '">−</button><b>' + v + '%</b><button type="button" data-sz="' + k + '" data-d="1"' + (i < SIZES.length - 1 ? '' : ' disabled') + ' aria-label="' + T('Больше', 'Үлкейту') + '">+</button></div>' + smp;
+    };
+    $('fq-pop-t').textContent = T('Вид', 'Көрініс');
+    $('fq-pop-b').innerHTML = row('fiqh_fs', 'Размер текста', 'Мәтін өлшемі', '<div class="fq-smp">' + T('Так будет выглядеть текст правил.', 'Ережелер мәтіні осылай көрінеді.') + '</div>') +
+      row('fiqh_ar', 'Размер арабского', 'Араб мәтінінің өлшемі', '<div class="fq-smp ar" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>') +
+      '<div class="fq-lbl">' + T('Тема', 'Тақырып') + '</div><div class="fq-themes">' + THEMES.map(function (t) { return '<button type="button" data-theme="' + t[0] + '" data-th="' + t[0] + '" aria-pressed="' + (t[0] === cur) + '" class="' + (t[0] === cur ? 'on' : '') + '"><b>Аа</b><span>' + t[L + 1] + '</span></button>'; }).join('') + '</div>';
+    $('fq-pop-b').querySelectorAll('[data-sz]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-sz'), d = b.getAttribute('data-d'); LS.set(k, SIZES[SIZES.indexOf(sizeOf(k)) + +d]); applyLook(); openLook(); var f = $('fq-pop-b').querySelector('[data-sz="' + k + '"][data-d="' + d + '"]'); if (f && !f.disabled) f.focus({ preventScroll: true }); }; });
+    $('fq-pop-b').querySelectorAll('[data-th]').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-th'); document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('fiqh_theme', t); } catch (e) {} applyLook(); openLook(); var f = $('fq-pop-b').querySelector('[data-th="' + t + '"]'); if (f) f.focus({ preventScroll: true }); }; });
+    var p = $('fq-pop'); if (!p.hidden) return;
+    popFrom = $('fq-theme'); p.hidden = false; p.querySelector('.fq-pop-box').scrollTop = 0; $('fq-pop-x').setAttribute('aria-label', T('Закрыть', 'Жабу')); $('fq-pop-x').focus();
+  }
+
   // ===== Оболочка =====
   function applyLang() {
     document.documentElement.lang = S.lang;
@@ -314,7 +386,7 @@
     $('fq-nav-rules').textContent = T('Правила', 'Ережелер');
     $('fq-nav-test').textContent = T('Тест', 'Тест');
     if ($('fq-nav-book')) $('fq-nav-book').textContent = T('Книга', 'Кітап');
-    $('fq-theme').title = T('Тема', 'Тақырып');
+    $('fq-theme').title = T('Вид: тема и размер текста', 'Көрініс: тақырып пен мәтін өлшемі'); $('fq-theme').setAttribute('aria-label', $('fq-theme').title);
   }
   function show(tab) {
     S.tab = tab;
@@ -329,11 +401,8 @@
       S.lang = kk() ? 'ru' : 'kk'; try { localStorage.setItem('fiqh_lang', S.lang); } catch (e) {}
       applyLang(); show(S.tab);
     });
-    $('fq-theme').addEventListener('click', function () {
-      var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('fiqh_theme', t); } catch (e) {}
-      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f4f7f5' : '#0E1513';
-    });
+    $('fq-theme').addEventListener('click', openLook);
+    applyLook(); if (window.FiqhApp && !window.FiqhApp.color) window.addEventListener('load', function () { setTimeout(applyLook, 800); });
     if ($('fq-pop')) {
       $('fq-pop-x').addEventListener('click', closeHadith);
       $('fq-pop').addEventListener('click', function (e) { if (e.target === $('fq-pop')) closeHadith(); });
@@ -342,5 +411,5 @@
     show('rules');
     if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
   };
-  window._fq = { S: S, build: build, mists: mists }; // для автотеста
+  window._fq = { S: S, groupsOf: groupsOf, namazItems: namazItems, build: build, mists: mists }; // для автотеста
 })();

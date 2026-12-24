@@ -1,18 +1,47 @@
 /* Фикх — отдельное приложение: правила намаза и очищения + тест. Цвета — как у основного сайта. */
 :root, [data-theme="dark"] {
-  --bg: #0E1513; --card: #16201d; --card2: #1d2a26; --line: #26352f; --text: #e8efec; --muted: #9db0a9;
+  color-scheme: dark; --bg: #0E1513; --card: #16201d; --card2: #1d2a26; --line: #26352f; --text: #e8efec; --muted: #9db0a9;
   --accent: #3FB592; --on-accent: #06221a; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: rgba(63,181,146,0.14);
 }
+/* 7.157: остальные темы — цвета тем сайта (styles.css, body.theme-…) */
 [data-theme="light"] {
-  --bg: #f4f7f5; --card: #ffffff; --card2: #eef3f1; --line: #d8e2de; --text: #14201c; --muted: #5b6e67;
-  --accent: #0F7A62; --on-accent: #ffffff; --ok: #15803d; --bad: #dc2626; --warn: #b45309; --soft: rgba(15,122,98,0.10);
+  color-scheme: light; --bg: #F6F4EE; --card: #FFFFFF; --card2: #EFEBE1; --line: #DCD6C8; --text: #17201C; --muted: #56625C;
+  --accent: #0F5E4E; --on-accent: #ffffff; --ok: #15803d; --bad: #dc2626; --warn: #b45309; --soft: color-mix(in srgb, #0F5E4E 10%, transparent);
+}
+[data-theme="parch"] {
+  color-scheme: light; --bg: #F2EADB; --card: #FBF6EC; --card2: #EAE0CD; --line: #DCCDB2; --text: #2A2017; --muted: #65553F;
+  --accent: #7A4A1E; --on-accent: #ffffff; --ok: #15803d; --bad: #dc2626; --warn: #b45309; --soft: color-mix(in srgb, #7A4A1E 10%, transparent);
+}
+[data-theme="sky"] {
+  color-scheme: light; --bg: #EFF3F8; --card: #FFFFFF; --card2: #E3EAF3; --line: #D3DCE8; --text: #132036; --muted: #4D5B73;
+  --accent: #1C55A0; --on-accent: #ffffff; --ok: #15803d; --bad: #dc2626; --warn: #b45309; --soft: color-mix(in srgb, #1C55A0 10%, transparent);
+}
+[data-theme="dusk"] {
+  color-scheme: dark; --bg: #26302D; --card: #2F3B37; --card2: #384540; --line: #46554F; --text: #EEF1EC; --muted: #B5C0BA;
+  --accent: #5FCBA8; --on-accent: #0b1f19; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: color-mix(in srgb, #5FCBA8 14%, transparent);
+}
+[data-theme="navy"] {
+  color-scheme: dark; --bg: #111A2E; --card: #18233D; --card2: #212E4E; --line: #2C3A5C; --text: #E8ECF6; --muted: #A7B2CB;
+  --accent: #E3B95F; --on-accent: #1a1405; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: color-mix(in srgb, #E3B95F 14%, transparent);
+}
+[data-theme="coffee"] {
+  color-scheme: dark; --bg: #1D1813; --card: #272019; --card2: #322A21; --line: #3E3428; --text: #F1E9DF; --muted: #BCAD99;
+  --accent: #D9A35C; --on-accent: #1e1408; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: color-mix(in srgb, #D9A35C 14%, transparent);
+}
+[data-theme="black"] {
+  color-scheme: dark; --bg: #000000; --card: #0E0E0E; --card2: #171717; --line: #262626; --text: #E4E4E4; --muted: #9C9C9C;
+  --accent: #E0A84F; --on-accent: #000000; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: color-mix(in srgb, #E0A84F 14%, transparent);
+}
+[data-theme="hic"] {
+  color-scheme: dark; --bg: #000000; --card: #0A0A0A; --card2: #1A1A1A; --line: #8A8A8A; --text: #FFFFFF; --muted: #E0E0E0;
+  --accent: #FFD400; --on-accent: #000000; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --soft: color-mix(in srgb, #FFD400 14%, transparent);
 }
 /* Amiri (лицензия SIL OFL 1.1, github.com/aliftype/amiri), арабская часть — своя копия: аяты с кораническими знаками видны на любом телефоне и офлайн */
 @font-face { font-family: "Amiri"; font-weight: 400; font-display: swap; src: url(amiri.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 [lang="ar"] { font-family: "Amiri", "Noto Naskh Arabic", serif; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .fq-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 1rem; padding-top: calc(0.6rem + env(safe-area-inset-top)); background: var(--bg); border-bottom: 1px solid var(--line); }
 .fq-brand { display: flex; align-items: center; gap: 0.45rem; font-size: 1.15rem; }
@@ -49,11 +78,28 @@ main { max-width: 760px; margin: 0 auto; padding: 0.8rem 1rem calc(5.5rem + env(
 .fq-sub { font-weight: 700; margin: 0.8rem 0 0.4rem; display: flex; align-items: center; gap: 0.4rem; }
 .fq-sub i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; flex: none; }
 .fq-list { margin: 0; padding: 0; list-style: none; }
-.fq-list li { padding: 0.5rem 0 0.5rem 0.75rem; border-left: 3px solid var(--line); margin: 0 0 0.35rem; font-size: 0.95rem; }
+.fq-list li { padding: 0.1rem 0 0.1rem 0.7rem; border-left: 3px solid color-mix(in srgb, var(--c, var(--line)) 55%, var(--line)); margin: 0 0 0.6rem; font-size: 0.95rem; line-height: 1.45; }
 .fq-list li b { display: block; }
 .fq-list li .d { color: var(--text); opacity: 0.92; }
-.fq-list li .f { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+.fq-list li .f { display: block; color: var(--muted); font-size: 0.88rem; margin-top: 0.2rem; }
 .fq-pg { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.fq-all { display: block; margin: 0 0 0.35rem auto; border: 0; background: none; color: var(--accent); font-size: 0.85rem; font-weight: 600; padding: 0.35rem 0.2rem; }
+.fq-grp { border-top: 1px solid var(--line); }
+.fq-grp > summary { list-style: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.1rem; cursor: pointer; }
+.fq-grp > summary::-webkit-details-marker { display: none; }
+.fq-grp > summary b { flex: 1; min-width: 0; }
+.fq-grp > summary small { background: var(--card2); color: var(--muted); border-radius: 999px; padding: 0.05rem 0.55rem; }
+.fq-grp > summary .ch { color: var(--muted); transition: transform 0.2s; }
+.fq-grp[open] > summary .ch { transform: rotate(90deg); }
+.fq-size { display: flex; align-items: center; gap: 0.6rem; }
+.fq-size button { width: 3rem; height: 2.6rem; border: 1px solid var(--line); background: var(--card); border-radius: 0.7rem; font-size: 1.3rem; line-height: 1; }
+.fq-size button:disabled { opacity: 0.4; }
+.fq-size b { min-width: 3.4rem; text-align: center; }
+.fq-smp { margin-top: 0.4rem; }
+.fq-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.8rem, 1fr)); gap: 0.5rem; }
+.fq-themes button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.55rem 0.3rem; font-size: 0.82rem; }
+.fq-themes button b { display: block; font-size: 1.15rem; color: var(--accent); }
+.fq-themes button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .fq-note { background: var(--soft); border-radius: 0.7rem; padding: 0.6rem 0.75rem; font-size: 0.9rem; margin: 0.5rem 0; }
 .fq-done-btn { margin-top: 0.7rem; width: 100%; padding: 0.6rem; border-radius: 0.7rem; border: 1px solid var(--accent); background: none; color: var(--accent); font-weight: 600; }
 .fq-done-btn.on { background: var(--accent); color: var(--on-accent); }
@@ -96,5 +142,5 @@ mark { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inhe
 .fq-pop-box { background: var(--bg); border: 1px solid var(--line); border-radius: 1.1rem 1.1rem 0 0; width: 100%; max-width: 760px; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); }
 .fq-pop-top { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.8rem 0 0.6rem; }
 .fq-pop .tr { line-height: 1.6; white-space: pre-wrap; }
-.fq-pop .ar { font-family: "Amiri", "Noto Naskh Arabic", serif; font-size: 1.25rem; line-height: 1.95; }
+.fq-pop .ar { font-family: "Amiri", "Noto Naskh Arabic", serif; font-size: calc(1.25rem * var(--ar-scale, 1)); line-height: 1.95; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
