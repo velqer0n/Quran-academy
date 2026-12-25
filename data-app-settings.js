@@ -396,7 +396,6 @@
       27:[51,57],28:[58,66],29:[67,77],30:[78,114]
     };
 
-    const JUZ_START = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30];
 
     const SMART_SEARCH_SYNONYMS = [
       // Тахара / омовения
@@ -633,10 +632,6 @@
       ['Сидней',-33.87,151.21,'Australia/Sydney'],['Мельбурн',-37.81,144.96,'Australia/Melbourne'],['Перт',-31.95,115.86,8],['Окленд',-36.85,174.76,'Pacific/Auckland']
     ];
 
-    const ALADHAN_METHOD = {
-      DUMK: 3, MWL: 3, Russia: 14, Uzbekistan: 3, ISNA: 2, Egypt: 5,
-      UmmAlQura: 4, Karachi: 1, Turkey: 13, Singapore: 11
-    };
 
     const PRAYER_ORDER_NAMES = [
       ['fajr', 'Фаджр', 'Таң намазы'],

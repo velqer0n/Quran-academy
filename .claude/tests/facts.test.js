@@ -1,10 +1,10 @@
 // 7.165: правила и факты. 1) описания грехов стоят на своих местах (нет «дыр», начало совпадает с названием); 2) у 100 имён хадис на двух языках;
 // 3) «40 хадисов» ан-Навави — все 42, поля заполнены; 4) ссылки ru и kk совпадают; 5) слабые хадисы из текстов известны сайту; 6) исправленные ошибки не вернулись.
 // Запуск из корня: node .claude/tests/facts.test.js
-const fs=require('fs'),path=require('path'),vm=require('vm');const APP=process.env.APP_DIR||path.resolve(__dirname,'..','..');const rd=f=>fs.readFileSync(path.join(APP,f),'utf8');
+const fs=require('fs'),path=require('path'),vm=require('vm');const APP=process.env.APP_DIR||path.resolve(__dirname,'..','..');const PARTS=fs.readdirSync(APP).filter(f=>/^data-part-.*\.js$/.test(f));const rd=f=>[f].concat(f==='logic-app.js'?PARTS:[]).map(x=>fs.readFileSync(path.join(APP,x),'utf8')).join('\n'); // 7.170: разделы вынесены в data-part-*.js
 let fails=0;const bad=m=>{fails++;console.log('  FAIL '+m);};
 const c={window:{},document:undefined,console};vm.createContext(c);
-const F=['data-hadith-full.js','data-islamic-knowledge.js','data-hajj-and-names.js','data-reading-library.js'];
+const F=['data-hadith-full.js','data-islamic-knowledge.js','data-hajj-and-names.js','data-reading-library.js'].concat(PARTS);
 F.forEach(f=>{try{vm.runInContext(rd(f).replace(/^(\s*)(const|let|var) ([A-Z_0-9]+) *=/gm,'$1globalThis.$3 ='),c,{filename:f});}catch(e){bad(f+': '+e.message);}});
 const kz=/[әіңғүұқөһ]/i;
 // 1
@@ -34,6 +34,6 @@ const refs=(t,B)=>{const o=new Set();for(const k in B)for(const m of t.matchAll(
 let pairs=0;const walk=(o,p)=>{if(!o||typeof o!=='object')return;for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'){const q=o[k+'Kk'];if(typeof q==='string'&&v.length>20){pairs++;const a=refs(v,BR),b=refs(q,BK),d=[...a].filter(x=>!b.has(x)).map(x=>x+' нет в kk').concat([...b].filter(x=>!a.has(x)).map(x=>x+' нет в ru'));if(d.length)bad(p+'.'+k+': '+d.join('; '));}}else walk(v,p+'.'+k);}};
 Object.keys(c).filter(k=>/^[A-Z_0-9]+$/.test(k)&&k!=='HADITH_FULL'&&k!=='ALLAH_NAMES').forEach(k=>walk({[k]:c[k]},''));
 // 6
-const all=['logic-app.js'].concat(F.slice(1)).map(rd).join('\n');
+const all=['logic-app.js'].concat(F.slice(1).filter(f=>!PARTS.includes(f))).map(rd).join('\n');
 ['половина щита','қалқанның жарты','жұлын сүйек','аль-мурикку','кэтм аль-гайз','Намеренная еда или питьё требуют только казы','во всех формах каффары порядок','4903, хасан','Последний хадис сборника','в один ракаат, намаз'].forEach(w=>{if(all.includes(w))bad('вернулась ошибка: «'+w+'»');});
 console.log('факты: описаний грехов '+(sn+Object.keys(KD).length)+', имён '+N.length+', ан-Навави '+W.length+', пар ru/kk '+pairs+' — '+(fails?'замечаний '+fails:'ок'));if(fails)process.exitCode=1;
